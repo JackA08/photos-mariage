@@ -30,17 +30,21 @@ Ne pas supposer que le backend est modifiable depuis VS Code.
 - Affichage des photos en plein écran.
 - Téléchargement et partage sur mobile.
 - Galerie verrouillée jusqu'à son ouverture.
-- Administration de la date d'ouverture de la galerie.
+- Préserver l'administration existante côté Google Apps Script lorsqu'elle existe.
+- Ne pas inventer d'interface ou d'API d'administration sans avoir vérifié son fonctionnement réel.
 
 ## 4. Règles fonctionnelles
 - Date d'ouverture prévue : 01/01/2027 à 08h00, heure française.
 - Le serveur détermine l'ouverture effective de la galerie.
-- Texte de la galerie verrouillée : « Rendez vous le 01/01/2027 à 8H pour découvrir toutes les photos du mariage ».
-- Champ de recherche : « rechercher les photos d'un(e) invité(e) ».
+- Texte de la galerie verrouillée : « La galerie ouvrira bientôt. », « Rendez-vous le », « 01/01/2027 à 8H », « pour découvrir toutes les photos du mariage. ».
+- Champ de recherche : « Rechercher les photos d'un(e) invité(e) ».
 - Ne pas modifier les textes validés sans demande explicite.
 
 ## 5. Design
 Direction artistique : « Épure & naturel ».
+- Références visuelles officielles uniquement : references/01_accueil_galerie_verrouillage.png et references/02_ecrans_complementaires.png.
+- Aucun feuillage inférieur sur les quatre écrans de la planche 02; les feuillages inférieurs sont réservés aux écrans de la planche 01.
+- Le titre de l'écran d'ajout est « Ajout des photos »; le bouton d'accueil reste « Ajouter des photos ».
 - Interface sobre, élégante et adaptée au mobile.
 - Typographie du monogramme O&G : Beautiful.
 - Typographie des textes : CMU Serif.
@@ -79,5 +83,4 @@ Pour chaque demande :
 5. Vérifier les résultats.
 6. Résumer les fichiers modifiés.
 
-Ne pas modifier d'autres fichiers que .github/copilot-instructions.md pour cette demande.
 Ne pas effectuer de commit ou de push.
