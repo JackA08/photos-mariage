@@ -1,0 +1,26 @@
+# Avancement des lots 2 à 7
+
+Branche locale `codex/lots-2-7`, base `ff586c2d9b8ca346e2815776e394f6856ca9da54` du dépôt `JackA08/photos-mariage`. Les autorisations de la mission priment sur les anciennes consignes de branche et de commit. L’adaptateur Apps Script reste la configuration distribuée.
+
+## Audit initial du LOT 1
+
+Copie initiale propre, HEAD détachée sur le commit demandé. Node.js 22.23.5 restauré dans l’outillage local, PostgreSQL 16 démarré dans un conteneur de test isolé, Chromium et Docker présents. `npm run check` et `npm test` exécutés : 26 réussites, 0 ignoré. Les contrôles de production, le build Docker courant et les validations mobiles seront suivis séparément.
+
+La migration 001 impose déjà plusieurs invariants sur les originaux et les états. Le backend expose uniquement la santé et la disponibilité. La PWA historique compresse les images et supprime la file après un accusé global. La galerie historique charge la liste complète. Les maquettes diffèrent substantiellement du rendu initial. Les polices validées et des feuillages de production fidèles ne sont pas fournis. Le prompt confirme que les photos Drive de test ne seront pas migrées.
+
+## Plan et points de passage
+
+| Étape | Statut | Avancement | Travaux et vérifications | Commit / validation humaine |
+| --- | --- | ---: | --- | --- |
+| Audit LOT 1 | Testé localement | 100 % | Base, configuration et tests vérifiés | Base ci-dessus |
+| 2A — Envoi serveur | En cours | 5 % | Réservation PostgreSQL, PUT privé de taille signée, validation du flux, écriture sous clé serveur et confirmation. Vérifier la concurrence et les reprises. | Tester la signature et les limites sur Scaleway avant bascule |
+| 2B — File navigateur | Non commencé | 0 % | Migration sans perte, Blob, concurrence, confirmation et reprise. Préserver GAS. | Tester les quotas et appareils réels |
+| 2C — Résilience des envois | Non commencé | 0 % | Intégration PostgreSQL/stockage simulé et tests navigateur | Tests fournisseurs et mobiles |
+| 3A — Dérivés | Non commencé | 0 % | Bail PostgreSQL et déclenchement explicite, limites de mémoire, formats et orientation | Dimensionner sur Scaleway |
+| 3B — Galerie API | Non commencé | 0 % | Verrouillage, pagination stable, recherche et URLs temporaires | Vérifier les URL sur Scaleway |
+| 3C — Galerie PWA | Non commencé | 0 % | Écrans, aperçu, téléchargement, pagination et tests visuels | Valider les écarts aux maquettes |
+| 3D — Confidentialité | Non commencé | 0 % | Métadonnées retirées des dérivés et information sur les originaux | Valider l’information aux invités |
+| 4 — Administration | Non commencé | 0 % | Sessions, révocation, Paris et journal d’actions | Créer le hash de production hors dépôt |
+| 5 — Intégration | Non commencé | 0 % | Docker, configuration, publication manuelle, procédures et budget | Valider tarifs et infrastructure |
+| 6 — Qualité | Non commencé | 0 % | Tests locaux progressifs, audit de sécurité et protocole mobile | Vérifier sur appareils physiques |
+| 7 — Sauvegarde | Non commencé | 0 % | Inventaire, téléchargement reprenable, contrôle SHA-256 et procédure de double sauvegarde | Vérifier deux copies avant toute suppression manuelle |
