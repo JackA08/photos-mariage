@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111111">
+  <meta name="og-api-base-url" content="https://script.google.com/macros/s/AKfycbwwZ2GFefr_KiN3JzG3gwCj_sZdXSqA5rfx10SEveUyHyP-fMwzqjg1GKyOaDs1pvvm/exec">
+  <meta name="og-api-adapter" content="gas">
   <link rel="manifest" href="./manifest.json">
   <title>Photos Mariage</title>
 
@@ -458,13 +460,28 @@ body {
   </div>
 
 
+  <script src="./api-client.js"></script>
   <script>
 // =====================================================
 // CONFIGURATION
 // =====================================================
 
 const API_URL =
-  "https://script.google.com/macros/s/AKfycbwwZ2GFefr_KiN3JzG3gwCj_sZdXSqA5rfx10SEveUyHyP-fMwzqjg1GKyOaDs1pvvm/exec";
+  document.querySelector(
+    'meta[name="og-api-base-url"]'
+  ).content;
+
+const API_ADAPTER =
+  document.querySelector(
+    'meta[name="og-api-adapter"]'
+  ).content;
+
+const apiClient =
+  window.OGApiClient.create({
+    provider: API_ADAPTER,
+    baseUrl: API_URL,
+    fetchImpl: window.fetch.bind(window)
+  });
 
 const TAILLE_LOT = 5;
 
@@ -1428,44 +1445,10 @@ async function traiterFile() {
 
   try {
 
-    /*
-     * text/plain évite une requête
-     * CORS preflight supplémentaire
-     * avec Apps Script.
-     */
-
-    const reponse =
-      await fetch(
-        API_URL,
-        {
-          method: "POST",
-
-          headers: {
-            "Content-Type":
-              "text/plain;charset=utf-8"
-          },
-
-          body:
-            JSON.stringify({
-              photos:
-                photosServeur
-            })
-        }
-      );
-
-
-    if (!reponse.ok) {
-
-      throw new Error(
-        "Erreur serveur "
-        + reponse.status
-      );
-
-    }
-
-
     const resultat =
-      await reponse.json();
+      await apiClient.uploadPhotos(
+        photosServeur
+      );
 
 
     if (!resultat.ok) {
@@ -1767,26 +1750,8 @@ async function ouvrirGalerie() {
 
   try {
 
-    const reponse =
-      await fetch(
-
-        API_URL +
-        "?action=statutGalerie"
-
-      );
-
-
-    if (!reponse.ok) {
-
-      throw new Error(
-        "Impossible de vérifier la galerie."
-      );
-
-    }
-
-
     const resultat =
-      await reponse.json();
+      await apiClient.getGalleryStatus();
 
 
     if (!resultat.ok) {
@@ -1949,26 +1914,8 @@ async function chargerGalerie() {
 
   try {
 
-    const reponse =
-      await fetch(
-
-        API_URL +
-        "?action=liste"
-
-      );
-
-
-    if (!reponse.ok) {
-
-      throw new Error(
-        "Erreur serveur"
-      );
-
-    }
-
-
     const resultat =
-      await reponse.json();
+      await apiClient.listPhotos();
 
 
     if (!resultat.ok) {
@@ -2356,15 +2303,8 @@ async function recupererPhotoAPI(id) {
     return cachePhotos.get(id);
   }
 
-  const reponse = await fetch(
-    API_URL + "?action=photo&id=" + encodeURIComponent(id)
-  );
-
-  if (!reponse.ok) {
-    throw new Error("Photo inaccessible.");
-  }
-
-  const resultat = await reponse.json();
+  const resultat =
+    await apiClient.getPhoto(id);
 
   if (!resultat.ok) {
     throw new Error(

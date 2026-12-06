@@ -1,9 +1,11 @@
-const CACHE_NAME = "photos-mariage-v1-5";
+const CACHE_PREFIX = "photos-mariage-";
+const CACHE_NAME = `${CACHE_PREFIX}v1-6`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./api-client.js"
 ];
 
 
@@ -57,8 +59,8 @@ self.addEventListener(
               function(nomCache) {
 
                 if (
-                  nomCache !==
-                  CACHE_NAME
+                  nomCache.startsWith(CACHE_PREFIX) &&
+                  nomCache !== CACHE_NAME
                 ) {
 
                   return caches.delete(

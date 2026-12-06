@@ -1,0 +1,54 @@
+"use strict";
+
+const { createApp } = require("./app");
+const { loadConfig } = require("./config");
+const { createPool } = require("./db/pool");
+
+const config = loadConfig();
+const pool = createPool(config);
+const app = createApp({
+  pool,
+  corsOrigins: config.corsOrigins
+});
+
+const server = app.listen(config.port, "0.0.0.0", () => {
+  console.log(`API listening on port ${config.port}.`);
+});
+
+let shuttingDown = false;
+
+async function shutdown(signal) {
+  if (shuttingDown) {
+    return;
+  }
+
+  shuttingDown = true;
+  console.log(`Received ${signal}; shutting down.`);
+
+  const timeout = setTimeout(() => {
+    console.error("Graceful shutdown timed out.");
+    process.exitCode = 1;
+    server.closeAllConnections();
+  }, 10000);
+
+  timeout.unref();
+
+  server.close(async (error) => {
+    clearTimeout(timeout);
+
+    if (error) {
+      console.error("HTTP server shutdown failed.", error);
+      process.exitCode = 1;
+    }
+
+    try {
+      await pool.end();
+    } catch (poolError) {
+      console.error("Database pool shutdown failed.", poolError);
+      process.exitCode = 1;
+    }
+  });
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

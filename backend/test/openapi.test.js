@@ -1,0 +1,76 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const specificationPath = path.join(
+  __dirname,
+  "..",
+  "..",
+  "docs",
+  "openapi.json"
+);
+const specification = JSON.parse(fs.readFileSync(specificationPath, "utf8"));
+
+test("OpenAPI marks implemented endpoints separately from planned endpoints", () => {
+  const operations = Object.entries(specification.paths).flatMap(
+    ([route, pathItem]) =>
+      Object.entries(pathItem)
+        .filter(([method]) =>
+          ["get", "head", "post", "put", "patch", "delete"].includes(method)
+        )
+        .map(([method, operation]) => ({
+          route,
+          method,
+          status: operation["x-implementation-status"]
+        }))
+  );
+  const implemented = operations
+    .filter((operation) => operation.status === "implemented")
+    .map(({ route, method }) => `${method.toUpperCase()} ${route}`)
+    .sort();
+
+  assert.deepEqual(implemented, [
+    "GET /healthz",
+    "GET /readyz",
+    "HEAD /healthz",
+    "HEAD /readyz"
+  ]);
+  assert.ok(
+    operations.some(
+      (operation) =>
+        operation.route === "/v1/photos/uploads" &&
+        operation.status === "specified-only"
+    )
+  );
+  assert.ok(operations.every((operation) => operation.status));
+  assert.ok(specification["x-legacy-gas-api"].length > 0);
+
+  const references = [];
+  function collectReferences(value) {
+    if (!value || typeof value !== "object") {
+      return;
+    }
+
+    for (const [key, nestedValue] of Object.entries(value)) {
+      if (key === "$ref" && typeof nestedValue === "string") {
+        references.push(nestedValue);
+      } else {
+        collectReferences(nestedValue);
+      }
+    }
+  }
+
+  collectReferences(specification);
+
+  for (const reference of references) {
+    assert.ok(reference.startsWith("#/"), `External reference is not expected: ${reference}`);
+    const target = reference
+      .slice(2)
+      .split("/")
+      .reduce((current, segment) => current && current[segment], specification);
+    assert.ok(target, `Unresolved OpenAPI reference: ${reference}`);
+  }
+});

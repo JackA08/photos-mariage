@@ -1,4 +1,4 @@
-# O&G — Cahier des charges frontend V2.1
+# O&G — Cahier des charges V2.1
 
 ## 1. Références officielles
 
@@ -14,14 +14,22 @@ Application web mobile permettant aux invités d'un mariage de prendre, envoyer 
 - Environ 200 invités.
 - Volume cible initial : 4 000 photos; volume potentiel : 20 000 photos.
 - Application simple, accessible depuis iPhone et Android.
-- Objectif d'hébergement gratuit, avec un plafond de 10 € et des garde-fous.
+- Objectif budgétaire global : 20 € TTC, tests compris; la disponibilité pendant les 34 heures du mariage est prioritaire. Le coût réel doit être vérifié avant mise en production.
 - Date d'ouverture prévue : 01/01/2027 à 08h00, heure française; le serveur détermine l'ouverture effective.
 
-Architecture à préserver :
+Architecture actuelle :
 - Frontend statique hébergé sur GitHub Pages; application PWA.
-- Backend Google Apps Script, absent de ce dépôt.
+- Backend historique Google Apps Script, absent de ce dépôt; photos historiques dans Google Drive.
 - Stockage temporaire des photos en IndexedDB et identification locale en `localStorage`.
-- Ne pas supposer que le backend est modifiable depuis VS Code; ne pas lancer de migration Scaleway sans validation.
+
+Architecture cible validée :
+- Frontend PWA sur GitHub Pages.
+- Backend Node.js avec Express sur Scaleway Serverless Containers.
+- PostgreSQL Serverless Scaleway pour les métadonnées, les états d'envoi et la configuration de la galerie.
+- Object Storage Scaleway privé pour les originaux et leurs deux versions dérivées.
+- GitHub Actions pour les tests et la construction d'image; publication d'image et déploiement de production restent des actions distinctes.
+- Pas de microservices ni de services payants supplémentaires sans justification et validation.
+- Région Paris. Ne modifier aucune ressource Scaleway sans autorisation explicite.
 
 ## 3. Écrans et textes de référence
 
@@ -31,20 +39,31 @@ Architecture à préserver :
 4. **Suivi des envois** — troisième colonne de la planche 02. Présenter l'état et uniquement les nombres d'envoi, d'attente et d'échec si les données correspondantes sont fiables. Afficher une barre de progression uniquement si elle reflète des données réelles; ne jamais simuler un pourcentage. Ne pas promettre un transfert lorsque l'application est fermée : la reprise se fait lorsque l'application est de nouveau active et connectée, selon le comportement réel.
 5. **Galerie** — partie centrale de la planche 01 : titre « Notre galerie », retour, menu à trois points uniquement si une action réelle existe, onglets « Toutes les photos » et « Mes Photos », champ « Rechercher les photos d'un(e) invité(e) », grille à deux colonnes, coins arrondis. Afficher uniquement les photos réelles de l'API; les photos des maquettes sont illustratives. Préserver la recherche, l'affichage plein écran, le téléchargement et le partage.
 6. **Galerie verrouillée** — partie droite de la planche 01 : cadenas doré, « La galerie ouvrira bientôt. », séparateur cœur, « Rendez-vous le », date « 01/01/2027 à 8H », puis « pour découvrir toutes les photos du mariage. ». L'ouverture effective reste déterminée côté serveur.
-7. **Administration** — quatrième colonne de la planche 02. Préserver l'administration existante côté Apps Script si elle existe. Le code de cette administration n'est pas présent dans le dépôt : ne créer ni interface ni API d'administration sans avoir vérifié son fonctionnement réel. Ne pas simuler de contrôle, de statut ou d'action.
+7. **Administration** — quatrième colonne de la planche 02. L'administration historique est protégée par mot de passe; elle permet de consulter l'état de la galerie, de modifier sa date et son heure d'ouverture et de l'ouvrir immédiatement. Préserver ces fonctions lors de la migration; ne pas en inventer d'autres.
 
 ## 4. Fonctionnalités à préserver
 
 - Saisie du prénom et du nom, conservés localement.
 - Prise de photos avec la caméra et sélection multiple depuis la photothèque.
-- Compression des images.
+- Original : fichier fourni par le smartphone au navigateur, conservé intact, sans modification ni réencodage.
+- Version de consultation plein écran : JPEG, dimension maximale 2 000 pixels, qualité 0,82.
+- Miniature : WebP, dimension maximale 480 pixels.
+- Dérivés générés côté serveur et débarrassés des métadonnées personnelles.
+- Formats cibles : JPEG, PNG, WebP et HEIC/HEIF; leur compatibilité réelle doit être vérifiée par des tests.
+- Hypothèses : 4 Mo par original en nominal, 8 Mo en pessimiste; limite individuelle provisoire de 50 Mo; prise en charge minimale visée de 48 MP.
 - Conservation des photos en attente hors connexion dans IndexedDB.
-- Reprise des envois quand l'application est active et que la connexion est disponible.
+- Identifiant unique et idempotent par photo; confirmation durable et individuelle par le serveur avant suppression de l'original local.
+- Envoi direct vers Object Storage par autorisation temporaire; une ancienne autorisation ne doit pas écraser un original déjà validé.
+- Reprise des envois après interruption, au retour en ligne ou à la réouverture de l'application; ne pas promettre un transfert navigateur lorsque l'application est fermée.
+- Concurrence initiale limitée à trois envois simultanés par appareil, configurable; un seul traitement d'image global au départ.
+- Les tâches des dérivés sont persistantes et reprenables après redémarrage. Une saturation ne doit jamais provoquer la perte silencieuse d'un original.
 - Suivi des envois et des photos en attente, sans état fictif.
 - Galerie « Toutes les photos » et « Mes Photos », recherche par invité et photos réelles.
+- Photos triées de la plus récente à la plus ancienne; pagination et chargement progressif des miniatures. L'original n'est chargé qu'à la demande.
 - Affichage plein écran, téléchargement et partage sur mobile.
-- Verrouillage de la galerie jusqu'à son ouverture décidée par le serveur.
-- Administration existante côté Apps Script, sans présumer de son interface ni inventer d'API.
+- Les invités peuvent envoyer avant l'ouverture. Le serveur protège la liste et la récupération individuelle des photos jusqu'à l'ouverture.
+- Administration protégée par mot de passe : consultation de l'état, modification de la date et de l'heure, ouverture immédiate.
+- Ne pas supprimer les photos historiques de Google Drive avant vérification et validation de toute reprise éventuelle.
 
 ## 5. Design et ressources
 
@@ -59,14 +78,29 @@ Direction artistique « Épure & naturel » : ivoire/crème, bordeaux profond, o
 - Les fichiers de polices et leurs licences ne sont pas fournis. Ne pas télécharger ou intégrer de police sans provenance et droits d'usage vérifiés.
 - Soumettre les écarts visuels aux maquettes à validation.
 
-## 6. Contraintes de développement et validation
+## 6. Migration et limites techniques
+
+- La migration Scaleway est autorisée sur `develop-v2.1`, par lots validés; cette autorisation ne vaut pas autorisation de commit, push, déploiement ou modification de l'infrastructure.
+- Les limites définitives de poids, de pixels, de concurrence, de mémoire et de coût seront validées par des tests représentatifs, notamment à 48 MP et jusqu'à 50 Mo.
+- Les capacités envisagées de 250 mVCPU et 512 Mo RAM ne sont pas présumées suffisantes. Mesurer mémoire, durée, redémarrages et débit avant tout ajustement; aucun changement d'infrastructure sans validation.
+- L'original doit être confirmé durable dans Object Storage et PostgreSQL avant suppression de sa copie locale. Les traitements de dérivés sont persistants, reprenables et indépendants de la mémoire ou du disque du conteneur.
+- Les URLs signées sont temporaires, limitées à un objet et ne doivent pas permettre l'écrasement d'un original validé. Le bucket reste privé.
+- Les limites et la saturation ne doivent jamais supprimer ou abandonner silencieusement des photos.
+- Les secrets résident dans une configuration sécurisée d'exécution ou dans les secrets GitHub appropriés; aucun secret ni credential dans le code ou l'image.
+- La CI peut tester et construire une image; aucune publication vers un registre ni aucun déploiement ne sont implicites dans un lot qui ne les autorise pas explicitement.
+
+## 7. Contraintes de développement et validation
 
 - Travailler uniquement sur `develop-v2.1`.
 - Analyser `index.html`, `manifest.json`, `service-worker.js` et `.github/copilot-instructions.md` avant toute modification.
-- Préserver GitHub Pages et Google Apps Script; ne pas modifier le backend, les endpoints, les clés de stockage ni le protocole d'envoi pendant la phase graphique.
+- Préserver GitHub Pages et les fonctionnalités existantes pendant la migration; ne pas modifier Google Apps Script depuis ce dépôt.
 - Préserver les fonctionnalités déjà opérationnelles et ne modifier que le périmètre validé.
 - Respecter les petits écrans, le clavier mobile, les zones de sécurité iOS et les orientations; maintenir contraste, libellés accessibles, focus clavier et réduction de mouvement.
 - Signaler les impacts et dépendances; tester les changements lorsque c'est possible. Ne jamais annoncer un test réussi s'il n'a pas été exécuté.
 - Prévoir des contrôles visuels sur iPhone et Android et des tests fonctionnels reproductibles.
 - Ne jamais exposer de secrets ni supprimer de données ou de fichiers sans validation.
 - Aucun commit, push, merge ou déploiement sans autorisation explicite.
+
+## 8. Collaboration
+
+Analyser l'existant, signaler impacts et dépendances, ne modifier que le lot validé, exécuter les vérifications possibles et résumer les fichiers modifiés. Travailler exclusivement sur `develop-v2.1`; ne pas modifier `main`.
