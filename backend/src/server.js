@@ -2,13 +2,15 @@
 
 const { createApp } = require("./app");
 const { loadConfig } = require("./config");
+const { createStorage } = require("./storage");
 const { createPool } = require("./db/pool");
 
 const config = loadConfig();
 const pool = createPool(config);
 const app = createApp({
   pool,
-  corsOrigins: config.corsOrigins
+  ...config,
+  storage: config.storage && createStorage(config.storage)
 });
 
 const server = app.listen(config.port, "0.0.0.0", () => {
@@ -37,14 +39,14 @@ async function shutdown(signal) {
     clearTimeout(timeout);
 
     if (error) {
-      console.error("HTTP server shutdown failed.", error);
+      console.error("HTTP server shutdown failed.", { code: error.code || "UNKNOWN" });
       process.exitCode = 1;
     }
 
     try {
       await pool.end();
     } catch (poolError) {
-      console.error("Database pool shutdown failed.", poolError);
+      console.error("Database pool shutdown failed.", { code: poolError.code || "UNKNOWN" });
       process.exitCode = 1;
     }
   });

@@ -13,7 +13,7 @@ La migration 001 impose déjà plusieurs invariants sur les originaux et les ét
 | Étape | Statut | Avancement | Travaux et vérifications | Commit / validation humaine |
 | --- | --- | ---: | --- | --- |
 | Audit LOT 1 | Testé localement | 100 % | Base, configuration et tests vérifiés | Base ci-dessus |
-| 2A — Envoi serveur | En cours | 5 % | Réservation PostgreSQL, PUT privé de taille signée, validation du flux, écriture sous clé serveur et confirmation. Vérifier la concurrence et les reprises. | Tester la signature et les limites sur Scaleway avant bascule |
+| 2A — Envoi serveur | Testé localement | 90 % | Réservation, SHA-256, lecture après écriture, immutabilité côté navigateur et purge temporaire. 28 tests passent avec PostgreSQL 16 et stockage simulé. | Commit `feat(lot-2a)`. Tester la taille signée et les formats sur Scaleway avant bascule. |
 | 2B — File navigateur | Non commencé | 0 % | Migration sans perte, Blob, concurrence, confirmation et reprise. Préserver GAS. | Tester les quotas et appareils réels |
 | 2C — Résilience des envois | Non commencé | 0 % | Intégration PostgreSQL/stockage simulé et tests navigateur | Tests fournisseurs et mobiles |
 | 3A — Dérivés | Non commencé | 0 % | Bail PostgreSQL et déclenchement explicite, limites de mémoire, formats et orientation | Dimensionner sur Scaleway |
@@ -24,3 +24,11 @@ La migration 001 impose déjà plusieurs invariants sur les originaux et les ét
 | 5 — Intégration | Non commencé | 0 % | Docker, configuration, publication manuelle, procédures et budget | Valider tarifs et infrastructure |
 | 6 — Qualité | Non commencé | 0 % | Tests locaux progressifs, audit de sécurité et protocole mobile | Vérifier sur appareils physiques |
 | 7 — Sauvegarde | Non commencé | 0 % | Inventaire, téléchargement reprenable, contrôle SHA-256 et procédure de double sauvegarde | Vérifier deux copies avant toute suppression manuelle |
+
+## Décisions LOT 2A
+
+Le PUT signe `Content-Length` et `Content-Type` vers une clé `stage/` attribuée à chaque autorisation de 15 minutes. Le navigateur envoie le Blob directement. Le serveur lit les octets temporaires dans une limite fixe, vérifie taille, signature du format, dimensions et SHA-256, écrit dans `originals/` avec des credentials serveur et relit avant d’enregistrer la preuve dans PostgreSQL. Une rédaction concurrente sous la même clé finale est possible uniquement après vérification de la même empreinte. Une panne PostgreSQL après écriture laisse un objet confirmé par lecture mais une réservation non acquittée, récupérables par le même identifiant.
+
+Le traitement des pixels est reporté au LOT 3. Un en-tête compatible ne prouve pas qu’un flux d’image peut être décodé intégralement. L’original peut être conservé alors que ses dérivés échouent. Sharp assure la validation d’en-tête et le futur traitement. Le SDK AWS maintient la signature SigV4 et le protocole S3. Les quotas de réservations sont par fenêtre temporelle, globaux et par nom normalisé, sans limite cumulée sur les photos ni quota collectif par IP. `npm run clean:uploads` efface exclusivement les objets temporaires dont l’autorisation a expiré depuis au moins un jour.
+
+Le simulateur local valide les transitions et la concurrence. La présence de la longueur dans la signature est testée. L’acceptation d’un PUT normal et le refus effectif d’une taille modifiée, d’un transfert sans longueur ou en mode chunked nécessitent un test réel sur Scaleway. Le contrôle ultérieur par le serveur ne remplace pas ce test.

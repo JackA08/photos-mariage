@@ -105,6 +105,34 @@ function validateDatabaseUrl(value) {
   }
 }
 
+function loadStorageConfig(env, production) {
+  const values = [env.S3_ENDPOINT, env.S3_BUCKET, env.S3_ACCESS_KEY_ID, env.S3_SECRET_ACCESS_KEY];
+  if (values.every((value) => value === undefined)) return null;
+  if (!values.every((value) => value?.trim())) {
+    throw new Error("Provide all four S3 configuration variables.");
+  }
+
+  let endpoint;
+  try {
+    endpoint = new URL(env.S3_ENDPOINT);
+  } catch {
+    throw new Error("Invalid S3 endpoint.");
+  }
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname);
+  if (endpoint.username || endpoint.password || endpoint.origin !== endpoint.href.slice(0, -1) ||
+      (endpoint.protocol !== "https:" && (production || !loopback || endpoint.protocol !== "http:"))) {
+    throw new Error("S3_ENDPOINT must be an HTTPS origin (loopback HTTP is allowed for development).");
+  }
+  return {
+    endpoint: endpoint.origin,
+    bucket: env.S3_BUCKET,
+    accessKeyId: env.S3_ACCESS_KEY_ID,
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+    pathStyle: parseBoolean("S3_PATH_STYLE", env.S3_PATH_STYLE, true),
+    region: env.S3_REGION || "fr-par"
+  };
+}
+
 function loadConfig(env = process.env) {
   const nodeEnv = env.NODE_ENV || "development";
   const databaseUrl = env.DATABASE_URL;
@@ -130,6 +158,9 @@ function loadConfig(env = process.env) {
     port: parseInteger("PORT", env.PORT, 3000, 1, 65535),
     databaseUrl,
     databaseSsl,
+    storage: loadStorageConfig(env, nodeEnv === "production"),
+    maxUploadBytes: parseInteger("MAX_UPLOAD_BYTES", env.MAX_UPLOAD_BYTES, 52_428_800, 1, 52_428_800),
+    finalizeConcurrency: parseInteger("FINALIZE_CONCURRENCY", env.FINALIZE_CONCURRENCY, 2, 1, 4),
     poolMax: parseInteger("PG_POOL_MAX", env.PG_POOL_MAX, 3, 1, 20),
     corsOrigins: parseOrigins(
       env.CORS_ORIGINS || "http://localhost:8000"

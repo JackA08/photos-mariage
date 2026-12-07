@@ -35,13 +35,16 @@ test("OpenAPI marks implemented endpoints separately from planned endpoints", ()
   assert.deepEqual(implemented, [
     "GET /healthz",
     "GET /readyz",
+    "GET /v1/photos/{photoId}/processing",
     "HEAD /healthz",
-    "HEAD /readyz"
+    "HEAD /readyz",
+    "POST /v1/photos/uploads",
+    "POST /v1/photos/{photoId}/confirm"
   ]);
   assert.ok(
     operations.some(
       (operation) =>
-        operation.route === "/v1/photos/uploads" &&
+        operation.route === "/v1/admin/gallery" &&
         operation.status === "specified-only"
     )
   );

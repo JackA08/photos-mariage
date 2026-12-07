@@ -190,8 +190,8 @@
         ],
         "summary": "Réserver un envoi original idempotent",
         "operationId": "reservePhotoUpload",
-        "x-implementation-status": "specified-only",
-        "description": "Crée ou retrouve la réservation correspondant à la clé d'idempotence. Une réutilisation de la clé avec un contenu différent est un conflit. L'URL retournée vise un seul objet privé et est temporaire; le PUT vers Object Storage n'est pas un endpoint backend.",
+        "x-implementation-status": "implemented",
+        "description": "Crée ou reprend une réservation. Le PUT temporaire signe la taille exacte et le type. Une réservation déjà confirmée renvoie la preuve de stockage durable.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -214,6 +214,23 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Réservation reprise ou original déjà confirmé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/UploadReservation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DurableOriginal"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "201": {
             "description": "Réservation créée.",
             "content": {
@@ -223,9 +240,6 @@
                 }
               }
             }
-          },
-          "200": {
-            "description": "Réservation idempotente déjà existante."
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -238,6 +252,26 @@
           },
           "415": {
             "description": "Type de média non pris en charge."
+          },
+          "429": {
+            "description": "Limite d’activité temporaire atteinte.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Stockage temporairement indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -249,11 +283,20 @@
         ],
         "summary": "Confirmer le stockage durable de l'original",
         "operationId": "confirmPhotoStored",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "description": "Ne répond durable=true qu'après vérification de l'objet privé et validation des métadonnées en base. Le client ne doit jamais supprimer sa copie locale avant cette confirmation individuelle.",
         "parameters": [
           {
             "$ref": "#/components/parameters/PhotoId"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "requestBody": {
@@ -281,28 +324,11 @@
         },
         "responses": {
           "200": {
-            "description": "Confirmation individuelle et idempotente.",
+            "description": "Original relu et vérifié dans le stockage, référence durable en base.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "photoId",
-                    "status",
-                    "durable"
-                  ],
-                  "properties": {
-                    "photoId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "status": {
-                      "const": "stored"
-                    },
-                    "durable": {
-                      "const": true
-                    }
-                  }
+                  "$ref": "#/components/schemas/DurableOriginal"
                 }
               }
             }
@@ -312,6 +338,36 @@
           },
           "409": {
             "description": "Le checksum ou la taille ne correspond pas à l'objet reçu."
+          },
+          "415": {
+            "description": "Format, dimensions ou contenu invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite d’activité temporaire atteinte.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Stockage temporairement indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -323,10 +379,19 @@
         ],
         "summary": "Lire l'état du traitement des dérivés",
         "operationId": "getPhotoProcessingStatus",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "$ref": "#/components/parameters/PhotoId"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -342,6 +407,16 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "description": "Stockage temporairement indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -809,6 +884,11 @@
                 "$ref": "#/components/schemas/Sha256"
               }
             }
+          },
+          "legacyCompressed": {
+            "type": "boolean",
+            "default": false,
+            "description": "Fichier déjà compressé par une ancienne version de la file locale."
           }
         }
       },
@@ -818,7 +898,8 @@
           "photoId",
           "uploadUrl",
           "uploadHeaders",
-          "expiresAt"
+          "expiresAt",
+          "durable"
         ],
         "properties": {
           "photoId": {
@@ -839,6 +920,9 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "durable": {
+            "const": false
           }
         }
       },
@@ -949,6 +1033,40 @@
           "opensAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "DurableOriginal": {
+        "type": "object",
+        "required": [
+          "photoId",
+          "status",
+          "durable",
+          "sha256",
+          "sizeBytes"
+        ],
+        "properties": {
+          "photoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "enum": [
+              "stored",
+              "processing",
+              "ready",
+              "rejected"
+            ]
+          },
+          "durable": {
+            "const": true
+          },
+          "sha256": {
+            "$ref": "#/components/schemas/Sha256"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }

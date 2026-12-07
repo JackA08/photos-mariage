@@ -4,7 +4,10 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 
-function createApp({ pool, corsOrigins }) {
+const { ApiError } = require("./http");
+const { installUploads } = require("./uploads");
+
+function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurrency }) {
   if (!pool || typeof pool.query !== "function") {
     throw new TypeError("A PostgreSQL pool must be provided.");
   }
@@ -20,10 +23,14 @@ function createApp({ pool, corsOrigins }) {
   app.use(
     cors({
       origin: corsOrigins,
-      methods: ["GET", "HEAD", "OPTIONS"],
+      methods: ["GET", "HEAD", "OPTIONS", "POST", "PATCH", "DELETE"],
       allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"]
     })
   );
+  app.use("/v1", (_request, response, next) => {
+    response.set("Cache-Control", "no-store");
+    next();
+  });
   app.use(express.json({ limit: "16kb", strict: true }));
 
   app.get("/healthz", (_request, response) => {
@@ -35,10 +42,12 @@ function createApp({ pool, corsOrigins }) {
       await pool.query("SELECT 1");
       response.status(200).json({ status: "ready" });
     } catch (error) {
-      console.error("Readiness check failed.", error);
+      console.error("Readiness check failed.", { code: error.code || "UNKNOWN" });
       response.status(503).json({ status: "not_ready" });
     }
   });
+
+  if (storage) installUploads(app, { pool, storage, maxUploadBytes, finalizeConcurrency });
 
   app.use((_request, response) => {
     response.status(404).json({
@@ -55,6 +64,12 @@ function createApp({ pool, corsOrigins }) {
       return;
     }
 
+    if (error instanceof ApiError) {
+      if (error.status === 429) response.set("Retry-After", "3");
+      response.status(error.status).json({ error: { code: error.code, message: error.message } });
+      return;
+    }
+
     const status =
       Number.isInteger(error.status) &&
       error.status >= 400 &&
@@ -63,12 +78,12 @@ function createApp({ pool, corsOrigins }) {
         : 500;
 
     if (status === 500) {
-      console.error("Unhandled API error.", error);
+      console.error("Unhandled API error.", { code: error.code || "UNKNOWN" });
     }
 
     response.status(status).json({
       error: {
-        code: status === 400 ? "INVALID_REQUEST" : "INTERNAL_ERROR",
+        code: status < 500 ? "INVALID_REQUEST" : "INTERNAL_ERROR",
         message:
           status === 400
             ? "The request body is invalid."
