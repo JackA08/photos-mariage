@@ -17,7 +17,7 @@ La migration 001 impose déjà plusieurs invariants sur les originaux et les ét
 | 2B — File navigateur | Testé localement | 90 % | Migration IndexedDB, reçus atomiques, SHA-256, concurrence, reprise et indicateurs. GAS maintenu par défaut et filtre les fichiers Blob. | Commit `feat(lot-2b)`. Tests Chromium, quotas et appareils réels. |
 | 2C — Résilience des envois | Testé localement | 85 % | PostgreSQL 16 et Chromium : ancienne file, preuve erronée, rechargement hors connexion, reprise et trois PUT simultanés. | Commit `test(lot-2c)`. Stockage fournisseur, quotas et mobiles physiques à vérifier. |
 | 3A — Dérivés | Testé localement | 80 % | Bail global de 10 min, tentatives bornées, génération, CLI et route contrôlée. Dérivés orientés sans métadonnées et conservation sur erreur, testés sur PostgreSQL 16. | Commit `feat(lot-3a)`. Mesurer HEIC, haute résolution et dimensionner le déclenchement. |
-| 3B — Galerie API | Non commencé | 0 % | Verrouillage, pagination stable, recherche et URLs temporaires | Vérifier les URL sur Scaleway |
+| 3B — Galerie API | Testé localement | 90 % | Verrouillage des trois variantes, tri avec microsecondes, pagination et recherche globale. URLs privées de cinq minutes. | Commit `feat(lot-3b)`. Vérifier les GET et téléchargements sur Scaleway. |
 | 3C — Galerie PWA | Non commencé | 0 % | Écrans, aperçu, téléchargement, pagination et tests visuels | Valider les écarts aux maquettes |
 | 3D — Confidentialité | Non commencé | 0 % | Métadonnées retirées des dérivés et information sur les originaux | Valider l’information aux invités |
 | 4 — Administration | Non commencé | 0 % | Sessions, révocation, Paris et journal d’actions | Créer le hash de production hors dépôt |

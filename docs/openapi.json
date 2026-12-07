@@ -155,7 +155,7 @@
         ],
         "summary": "Lire l'état et la date d'ouverture de la galerie",
         "operationId": "getGalleryStatus",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "responses": {
           "200": {
             "description": "État calculé côté serveur dans le fuseau Europe/Paris.",
@@ -174,6 +174,9 @@
                     "opensAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "forcedLocked": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -429,7 +432,7 @@
         ],
         "summary": "Lister les photos prêtes, avec pagination",
         "operationId": "listPhotos",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "description": "Tri récent vers ancien. Le serveur bloque la liste tant que la galerie est fermée. Les URL de miniatures ne doivent jamais rendre public le bucket.",
         "parameters": [
           {
@@ -447,7 +450,7 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100,
-              "default": 30
+              "default": 40
             }
           },
           {
@@ -458,6 +461,15 @@
               "maxLength": 200
             },
             "description": "Recherche normalisée par prénom et/ou nom."
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Nom complet déclaré, comparaison normalisée. Ce filtre sert à la recherche, sans identité authentifiée.",
+            "schema": {
+              "type": "string",
+              "maxLength": 201
+            }
           }
         ],
         "responses": {
@@ -502,8 +514,8 @@
         ],
         "summary": "Obtenir une URL privée temporaire pour consultation ou téléchargement",
         "operationId": "getPhotoAccessUrl",
-        "x-implementation-status": "specified-only",
-        "description": "Le serveur vérifie l'ouverture de la galerie avant d'émettre toute URL d'accès. L'original n'est renvoyé qu'à la demande explicite du client.",
+        "x-implementation-status": "implemented",
+        "description": "URL privée valide au plus cinq minutes. Une URL délivrée peut rester valide jusqu’à son expiration après un reverrouillage.",
         "parameters": [
           {
             "$ref": "#/components/parameters/PhotoId"
@@ -1041,6 +1053,10 @@
             "type": "string",
             "format": "uri",
             "description": "URL privée temporaire de la miniature WebP."
+          },
+          "thumbnailExpiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

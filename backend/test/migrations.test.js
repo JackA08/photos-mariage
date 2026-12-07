@@ -58,12 +58,12 @@ test(
         tables.rows.map((row) => row.table_name)
       );
 
-      assert.deepEqual(firstRun, ["001_initial_schema.sql", "002_uploads.sql", "003_derivatives.sql"]);
+      assert.deepEqual(firstRun, ["001_initial_schema.sql", "002_uploads.sql", "003_derivatives.sql", "004_gallery_lock.sql"]);
       assert.deepEqual(secondRun, []);
       assert.ok(tableNames.has("photos"));
       assert.ok(tableNames.has("gallery_settings"));
       assert.ok(tableNames.has("admin_sessions"));
-      assert.equal(migrationRows.rows.length, 3);
+      assert.equal(migrationRows.rows.length, 4);
 
       const idempotencyKey = randomUUID();
       const requestFingerprint = "b".repeat(64);

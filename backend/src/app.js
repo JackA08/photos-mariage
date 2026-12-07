@@ -5,6 +5,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 
 const { ApiError } = require("./http");
+const { installGallery } = require("./gallery");
 const { installProcessing } = require("./processing");
 const { installUploads } = require("./uploads");
 
@@ -49,6 +50,7 @@ function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurr
   });
 
   if (storage) {
+    installGallery(app, { pool, storage });
     installUploads(app, { pool, storage, maxUploadBytes, finalizeConcurrency });
     installProcessing(app, { pool, storage, workerTokenHash, concurrency: processingConcurrency });
   }

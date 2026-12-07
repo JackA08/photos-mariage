@@ -35,6 +35,9 @@ test("OpenAPI marks implemented endpoints separately from planned endpoints", ()
   assert.deepEqual(implemented, [
     "GET /healthz",
     "GET /readyz",
+    "GET /v1/gallery/status",
+    "GET /v1/photos",
+    "GET /v1/photos/{photoId}/access-url",
     "GET /v1/photos/{photoId}/processing",
     "HEAD /healthz",
     "HEAD /readyz",
