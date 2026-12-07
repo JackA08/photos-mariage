@@ -28,18 +28,40 @@ cette mission, aucun compte, service, workflow distant ou secret n’est utilis�
 | `S3_PATH_STYLE=true` | Valider ce mode et l’hôte final utilisé par les URLs signées |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Secrets d’exécution de l’application IAM backend |
 | `ADMIN_PASSWORD_HASH` | Secret d’exécution scrypt. Générer localement avec `node backend/src/hash-password.js`, mot de passe transmis sur stdin sans écho. |
-| `WORKER_TOKEN_SHA256` | Empreinte du jeton aléatoire du traitement, jeton brut réservé à l’opérateur qui appelle la route interne |
+| `WORKER_TOKEN_SHA256` | Facultatif. Hash du jeton utilisé uniquement pour le dépannage via l’endpoint HTTP authentifié. Le job planifié utilise PostgreSQL et S3 directement. |
 | `MAX_UPLOAD_BYTES=52428800` | 50 Mio. Choisir la même valeur côté interface si cette limite est modifiée. |
-| `FINALIZE_CONCURRENCY=1`, `PROCESSING_CONCURRENCY=1` | Une validation par instance et un traitement global au départ |
+| `FINALIZE_CONCURRENCY=1`, `PROCESSING_CONCURRENCY=1` | Une validation par instance API et un traitement global. Conserver la même valeur de concurrence worker sur tous les processus susceptibles de traiter. |
+| `UPLOAD_GRANT_BYTES_PER_MINUTE=4294967296` | Plafond des nouveaux droits d’envoi, en octets déclarés par fenêtre glissante. Ce plafond protège la capacité S3 et ne remplace ni une disponibilité mesurée ni le contrôle du transfert. |
+| `PROCESSING_JOB_LIMIT=100`, `PROCESSING_JOB_WINDOW_MS=120000` | Nombre d’originaux que le job peut traiter et fenêtre maximale de démarrage de nouvelles tâches. Le dernier traitement peut finir après cette fenêtre. |
+| `PROCESSING_POLL_MS=2000` | Intervalle d’attente en mode `--watch`, réservé à un worker qui dispose réellement de CPU au repos. |
 
-Créer un rôle de migration distinct si les règles du service le permettent.
-Le rôle applicatif doit pouvoir lire et modifier les tables métier, sans
-droits administrateur PostgreSQL. Restreindre l'IAM aux opérations du bucket
-nécessaires. La readiness utilise HeadBucket. Les objets temporaires sont
-écrits et lus sous `stage/`, le rôle d'entretien supprime ces seuls objets.
-Les lectures et écritures applicatives concernent `originals/` et
-`derivatives/`. Aucun outil prévu ici ne supprime les originaux. Vérifier la
-granularité IAM effectivement disponible et séparer le rôle de purge si nécessaire.
+### Permissions minimales à vérifier
+
+| Acteur | Opérations | Portée |
+| --- | --- | --- |
+| API runtime | `PutObject` avec `If-None-Match: *`, `GetObject` | PUT signé sur `stage/`, PUT conditionnel sur `originals/`, lecture des objets de ces préfixes et signature des GET. |
+| API runtime, readiness | `HeadObject` sur `health/ready` | Provisionner le petit objet privé une fois avec un compte habilité. La permission de lecture de cet objet suffit pour la sonde si le fournisseur applique les droits attendus. |
+| Worker planifié | `GetObject` sur `originals/`, `PutObject` sur `derivatives/` | Utiliser une identité séparée si la politique de l’organisation permet le cloisonnement par préfixe. Le worker n’a pas à lire les objets temporaires. |
+| Règle de cycle de vie | Expiration et abandon des multipart sur `stage/` seulement, à trois jours ou plus | Configurer avec une identité opérateur habilitée aux règles de cycle de vie. Aucun droit DeleteObject n’est utilisé par le chemin normal. |
+| Maintenance S3 exceptionnelle | `DeleteObject` sur `stage/` seulement | Identité séparée pour `npm run clean:uploads -- --delete-stage`. N’utiliser que si les droits sont réellement limités au préfixe. |
+| Registry | Login, push d’un tag de recette, pull par l’identité GitHub | Restreindre `og-mariage-github` à `og-mariage-registry`. Prévoir une identité lecture seule du conteneur si le fournisseur en demande une. |
+
+L’application n’utilise ni HeadBucket, ni ListObjects, ni CopyObject. Avec
+certains stockages S3, l’objet absent retourne 403 si le rôle ne peut pas
+lister le bucket. Le chemin nominal lit le dépôt présent avant la création
+conditionnelle de l’original. Si un 403 laisse la présence indéterminée,
+l’API conserve la photo côté client et signale une erreur temporaire.
+Recetter ce cas avec les identités cibles. Si les rôles Scaleway existants
+sont trop larges ou ne couvrent pas HeadObject, ajuster la politique de
+ce bucket ou du préfixe concerné. N’accorder aucun rôle administrateur global.
+
+Créer un rôle PostgreSQL de migrations, distinct du rôle d’exécution.
+Le rôle d’exécution a besoin de lire et modifier les tables métier, de
+supprimer les autorisations échues dans `upload_grants`, et d’utiliser les
+séquences d’audit. Les sondes lisent la galerie et `schema_migrations`.
+Transférer la propriété des objets SQL à un rôle de migration dédié et
+vérifier les privilèges sur les futurs objets. L’identité de sauvegarde
+reste l’administration authentifiée de l’application.
 
 ## Publication et déploiement
 
@@ -50,8 +72,9 @@ granularité IAM effectivement disponible et séparer le rôle de purge si néce
    obligatoire et limites de branches. Le workflow `registry-manual.yml` est manuel.
    Le premier déclenchement laisse `publish` décoché. La publication requiert de
    cocher `publish`, de saisir `PUBLISH-SCALEWAY` et d’approuver le job. Le job utilise
-   `SCW_REGISTRY_SECRET_KEY` sans l’afficher, republie uniquement le tag au SHA choisi,
-   puis récupère l’image et vérifie l’ID et l’étiquette de révision. Conserver le digest.
+   `SCW_REGISTRY_SECRET_KEY` sans l’afficher. Chaque publication utilise un tag
+   qui combine SHA, identifiant d’exécution et tentative. Le workflow retélécharge
+   l’image et vérifie son ID et son étiquette de révision. Conserver le digest.
 3. Un workflow `workflow_dispatch` peut être absent de l’interface s’il n’est pas
    reconnu sur la branche par défaut. Pour cette mission, utiliser uniquement les
    tests locaux ou le build local. Lors d’une future décision humaine, faire vérifier
@@ -63,8 +86,10 @@ granularité IAM effectivement disponible et séparer le rôle de purge si néce
    environnement opérateur agréé doté des identifiants de migration et de la CA.
    Vérifier les versions dans `schema_migrations`. Le serveur ne migre pas au démarrage.
 5. Déployer manuellement le digest dans le namespace, configurer les secrets,
-   puis sonder `/healthz` et `/readyz`. La readiness vérifie la ligne de galerie, la migration métier la plus récente
-   et l’accès au bucket, mis en cache 30 s après réussite. Synchroniser l’horloge.
+   puis sonder `/healthz` et `/readyz`. Créer l’objet privé `health/ready`
+   avant la recette. La readiness vérifie la ligne de galerie, la migration
+   la plus récente et la présence du témoin, mise en cache 30 s après réussite.
+   Synchroniser l’horloge.
    Vérifier les journaux côté plateforme. Exclure les corps, en-têtes
    d’autorisation, chaînes de requête des URLs signées et données des invités.
 6. Sur un frontend de recette, changer les deux métas `og-api-adapter` et
@@ -72,20 +97,30 @@ granularité IAM effectivement disponible et séparer le rôle de purge si néce
    l’API. L’entrée admin est `?admin=1`. Mettre également à jour le nom de cache
    du service worker pour une modification de configuration. Garder l’URL
    historique dans les notes opérateur pour un retour arrière.
-7. Amorcer les dérivés avec des appels authentifiés et contrôlés à
-   `POST /v1/internal/jobs/process`. Chaque appel traite au plus un original
-   avant de répondre. Tester d’abord l’appel à la main. Utiliser ensuite un
-   appelant supervisé ou une planification explicitement autorisée. Si aucun
-   appelant n’est autorisé, prévoir des lots opérateur avec `npm run
-   process:photos -- 50` et une personne responsable pendant la fenêtre. La PWA
-   n’appelle pas cette route et le conteneur ne lance pas un traitement de fond
-   implicite. Adapter le délai d’appel et le délai HTTP du conteneur aux
-   mesures. Sur arrêt ou dépassement, le bail de 10 min permet la reprise.
-8. Programmer le nettoyage des autorisations abandonnées sur un poste opérateur
-   autorisé (`npm run clean:uploads`). Une règle S3 éventuellement approuvée ne
-   doit couvrir que `stage/`, avec un délai supérieur au bail effectif
-   d’autorisation et à la grâce d’au moins un jour. L’interruption du nettoyage
-   ne bloque pas les nouveaux envois.
+7. Configurer un déclenchement récurrent en préproduction. L’option cible
+   utilise un job planifié Scaleway Serverless Jobs, si le projet, la région,
+   la cadence et l’accès réseau le permettent. Utiliser le même digest que
+   l’API et la commande `node src/process-photos.js --job`. Lui injecter les
+   paramètres PostgreSQL et S3 de son rôle. Commencer par une occurrence
+   toutes les deux minutes **si autorisée** et mesurer le débit. Vérifier
+   la périodicité minimale chez le fournisseur, le dépassement d’une fenêtre,
+   les codes de sortie, les journaux, les redémarrages et les attentes.
+   Laisser une durée maximale permettant de finir le dernier traitement
+   après la fenêtre de départ. Le bootstrap du job est à valider avant
+   l’événement. Les photos confirmées constituent directement la file PostgreSQL.
+8. Si la planification de jobs est indisponible, recetter le mode
+   `node src/process-photos.js --watch` sur une instance worker dédiée avec
+   CPU et au moins un replica réellement disponibles au repos, ou utiliser
+   un scheduler autorisé qui appelle l’endpoint HTTP authentifié en boucle
+   bornée. Aucun de ces modes ne doit supposer que l’API continue à tourner
+   après une réponse. Une commande opérateur seule ne suffit pas pour l’événement.
+9. Configurer la règle de cycle de vie limitée au préfixe `stage/` avant
+   d’activer l’envoi. Le job purge jusqu’à 2 000 lignes PostgreSQL après
+   48 h d’expiration par passage de maintenance. `--watch` fait cette
+   maintenance au démarrage puis toutes les heures. S3 conserve les dépôts
+   au moins trois jours. Vérifier les interactions avec le versionnage et
+   examiner les dépôts S3 uniquement si la politique est cloisonnée.
+   Aucun préfixe final ni objet témoin ne correspond à la règle.
 
 ## Recette réelle requise avant la bascule
 
@@ -94,14 +129,9 @@ granularité IAM effectivement disponible et séparer le rôle de purge si néce
 - Le CORS du bucket est déjà annoncé pour `https://jacka08.github.io`, GET,
   PUT, HEAD, tous les headers et ETag exposé, cache 3 600 secondes. Vérifier un
   preflight des navigateurs iOS, Android et Chromium. Le bucket doit rester privé.
-- Autorisation PUT SigV4 limitée à la clé temporaire, au type, à la longueur
-  exacte et à 15 minutes. Vérifier la taille déclarée pour un Blob réel, y
-  compris 50 Mio. Vérifier les refus d’une taille modifiée, d’une longueur omise,
-  du mode chunked et d’une URL expirée directement contre un objet de test.
-  Si la taille signée n’est pas appliquée par le fournisseur, suspendre la
-  bascule. Évaluer une politique POST à plage de longueur avec compatibilité
-  fournisseur et CORS POST, ou une passerelle HTTPS à lecture strictement
-  bornée. Cette décision nécessite validation, notamment pour le débit.
+- Recetter dans [le protocole S3](RECETTE-S3-PREPROD.md) les conditions
+  signées, les protections contre la réécriture, les pièces manquantes et
+  la frontière exacte de 50 Mio. En cas d’écart, suspendre la bascule de l’adaptateur.
 - Tester la lecture après écriture, les téléchargements avec
   `Content-Disposition` et les URLs signées à cinq minutes. Une ancienne URL
   de PUT ne doit toucher que `stage/`. Une URL GET émise avant le

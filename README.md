@@ -3,7 +3,8 @@
 La PWA GitHub Pages utilise par défaut Google Apps Script. Le parcours
 Scaleway est disponible localement pour les envois d’originaux,
 le traitement des dérivés, la galerie, l’administration et la sauvegarde.
-La bascule dépend de la recette fournisseur et mobile.
+La bascule dépend de la recette fournisseur et mobile. Voir le
+[rapport post-audit](docs/RAPPORT-CORRECTIONS-POST-AUDIT.md).
 
 ## Développement
 
@@ -27,7 +28,8 @@ npm start
 
 Sans les variables S3 du modèle `backend/.env.example`, il est possible de
 vérifier le socle API. `GET /healthz` vérifie le processus, `GET /readyz`
-la connexion, ainsi que le schéma métier et S3 si le stockage est configuré.
+la connexion, ainsi que le schéma métier et le témoin privé S3 `health/ready`
+si le stockage est configuré.
 Les tests PostgreSQL exigent un hôte local et une base dont le nom vaut
 `test` ou se termine par `_test`. `npm run migrate` applique les migrations
 versionnées sur la base de l’environnement. En production, la validation
@@ -37,9 +39,10 @@ Pour tester le parcours direct, servir le frontend via HTTP en boucle locale,
 configurer `og-api-adapter` sur `scaleway` et régler la méta
 `og-api-base-url` en conséquence dans une copie de recette. L’entrée
 d’administration est `?admin=1`. Le backend accepte les envois indépendamment
-de l’ouverture de la galerie. La génération des dérivés nécessite un
-déclenchement explicite, via la route worker authentifiée ou
-`npm run process:photos -- 50`. L’adaptateur `gas` ne traite que les anciennes
+de l’ouverture de la galerie. En préproduction, planifier une exécution
+récurrente de `node src/process-photos.js --job`. Pour une boucle locale sur
+un environnement continuellement actif, utiliser `npm run process:photos -- --watch`.
+L’adaptateur `gas` ne traite que les anciennes
 entrées JPEG de la file locale.
 
 ## Documentation

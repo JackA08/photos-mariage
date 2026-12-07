@@ -35,3 +35,13 @@ et résultat de chaque contrôle.
 7. Comparer les compositions et le rendu des polices aux maquettes
    officielles. Noter les écarts et valider sur iPhone et Android avant
    l’ouverture aux invités.
+
+Pour chaque appareil, noter la version de Safari ou de Chrome, le modèle et
+la révision de l’API. Refaire la reconnexion après un PUT réussi dont la
+réponse s’est perdue. Un 412 doit conduire à la vérification du fichier
+déjà présent, puis à la conservation du Blob tant que la SHA-256
+n’est pas confirmée. Faire un essai d’expiration d’autorisation, un essai
+près de 50 Mio et un test avec une vraie photo HEIC de 48 Mpx. Relancer
+en PWA installée après suspension prolongée et vérifier la reprise.
+Les scénarios Chromium du dépôt ne couvrent ni WebKit sur iOS ni la
+gestion de la photothèque native.

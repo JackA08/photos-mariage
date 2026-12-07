@@ -17,3 +17,13 @@ Les objets restent privés. Après reverrouillage, l’API cesse de délivrer de
 liens. Un lien délivré auparavant peut fonctionner jusqu’à son expiration
 (cinq minutes au maximum). Les fichiers déjà téléchargés restent sur les
 appareils qui les ont reçus.
+
+Le test post-audit lit le pointeur GPS dans une photo JPEG synthétique
+avant traitement et vérifie l’absence d’EXIF, d’IPTC et de XMP dans le JPEG
+d’aperçu et le WebP. Vérifier également l’orientation et les métadonnées
+sur des originaux autorisés provenant des appareils cibles. Le texte
+court suivant convient à une invitation ou à une FAQ sans modifier l’interface.
+
+> Les aperçus et les miniatures ne contiennent pas de données de localisation.
+> Les originaux téléchargeables peuvent conserver les métadonnées de la photo,
+> notamment son lieu de prise de vue.

@@ -40,3 +40,17 @@ anomalies et les conditions de bascule. La protection de la taille signée chez
 Scaleway, la prise en charge des photos mobiles réelles, les ressources
 graphiques, la cadence du traitement et le budget restent les points de
 validation avant la production.
+
+
+## Corrections post-audit
+
+| Priorité | Sujet | État | Condition de validation humaine |
+| --- | --- | --- | --- |
+| P0 | Worker et reprise | Testé localement sur PostgreSQL 16 et 18. Le job et la boucle récupèrent les tâches persistantes. | Autoriser, configurer et chronométrer une planification avec les identités cibles. |
+| P0 | Upload et original immuable | Testé localement sur VersityGW. La signature lie la taille, le type et la création conditionnelle. SHA-256 vérifiée en flux. | Vérifier le refus du fournisseur, le comportement avant réception du corps et les navigateurs mobiles. |
+| P0 | Ressources | JPEG, PNG, WebP et HEVC de 12, 24 et 48 Mpx testés. 663 Mio au maximum sur douze HEIC 48 Mpx de suite, 808 Mio dans le scénario mixte. | Valider 1 Gio pour l’API et 2 Gio pour le worker dans les configurations réellement proposées. |
+| P1 | IAM et nettoyage | Témoin HeadObject et purge de la base testés. La suppression des objets est réservée à une règle de cycle de vie ou un rôle de secours dédié. | Configurer les droits ciblés, le témoin privé et la règle `stage/`. |
+| P1 | GitHub, budget, confidentialité | Matrice 16/18 préparée. Publication manuelle délimitée. Budget exprimé en unités à facturer. Fixture GPS contrôlée. | Vérifier tarifs, branche par défaut, approbation, règles de conservation et appareils réels. |
+
+Voir le [rapport post-audit](RAPPORT-CORRECTIONS-POST-AUDIT.md) pour les
+mesures et l’ordre des actions restantes.

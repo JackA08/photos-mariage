@@ -30,11 +30,43 @@ objets persistants entre deux tentatives et la croissance des logs.
 | Tests préalables | Réserver 100 × 4 Mo d’originaux de synthèse, dérivés estimés à 0,067 Go, ainsi que l’espace temporaire, les téléchargements de recette et le temps actif. |
 | Total TTC | Additionner les lignes après application des franchises réelles, puis appliquer la TVA applicable aux lignes HT. Rapprocher le total du relevé de facturation. |
 
-Pour la recette, partir d’une instance API à un slot de finalisation et
-un slot global de dérivés, avec trois connexions PostgreSQL maximum par
-instance. Prévoir initialement 500 mVCPU à 1 vCPU et 1 Gio, sous réserve de recette.
-Le scénario JPEG 48 MP a dépassé 512 Mio de RSS localement, avec une préparation
-du fichier dans le même processus. En capacité de secours, vérifier 2 Gio si un
-HEIC haute résolution ou des confirmations se chevauchent avec le traitement. Contrôler le débit, la latence et le
-nombre de connexions avant d’augmenter les réplicas. Maintenir une marge de
-stockage. Ne jamais programmer la coupure de la collecte sur le budget.
+Pour la recette, isoler l’API du worker, utiliser un slot de finalisation
+par instance API et un slot global de dérivés, avec trois connexions
+PostgreSQL maximum par instance au départ. Mesurer la mémoire, le retard
+de traitement et la pression sur PostgreSQL avant d’augmenter les réplicas.
+
+## Worker automatique et scénarios CPU/RAM
+
+La grille suivante représente une occupation continue pendant 34 h d’une
+seule instance. Elle sert de plafond de calcul pour une instance avec CPU
+disponible en permanence. Les prix et combinaisons réellement proposés
+restent à vérifier pour les jobs et les conteneurs en région Paris.
+
+| Dimensionnement envisagé | vCPU·h sur 34 h | Gio·h sur 34 h | Usage à recetter |
+| --- | ---: | ---: | --- |
+| 250 mVCPU / 1 Gio | 8,5 | 34 | API avec validation en flux et un slot par instance. Worker seulement après test de cadence. |
+| 500 mVCPU / 1 Gio | 17 | 34 | Worker en essai avec un slot, marge mémoire à vérifier sur HEIC réels. |
+| 500 mVCPU / 2 Gio | 17 | 68 | Premier candidat prudent pour le worker HEVC 48 Mpx. |
+| 1 vCPU / 2 Gio | 34 | 68 | Repli si le temps de rendu dégrade la disponibilité, sous réserve de tarif et de capacité offerts. |
+
+Pour un job lancé toutes les deux minutes, prévoir jusqu’à 1 020
+déclenchements sur 34 h, y compris les invocations à vide. Une cadence
+d’une minute double ce nombre et une cadence de cinq minutes le ramène à
+408. Estimer séparément le coût par lancement, durée minimale facturée,
+temps d’amorçage, invocations vides, traitement utile et reprises.
+Multiplier CPU et RAM par le temps facturé et ajouter les éventuels frais
+fixes du scheduler. Le mode continu `--watch` peut maintenir PostgreSQL
+éveillé, donc mesurer aussi son impact sur la base et préférer le job
+intermittent quand la cadence suffit. Les pointes attendues dépassent
+les moyennes de 2 et 10 photos par minute. Fixer un objectif de retard
+acceptable avant de retenir cadence, nombre d’entrées par job et CPU.
+
+Les frais d’API, stockage, registre, PostgreSQL, transferts et recette
+listés ci-dessus complètent le coût du worker. Si la TVA applicable est
+de 20 %, 20 € TTC correspondent à 16,67 € HT. Confirmer le taux, les
+prix unitaires, le calcul du runtime facturé, le démarrage facturable,
+l’éligibilité au quota partagé de 750 Go et les transferts interservices.
+Mettre en place des alertes de dépassement sans arrêt automatique,
+contrôler le débit de réservations, le stockage temporaire et le retard
+de traitement, puis prévoir une revue des écarts. La disponibilité prime
+sur le plafond indicatif.
