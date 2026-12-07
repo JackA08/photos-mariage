@@ -1,7 +1,7 @@
 "use strict";
 
 const {
-  DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client
+  DeleteObjectCommand, GetObjectCommand, HeadBucketCommand, PutObjectCommand, S3Client
 } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const { ApiError } = require("./http");
@@ -17,9 +17,9 @@ function createStorage({ endpoint, region, bucket, accessKeyId, secretAccessKey,
     maxAttempts: 2
   });
 
-  async function send(command) {
+  async function send(command, timeout = 90_000) {
     try {
-      return await client.send(command, { abortSignal: AbortSignal.timeout(90_000) });
+      return await client.send(command, { abortSignal: AbortSignal.timeout(timeout) });
     } catch (error) {
       if (error.$metadata?.httpStatusCode === 404) return null;
       throw new ApiError(503, "STORAGE_UNAVAILABLE", "Le stockage est temporairement indisponible.");
@@ -27,6 +27,11 @@ function createStorage({ endpoint, region, bucket, accessKeyId, secretAccessKey,
   }
 
   return {
+    async check() {
+      if (!await send(new HeadBucketCommand({ Bucket: bucket }), 2000)) {
+        throw new ApiError(503, "STORAGE_UNAVAILABLE", "Bucket indisponible.");
+      }
+    },
     async signUpload(key, { size, type, seconds }) {
       const url = await getSignedUrl(client, new PutObjectCommand({
         Bucket: bucket, Key: key, ContentLength: size, ContentType: type

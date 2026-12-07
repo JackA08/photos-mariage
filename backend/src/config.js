@@ -168,6 +168,7 @@ function loadConfig(env = process.env) {
     port: parseInteger("PORT", env.PORT, 3000, 1, 65535),
     databaseUrl,
     databaseSsl,
+    databaseCaFile: env.DATABASE_CA_FILE || null,
     storage: loadStorageConfig(env, nodeEnv === "production"),
     maxUploadBytes: parseInteger("MAX_UPLOAD_BYTES", env.MAX_UPLOAD_BYTES, 52_428_800, 1, 52_428_800),
     adminPasswordHash: env.ADMIN_PASSWORD_HASH || null,

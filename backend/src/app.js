@@ -40,9 +40,27 @@ function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurr
     response.status(200).json({ status: "ok" });
   });
 
+  let storageCheck;
+  let storageCheckedUntil = 0;
+  async function checkStorage() {
+    if (!storage?.check || Date.now() < storageCheckedUntil) return;
+    if (!storageCheck) {
+      storageCheck = storage.check().then(() => {
+        storageCheckedUntil = Date.now() + 30_000;
+      }).finally(() => { storageCheck = null; });
+    }
+    await storageCheck;
+  }
+
   app.get("/readyz", async (_request, response) => {
     try {
-      await pool.query("SELECT 1");
+      if (storage) {
+        const { rows } = await pool.query("SELECT id FROM gallery_settings WHERE id = 1");
+        if (!rows[0]) throw new Error("Missing gallery settings.");
+        await checkStorage();
+      } else {
+        await pool.query("SELECT 1");
+      }
       response.status(200).json({ status: "ready" });
     } catch (error) {
       console.error("Readiness check failed.", { code: error.code || "UNKNOWN" });

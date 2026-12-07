@@ -1,5 +1,6 @@
 "use strict";
 
+const { readFileSync } = require("node:fs");
 const { Pool } = require("pg");
 
 function buildPoolOptions(config) {
@@ -8,10 +9,13 @@ function buildPoolOptions(config) {
     max: config.poolMax,
     connectionTimeoutMillis: 5000,
     idleTimeoutMillis: 30000,
-    query_timeout: 5000,
+    query_timeout: 6000,
+    statement_timeout: 5000,
+    idle_in_transaction_session_timeout: 15000,
     ssl: config.databaseSsl
       ? {
-          rejectUnauthorized: true
+          rejectUnauthorized: true,
+          ...(config.databaseCaFile && { ca: readFileSync(config.databaseCaFile, "utf8") })
         }
       : false
   };

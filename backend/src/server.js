@@ -6,6 +6,9 @@ const { createStorage } = require("./storage");
 const { createPool } = require("./db/pool");
 
 const config = loadConfig();
+if (config.nodeEnv === "production" && !config.storage) {
+  throw new Error("S3 configuration is mandatory for the production API.");
+}
 const pool = createPool(config);
 const app = createApp({
   pool,
@@ -16,6 +19,10 @@ const app = createApp({
 const server = app.listen(config.port, "0.0.0.0", () => {
   console.log(`API listening on port ${config.port}.`);
 });
+
+server.headersTimeout = 10_000;
+server.requestTimeout = 30_000;
+server.keepAliveTimeout = 5000;
 
 let shuttingDown = false;
 
