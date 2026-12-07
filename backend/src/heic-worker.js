@@ -3,7 +3,7 @@
 const { parentPort, workerData } = require("node:worker_threads");
 const { readFile } = require("node:fs/promises");
 const decode = require("heic-decode");
-const { MAX_PIXELS } = require("./image-info");
+const { MAX_EDGE, MAX_PIXELS } = require("./image-info");
 const { renderDerivatives } = require("./render-derivatives");
 
 async function createImages() {
@@ -13,7 +13,7 @@ async function createImages() {
   let rgba;
   try {
     const image = images[primary];
-    if (!image || image.width * image.height > MAX_PIXELS) throw new Error("HEIC dimensions exceed the limit.");
+    if (!image || Math.max(image.width, image.height) > MAX_EDGE || image.width * image.height > MAX_PIXELS) throw new Error("HEIC dimensions exceed the limit.");
     rgba = await image.decode();
   } finally {
     images.dispose();

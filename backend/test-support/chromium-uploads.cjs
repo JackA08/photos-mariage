@@ -51,6 +51,8 @@ async function run() {
   let highWater = 0;
   let acceptProof = false;
   let interrupted = false;
+  let lostAcknowledgement = false;
+  let conditionalRefusals = 0;
   const fixture = await browserFixture({
     async handle(req, res, path) {
       if (path === "/v1/photos/uploads") {
@@ -61,8 +63,8 @@ async function run() {
           if (value.key === key) return json(res, value.reply);
         }
         const photoId = randomUUID();
-        const reply = { photoId, uploadUrl: fixture.origin + "/objects/" + photoId,
-          uploadHeaders: { "Content-Type": input.original.contentType }, durable: false };
+        const reply = { photoId, uploadGrantId: randomUUID(), uploadUrl: fixture.origin + "/objects/" + photoId,
+          uploadHeaders: { "Content-Type": input.original.contentType, "If-None-Match": "*" }, durable: false };
         reservations.set(photoId, { key, input, reply });
         return json(res, reply, 201);
       }
@@ -77,8 +79,22 @@ async function run() {
           activePuts--;
           return true;
         }
+        assert.equal(req.headers["if-none-match"], "*");
+        if (row.bytes) {
+          await body(req);
+          conditionalRefusals++;
+          activePuts--;
+          res.writeHead(412).end();
+          return true;
+        }
         row.bytes = await body(req);
         assert.equal(Number(req.headers["content-length"]), row.input.original.sizeBytes);
+        if (row.input.original.fileName === "original-1.png" && !lostAcknowledgement) {
+          lostAcknowledgement = true;
+          activePuts--;
+          req.socket.destroy();
+          return true;
+        }
         await new Promise((resolve) => setTimeout(resolve, 120));
         activePuts--;
         res.writeHead(200).end();
@@ -139,7 +155,9 @@ async function run() {
     await page.waitForFunction(() => document.querySelector("#attente").textContent === "0", { timeout: 25_000 });
     assert.equal(highWater, 3);
     assert.equal(interrupted, true);
-    assert.equal(puts, 6);
+    assert.equal(lostAcknowledgement, true);
+    assert.ok(conditionalRefusals >= 1);
+    assert.equal(puts, 7);
     assert.equal(reservations.size, 5);
     for (const row of reservations.values()) assert.deepEqual(row.bytes, png);
     assert.equal([...reservations.values()].filter((row) => row.input.legacyCompressed).length, 1);

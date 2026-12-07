@@ -17,15 +17,20 @@ function identifyOrientation(image, orientation) {
 }
 
 async function renderDerivatives(bytes, raw, orientation) {
-  const output = (size) => {
-    const source = sharp(bytes, { ...options, raw }).timeout({ seconds: 90 });
-    const upright = raw ? identifyOrientation(source, orientation) : source.autoOrient();
-    return upright.resize({ width: size, height: size, fit: "inside", withoutEnlargement: true });
-  };
+  const source = sharp(bytes, { ...options, raw }).timeout({ seconds: 90 });
+  const upright = raw ? identifyOrientation(source, orientation) : source.autoOrient();
+  const { data, info } = await upright.resize({
+    width: 2000, height: 2000, fit: "inside", withoutEnlargement: true
+  }).toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
+  const reduced = () => sharp(data, { ...options, raw: {
+    width: info.width, height: info.height, channels: info.channels
+  } }).timeout({ seconds: 90 });
 
-  const consultation = await output(2000).flatten({ background: "#ffffff" })
+  const consultation = await reduced().flatten({ background: "#ffffff" })
     .jpeg({ quality: 82, mozjpeg: true }).toBuffer();
-  const thumbnail = await output(480).webp({ quality: 76 }).toBuffer();
+  const thumbnail = await reduced().resize({
+    width: 480, height: 480, fit: "inside", withoutEnlargement: true
+  }).webp({ quality: 76 }).toBuffer();
   return { consultation, thumbnail };
 }
 
