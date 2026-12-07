@@ -11,7 +11,17 @@ const { databaseUrl, localDatabase, memoryStorage } = require("../test-support/l
 test("derivatives apply EXIF orientation, remove metadata and never enlarge", async () => {
   const original = await sharp({ create: { width: 120, height: 80, channels: 3, background: "blue" } })
     .jpeg().withMetadata({ orientation: 6 }).withExif({ IFD3: { GPSLatitudeRef: "N", GPSLatitude: "51/1 30/1 0/1" } }).toBuffer();
-  assert.ok((await sharp(original).metadata()).exif);
+  const exif = (await sharp(original).metadata()).exif;
+  assert.ok(exif);
+  const tiff = exif.subarray(exif.toString("ascii", 0, 4) === "Exif" ? 6 : 0);
+  const littleEndian = tiff.toString("ascii", 0, 2) === "II";
+  const uint16 = (offset) => littleEndian ? tiff.readUInt16LE(offset) : tiff.readUInt16BE(offset);
+  const uint32 = (offset) => littleEndian ? tiff.readUInt32LE(offset) : tiff.readUInt32BE(offset);
+  const firstOffset = uint32(4);
+  const gps = Array.from({ length: uint16(firstOffset) }, (_, index) => firstOffset + 2 + index * 12)
+    .find((offset) => uint16(offset) === 0x8825);
+  assert.notEqual(gps, undefined, "the source fixture must contain a GPS IFD");
+
   const versions = await makeDerivatives(original);
   for (const [variant, format] of [["consultation", "jpeg"], ["thumbnail", "webp"]]) {
     const meta = await sharp(versions[variant]).metadata();

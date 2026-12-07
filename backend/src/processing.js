@@ -44,25 +44,26 @@ function decodeHeic(bytes, metadata) {
     const worker = new Worker(join(__dirname, "heic-worker.js"), {
       workerData: { input: bytes, primary: metadata.pagePrimary ?? 0, orientation: metadata.orientation }
     });
+    let result;
+    let failure;
     const deadline = setTimeout(() => {
-      reject(new Error("HEIC decoder timeout."));
+      failure = new Error("HEIC decoder timeout.");
       void worker.terminate();
     }, 120_000);
-    worker.once("error", () => reject(new Error("HEIC worker resource failure.")));
-    worker.once("exit", () => {
+    worker.once("error", () => { failure ??= new Error("HEIC worker resource failure."); });
+    worker.once("message", (value) => { result = value; });
+    worker.once("exit", (code) => {
       clearTimeout(deadline);
-      reject(new Error("HEIC worker resource failure."));
-    });
-    worker.once("message", (result) => {
-      clearTimeout(deadline);
-      if (!result) {
+      if (failure || code !== 0) {
+        reject(failure ?? new Error("HEIC worker resource failure."));
+      } else if (!result) {
         reject(new Error("HEIC decoding failed."));
-        return;
+      } else {
+        resolve({
+          consultation: Buffer.from(result.consultation),
+          thumbnail: Buffer.from(result.thumbnail)
+        });
       }
-      resolve({
-        consultation: Buffer.from(result.consultation),
-        thumbnail: Buffer.from(result.thumbnail)
-      });
     });
   });
 }

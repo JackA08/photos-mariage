@@ -161,3 +161,49 @@ test("grant cleanup preserves the recovery window and originals, and database pr
     rows.slice(0, 2).map(({ id }) => id).sort());
   assert.equal(storage.objects.has(original), true);
 });
+
+test("two API instances seal the same upload once and can recover an expired valid staging grant", { skip: !databaseUrl }, async (t) => {
+  const { ApiError } = require("../src/http");
+  const pool = await localDatabase(t);
+  const storage = memoryStorage();
+  const options = { pool, storage, corsOrigins: ["https://photos.example"] };
+  const apis = await Promise.all([serve(t, createApp(options)), serve(t, createApp(options))]);
+  const image = await sharp({ create: { width: 10, height: 20, channels: 3, background: "blue" } }).png().toBuffer();
+  const key = randomUUID();
+  const proof = { sha256: sha256(image), sizeBytes: image.length };
+  const body = { original: { fileName: "photo.png", contentType: "image/png", ...proof },
+    idempotencyKey: key, guest: { firstName: "Ada", lastName: "Test" } };
+  const post = (api, path, data) => fetch(api + path, { method: "POST",
+    headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify(data) });
+  const first = await (await post(apis[0], "/v1/photos/uploads", body)).json();
+  storage.objects.set(`stage/${first.uploadGrantId}`, image);
+  await pool.query("UPDATE upload_grants SET expires_at = now() - interval '1 minute'");
+  const updated = await (await post(apis[0], "/v1/photos/uploads", body)).json();
+  assert.notEqual(updated.uploadGrantId, first.uploadGrantId);
+
+  // S3 can report 403 for a missing object when the role cannot ListBucket.
+  const read = storage.openRead;
+  storage.openRead = async (name) => {
+    const current = await read(name);
+    if (!current) throw new ApiError(503, "STORAGE_READ_DENIED", "Object unavailable.");
+    return current;
+  };
+  const writeOriginal = storage.writeOriginal;
+  let competing = 0;
+  let ready;
+  const barrier = new Promise((resolve) => { ready = resolve; });
+  storage.writeOriginal = async (...args) => {
+    if (++competing === 2) ready();
+    await Promise.race([barrier, new Promise((_, reject) => {
+      const timeout = setTimeout(() => reject(new Error("No competing confirmation.")), 5000);
+      timeout.unref();
+    })]);
+    return writeOriginal(...args);
+  };
+  const responses = await Promise.all(apis.map((api) => post(api, `/v1/photos/${first.photoId}/confirm`, proof)));
+  assert.deepEqual(responses.map(({ status }) => status), [200, 200]);
+  for (const response of responses) assert.equal((await response.json()).sha256, proof.sha256);
+  const finalKey = `originals/${first.photoId}/${proof.sha256}`;
+  assert.deepEqual(storage.objects.get(finalKey), image);
+  assert.equal(Array.from(storage.objects.keys()).filter((name) => name.startsWith("originals/")).length, 1);
+});

@@ -22,6 +22,7 @@ async function generate(directory) {
 }
 
 async function measure(file, repeats = 3) {
+  assert.ok(Number.isInteger(repeats) && repeats >= 1 && repeats <= 40);
   const size = await sharp(file).metadata();
   const peaks = [];
   const timings = [];
@@ -54,7 +55,7 @@ async function measure(file, repeats = 3) {
 
 async function main([mode, ...files]) {
   if (mode === "generate") return generate(files[0]);
-  if (mode === "measure") return measure(files[0]);
+  if (mode === "measure") return measure(files[0], Number(process.env.POSTAUDIT_REPEATS ?? "3"));
   for (const file of files) {
     // Separate fixture generation from measurement and each format from the others.
     const child = spawnSync(process.execPath, [__filename, "measure", file], { stdio: "inherit" });
