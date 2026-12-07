@@ -3,6 +3,7 @@
 const sharp = require("sharp");
 const { Worker } = require("node:worker_threads");
 const { join } = require("node:path");
+const { setTimeout: delay } = require("node:timers/promises");
 const { renderDerivatives } = require("./render-derivatives");
 const { ApiError, sha256 } = require("./http");
 const { options } = require("./image-info");
@@ -14,15 +15,19 @@ async function claimPhoto(pool, concurrency) {
   return transaction(pool, async (db) => {
     await db.query("SELECT pg_advisory_xact_lock(80321743)");
     await db.query(`
+      WITH expired AS (
+        SELECT id FROM photos WHERE status = 'processing' AND processing_lease_expires_at <= now()
+        ORDER BY processing_lease_expires_at LIMIT 100 FOR UPDATE SKIP LOCKED
+      )
       UPDATE photos SET status = CASE WHEN processing_attempts >= $1 THEN 'rejected' ELSE 'stored' END,
         processing_lease_expires_at = NULL, processing_error = 'PROCESSING_INTERRUPTED'
-      WHERE status = 'processing' AND processing_lease_expires_at < clock_timestamp()
+      FROM expired WHERE photos.id = expired.id
     `, [ATTEMPTS]);
 
     const { rows } = await db.query(`
       WITH candidate AS (
         SELECT id FROM photos WHERE status = 'stored' AND processing_retry_at <= now()
-          AND (SELECT count(*) FROM photos WHERE status = 'processing') < $1
+          AND (SELECT count(*) FROM photos WHERE status = 'processing' AND processing_lease_expires_at > now()) < $1
         ORDER BY processing_retry_at, created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
       )
       UPDATE photos AS p SET status = 'processing', processing_attempts = processing_attempts + 1,
@@ -42,10 +47,10 @@ function decodeHeic(bytes, metadata) {
       reject(new Error("HEIC decoder timeout."));
       void worker.terminate();
     }, 120_000);
-    worker.once("error", reject);
+    worker.once("error", () => reject(new Error("HEIC worker resource failure.")));
     worker.once("exit", () => {
       clearTimeout(deadline);
-      reject(new Error("HEIC decoder exited before returning derivatives."));
+      reject(new Error("HEIC worker resource failure."));
     });
     worker.once("message", (result) => {
       clearTimeout(deadline);
@@ -88,8 +93,9 @@ async function processNext({ pool, storage, concurrency = 1, render = makeDeriva
     try {
       rendered = await render(bytes);
     } catch (error) {
-      permanent = !/timeout/i.test(error.message);
-      code = permanent ? "IMAGE_DECODE_FAILED" : "IMAGE_TIMEOUT";
+      const timeout = /timeout/i.test(error.message);
+      permanent = !timeout && !/memory|resource|allocat/i.test(error.message);
+      code = permanent ? "IMAGE_DECODE_FAILED" : timeout ? "IMAGE_TIMEOUT" : "IMAGE_RESOURCE_LIMIT";
       throw error;
     }
     await storage.write(`${prefix}/consultation.jpg`, rendered.consultation, "image/jpeg");
@@ -128,4 +134,34 @@ function installProcessing(app, config) {
   });
 }
 
-module.exports = { installProcessing, makeDerivatives, processNext };
+async function runProcessing(config, {
+  watch = false, signal, limit = 100, startWindowMs = 120_000, idleDelayMs = 2000, onError = () => {}
+} = {}) {
+  const started = Date.now();
+  const counts = {};
+  let attempted = 0;
+  while (!signal?.aborted && (watch || (attempted < limit && Date.now() - started < startWindowMs))) {
+    let result;
+    try {
+      result = await processNext(config);
+    } catch (error) {
+      if (!watch) throw error;
+      onError(error);
+    }
+
+    if (result && result.status !== "idle") {
+      counts[result.status] = (counts[result.status] ?? 0) + 1;
+      attempted++;
+      continue;
+    }
+    if (!watch) break;
+    try {
+      await delay(idleDelayMs, undefined, { signal });
+    } catch (error) {
+      if (error.name !== "AbortError") throw error;
+    }
+  }
+  return counts;
+}
+
+module.exports = { installProcessing, makeDerivatives, processNext, runProcessing };

@@ -3,24 +3,31 @@
 const { loadConfig } = require("./config");
 const { createPool } = require("./db/pool");
 const { createStorage } = require("./storage");
-const { processNext } = require("./processing");
+const { runProcessing } = require("./processing");
 
 async function main() {
   const config = loadConfig();
-  const limit = Number(process.argv[2] ?? "10");
-  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error("Specify a batch size between 1 and 1000.");
+  const argument = process.argv[2] ?? "--job";
+  const watch = argument === "--watch";
+  const limit = watch || argument === "--job" ? config.processingJobLimit : Number(argument);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new Error("Specify --job, --watch or a batch size between 1 and 1000.");
   if (!config.storage) throw new Error("S3 configuration is required.");
   const pool = createPool(config);
   const storage = createStorage(config.storage);
+  const abort = new AbortController();
+  const stop = () => abort.abort();
+  process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
   try {
-    const counts = {};
-    for (let index = 0; index < limit; index++) {
-      const { status } = await processNext({ pool, storage, concurrency: config.processingConcurrency });
-      if (status === "idle") break;
-      counts[status] = (counts[status] ?? 0) + 1;
-    }
+    const counts = await runProcessing({ pool, storage, concurrency: config.processingConcurrency }, {
+      watch, limit, startWindowMs: config.processingJobWindowMs, idleDelayMs: config.processingPollMs,
+      signal: abort.signal,
+      onError: (error) => console.error("Worker retry.", { code: error.code || "UNKNOWN" })
+    });
     console.log("Processing outcomes.", counts);
   } finally {
+    process.removeListener("SIGTERM", stop);
+    process.removeListener("SIGINT", stop);
     await pool.end();
   }
 }

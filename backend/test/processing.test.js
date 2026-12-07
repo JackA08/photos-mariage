@@ -63,3 +63,54 @@ test("persistent worker enforces a global slot and resumes expired leases", { sk
   assert.match(firstAfter.thumbnail_object_key, /\/2\/thumbnail\.webp$/);
   assert.deepEqual(storage.objects.get(second.original_object_key), input);
 });
+
+test("automatic worker picks up a confirmation after idle and a pre-existing interrupted task", { skip: !databaseUrl }, async (t) => {
+  const { createApp } = require("../src/app");
+  const { runProcessing } = require("../src/processing");
+  const { serve } = require("../test-support/local-services");
+  const { setTimeout: delay } = require("node:timers/promises");
+  const pool = await localDatabase(t);
+  const storage = memoryStorage();
+  const controller = new AbortController();
+  const worker = runProcessing({ pool, storage }, { watch: true, signal: controller.signal, idleDelayMs: 15 });
+  const image = await sharp({ create: { width: 8, height: 8, channels: 3, background: "blue" } }).png().toBuffer();
+  const digest = sha256(image);
+  try {
+    const api = await serve(t, createApp({ pool, storage, corsOrigins: ["https://photos.example"] }));
+    const key = randomUUID();
+    const headers = { "Content-Type": "application/json", "Idempotency-Key": key };
+    const proof = { sha256: digest, sizeBytes: image.length };
+    const booking = await (await fetch(api + "/v1/photos/uploads", {
+      method: "POST", headers, body: JSON.stringify({ idempotencyKey: key,
+        guest: { firstName: "Ada", lastName: "Test" }, original: { fileName: "img.png", contentType: "image/png", ...proof } })
+    })).json();
+    storage.objects.set(new URL(booking.uploadUrl).pathname.slice(1), image);
+    const confirmed = await fetch(`${api}/v1/photos/${booking.photoId}/confirm`, {
+      method: "POST", headers, body: JSON.stringify(proof)
+    });
+    assert.equal((await confirmed.json()).durable, true);
+
+    const orphan = randomUUID();
+    const originalKey = "originals/" + orphan;
+    storage.objects.set(originalKey, image);
+    await pool.query(`
+      INSERT INTO photos (idempotency_key, request_fingerprint_sha256, guest_first_name,
+        guest_last_name, guest_search_key, status, original_object_key, original_sha256,
+        original_size_bytes, original_mime_type, original_stored_at, width, height,
+        processing_lease_expires_at, processing_attempts)
+      VALUES ($1,$2,'A','B','a b','processing',$3,$2,$4,'image/png',now(),8,8,now() - interval '1 minute',1)
+    `, [orphan, digest, originalKey, image.length]);
+
+    let ready;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      ready = await pool.query("SELECT processing_attempts FROM photos WHERE status = 'ready' ORDER BY processing_attempts");
+      if (ready.rowCount === 2) break;
+      await delay(20);
+    }
+    assert.deepEqual(ready.rows.map((row) => row.processing_attempts), [1, 2]);
+  } finally {
+    controller.abort();
+    await worker;
+  }
+  assert.deepEqual(await runProcessing({ pool, storage }), {});
+});
