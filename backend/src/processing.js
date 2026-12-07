@@ -8,6 +8,7 @@ const { renderDerivatives } = require("./render-derivatives");
 const { ApiError, sha256 } = require("./http");
 const { options } = require("./image-info");
 const { transaction } = require("./uploads");
+const { verifyObject, withTemporaryOriginal } = require("./object-transfer");
 
 const ATTEMPTS = 3;
 
@@ -41,7 +42,7 @@ async function claimPhoto(pool, concurrency) {
 function decodeHeic(bytes, metadata) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(join(__dirname, "heic-worker.js"), {
-      workerData: { bytes, primary: metadata.pagePrimary ?? 0, orientation: metadata.orientation }
+      workerData: { input: bytes, primary: metadata.pagePrimary ?? 0, orientation: metadata.orientation }
     });
     const deadline = setTimeout(() => {
       reject(new Error("HEIC decoder timeout."));
@@ -83,21 +84,26 @@ async function processNext({ pool, storage, concurrency = 1, render = makeDeriva
   const attempt = photo.processing_attempts;
   const prefix = `derivatives/${photo.id}/${attempt}`;
   try {
-    const bytes = await storage.read(photo.original_object_key, Number(photo.original_size_bytes));
-    if (!bytes || sha256(bytes) !== photo.original_sha256) {
-      code = "ORIGINAL_INTEGRITY";
-      throw new Error("Original unavailable or invalid.");
-    }
+    const rendered = await withTemporaryOriginal(async (file) => {
+      try {
+        if (!await verifyObject(storage, photo.original_object_key, Number(photo.original_size_bytes), photo.original_sha256, file)) {
+          code = "ORIGINAL_INTEGRITY";
+          throw new Error("Original unavailable.");
+        }
+      } catch (error) {
+        if (error.code === "UPLOAD_INTEGRITY_MISMATCH") code = "ORIGINAL_INTEGRITY";
+        throw error;
+      }
 
-    let rendered;
-    try {
-      rendered = await render(bytes);
-    } catch (error) {
-      const timeout = /timeout/i.test(error.message);
-      permanent = !timeout && !/memory|resource|allocat/i.test(error.message);
-      code = permanent ? "IMAGE_DECODE_FAILED" : timeout ? "IMAGE_TIMEOUT" : "IMAGE_RESOURCE_LIMIT";
-      throw error;
-    }
+      try {
+        return await render(file);
+      } catch (error) {
+        const timeout = /timeout/i.test(error.message);
+        permanent = !timeout && !/memory|resource|allocat/i.test(error.message);
+        code = permanent ? "IMAGE_DECODE_FAILED" : timeout ? "IMAGE_TIMEOUT" : "IMAGE_RESOURCE_LIMIT";
+        throw error;
+      }
+    });
     await storage.write(`${prefix}/consultation.jpg`, rendered.consultation, "image/jpeg");
     await storage.write(`${prefix}/thumbnail.webp`, rendered.thumbnail, "image/webp");
   } catch {

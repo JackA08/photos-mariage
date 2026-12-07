@@ -1,12 +1,13 @@
 "use strict";
 
 const { ApiError, invalid, normalizeGuest, photoId, sha256, shaPattern, textField, uuidPattern } = require("./http");
-const { IMAGE_TYPES, inspectImage } = require("./image-info");
+const { IMAGE_TYPES, inspectUpload } = require("./image-info");
+const { integrityError, withTemporaryOriginal, verifyObject } = require("./object-transfer");
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const GRANT_SECONDS = 900;
 const notFound = () => new ApiError(404, "PHOTO_NOT_FOUND", "Envoi introuvable.");
-const mismatch = () => new ApiError(409, "UPLOAD_INTEGRITY_MISMATCH", "L’empreinte du fichier ne correspond pas à la réservation.");
+const missing = () => new ApiError(409, "UPLOAD_NOT_FOUND", "L’envoi est absent ou incomplet.");
 const busy = () => new ApiError(429, "UPLOAD_BUSY", "Trop d’envois simultanés. Réessayez dans quelques instants.");
 
 function readKey(request) {
@@ -64,7 +65,7 @@ async function transaction(pool, operation) {
   }
 }
 
-async function reserve(pool, input) {
+async function reserve(pool, input, grantBytesPerMinute) {
   return transaction(pool, async (db) => {
     await db.query("SELECT pg_advisory_xact_lock(80321742)");
     const previous = await db.query("SELECT * FROM photos WHERE idempotency_key = $1", [input.key]);
@@ -93,12 +94,20 @@ async function reserve(pool, input) {
     if (row.original_object_key) return { durable: durableResponse(row) };
 
     const existing = await db.query(`
-      SELECT * FROM upload_grants WHERE photo_id = $1 AND expires_at > clock_timestamp() + interval '10 seconds'
+      SELECT * FROM upload_grants WHERE photo_id = $1 AND invalidated_at IS NULL AND expires_at > clock_timestamp() + interval '10 seconds'
       ORDER BY expires_at DESC LIMIT 1
     `, [row.id]);
     let grant = existing.rows[0];
     if (!grant) {
-      // The advisory lock also serializes grant renewal for the same reservation.
+      const { rows: [recent] } = await db.query(`
+        SELECT coalesce(sum(p.expected_size_bytes), 0)::text AS bytes,
+          count(*)::int AS issued, count(*) FILTER (WHERE p.id = $1)::int AS same_photo
+        FROM upload_grants g JOIN photos p ON g.photo_id = p.id
+        WHERE g.created_at > now() - interval '1 minute'
+      `, [row.id]);
+      if (Number(recent.bytes) + input.size > grantBytesPerMinute || recent.issued >= 1500 || recent.same_photo >= 6) {
+        throw busy();
+      }
       const inserted = await db.query(`
         INSERT INTO upload_grants (photo_id, expires_at)
         VALUES ($1, date_trunc('second', clock_timestamp()) + $2 * interval '1 second')
@@ -118,19 +127,41 @@ async function ownedPhoto(pool, request) {
   return row;
 }
 
-function installUploads(app, { pool, storage, maxUploadBytes = MAX_UPLOAD_BYTES, finalizeConcurrency = 2 }) {
+async function findStagedOriginal(pool, storage, row, file, size, digest) {
+  const { rows } = await pool.query(`
+    SELECT id FROM upload_grants WHERE photo_id = $1 AND invalidated_at IS NULL
+      AND expires_at > now() - interval '1 day'
+    ORDER BY expires_at DESC, created_at DESC LIMIT 3
+  `, [row.id]);
+  let failed;
+  for (const grant of rows) {
+    try {
+      if (await verifyObject(storage, `stage/${grant.id}`, size, digest, file)) return { found: true };
+    } catch (error) {
+      if (error.code !== "UPLOAD_INTEGRITY_MISMATCH" && error.code !== "STORAGE_READ_DENIED") throw error;
+      failed ??= error;
+      if (error.code === "UPLOAD_INTEGRITY_MISMATCH") {
+        await pool.query("UPDATE upload_grants SET invalidated_at = now() WHERE id = $1 AND invalidated_at IS NULL", [grant.id]);
+      }
+    }
+  }
+  return { found: false, failed };
+}
+
+function installUploads(app, { pool, storage, maxUploadBytes = MAX_UPLOAD_BYTES, finalizeConcurrency = 1, grantBytesPerMinute = 4 * 1024 ** 3 }) {
   let finalizing = 0;
 
   app.post("/v1/photos/uploads", async (request, response) => {
     const input = reservationInput(request, maxUploadBytes);
-    const result = await reserve(pool, input);
+    const result = await reserve(pool, input, grantBytesPerMinute);
     if (result.durable) return response.json(result.durable);
     const { row, grant, created } = result;
     const seconds = Math.floor((grant.expires_at.getTime() - Date.now()) / 1000);
     if (seconds < 1) throw busy();
     const url = await storage.signUpload(`stage/${grant.id}`, { size: input.size, type: input.type, seconds });
     response.status(created ? 201 : 200).json({
-      photoId: row.id, uploadUrl: url, uploadHeaders: { "Content-Type": input.type },
+      photoId: row.id, uploadGrantId: grant.id, uploadUrl: url,
+      uploadHeaders: { "Content-Type": input.type, "If-None-Match": "*" },
       expiresAt: grant.expires_at, durable: false
     });
   });
@@ -138,38 +169,38 @@ function installUploads(app, { pool, storage, maxUploadBytes = MAX_UPLOAD_BYTES,
   app.post("/v1/photos/:photoId/confirm", async (request, response) => {
     const row = await ownedPhoto(pool, request);
     const { sha256: digest, sizeBytes: size } = request.body ?? {};
-    if (digest !== row.expected_sha256 || size !== Number(row.expected_size_bytes)) throw mismatch();
+    if (digest !== row.expected_sha256 || size !== Number(row.expected_size_bytes)) throw integrityError();
     if (row.original_object_key) return response.json(durableResponse(row));
     if (finalizing >= finalizeConcurrency) throw busy();
 
     finalizing++;
     try {
       const finalKey = `originals/${row.id}/${digest}`;
-      let bytes = await storage.read(finalKey, size);
-      const previouslyWritten = bytes !== null;
-      if (!bytes) {
-        const { rows } = await pool.query(`
-          SELECT id FROM upload_grants WHERE photo_id = $1 ORDER BY expires_at DESC LIMIT 1
-        `, [row.id]);
-        if (rows[0]) bytes = await storage.read(`stage/${rows[0].id}`, size);
-      }
-      if (!bytes) throw new ApiError(409, "UPLOAD_NOT_FOUND", "L’envoi est absent ou incomplet.");
-      if (sha256(bytes) !== digest) throw mismatch();
-
-      let dimensions;
-      try {
-        dimensions = await inspectImage(bytes, row.expected_mime_type);
-      } catch {
-        throw new ApiError(415, "INVALID_IMAGE", "Le contenu de la photo est illisible ou ses dimensions dépassent la limite.");
-      }
-
-      if (!previouslyWritten) {
-        // Every writer verifies the same SHA-256 before using this server-only key.
-        await storage.write(finalKey, bytes, row.expected_mime_type);
-        bytes = null;
-        const persisted = await storage.read(finalKey, size);
-        if (!persisted || sha256(persisted) !== digest) throw mismatch();
-      }
+      const dimensions = await withTemporaryOriginal(async (file) => {
+        const staged = await findStagedOriginal(pool, storage, row, file, size, digest);
+        if (!staged.found) {
+          let persisted;
+          try {
+            persisted = await verifyObject(storage, finalKey, size, digest, file);
+          } catch (error) {
+            if (error.code !== "STORAGE_READ_DENIED") throw error;
+            if (staged.failed) throw staged.failed;
+            throw error;
+          }
+          if (!persisted) throw staged.failed ?? missing();
+        }
+        let dimensions;
+        try {
+          dimensions = await inspectUpload(file, row.expected_mime_type, size);
+        } catch {
+          throw new ApiError(415, "INVALID_IMAGE", "Le format, l’intégrité structurelle ou les dimensions de la photo sont invalides.");
+        }
+        if (staged.found) {
+          await storage.writeOriginal(finalKey, file, size, row.expected_mime_type);
+          if (!await verifyObject(storage, finalKey, size, digest)) throw integrityError();
+        }
+        return dimensions;
+      });
 
       const stored = await pool.query(`
         UPDATE photos SET status = 'stored', original_object_key = $2, original_sha256 = $3,

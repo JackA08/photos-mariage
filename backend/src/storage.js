@@ -1,5 +1,6 @@
 "use strict";
 
+const { createReadStream } = require("node:fs");
 const {
   DeleteObjectCommand, GetObjectCommand, HeadBucketCommand, PutObjectCommand, S3Client
 } = require("@aws-sdk/client-s3");
@@ -17,30 +18,33 @@ function createStorage({ endpoint, region, bucket, accessKeyId, secretAccessKey,
     maxAttempts: 2
   });
 
-  async function send(command, timeout = 90_000) {
+  async function send(command, { signal = AbortSignal.timeout(90_000), conditional = false } = {}) {
     try {
-      return await client.send(command, { abortSignal: AbortSignal.timeout(timeout) });
+      return await client.send(command, { abortSignal: signal });
     } catch (error) {
-      if (error.$metadata?.httpStatusCode === 404) return null;
+      const status = error.$metadata?.httpStatusCode;
+      if (status === 404) return null;
+      if (status === 412 && conditional) return false;
+      if (status === 403 && command instanceof GetObjectCommand) {
+        throw new ApiError(503, "STORAGE_READ_DENIED", "Le stockage ne permet pas de lire cet objet.");
+      }
       throw new ApiError(503, "STORAGE_UNAVAILABLE", "Le stockage est temporairement indisponible.");
     }
   }
 
   return {
     async check() {
-      if (!await send(new HeadBucketCommand({ Bucket: bucket }), 2000)) {
+      if (!await send(new HeadBucketCommand({ Bucket: bucket }), { signal: AbortSignal.timeout(2000) })) {
         throw new ApiError(503, "STORAGE_UNAVAILABLE", "Bucket indisponible.");
       }
     },
     async signUpload(key, { size, type, seconds }) {
+      const headers = ["content-length", "content-type", "if-none-match"];
       const url = await getSignedUrl(client, new PutObjectCommand({
-        Bucket: bucket, Key: key, ContentLength: size, ContentType: type
-      }), {
-        expiresIn: seconds,
-        signableHeaders: new Set(["content-length", "content-type"])
-      });
-      const signed = new URL(url).searchParams.get("X-Amz-SignedHeaders")?.split(";");
-      if (!signed?.includes("content-length") || !signed.includes("content-type")) {
+        Bucket: bucket, Key: key, ContentLength: size, ContentType: type, IfNoneMatch: "*"
+      }), { expiresIn: seconds, signableHeaders: new Set(headers) });
+      const signed = new URL(url).searchParams.get("X-Amz-SignedHeaders")?.split(";") ?? [];
+      if (headers.some((name) => !signed.includes(name))) {
         throw new Error("Missing required signed upload headers.");
       }
       return url;
@@ -51,28 +55,23 @@ function createStorage({ endpoint, region, bucket, accessKeyId, secretAccessKey,
         ResponseCacheControl: "private, no-store"
       }), { expiresIn: seconds });
     },
-    async read(key, expectedSize) {
-      const object = await send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-
+    async openRead(key) {
+      const signal = AbortSignal.timeout(90_000);
+      const object = await send(new GetObjectCommand({ Bucket: bucket, Key: key }), { signal });
       if (!object) return null;
-      if (object.ContentLength !== expectedSize) {
-        object.Body.destroy();
-        throw new ApiError(409, "UPLOAD_INTEGRITY_MISMATCH", "La taille reçue diffère de la taille annoncée.");
+      return { stream: object.Body, size: object.ContentLength, signal };
+    },
+    async writeOriginal(key, path, size, type) {
+      const stream = createReadStream(path);
+      try {
+        const result = await send(new PutObjectCommand({
+          Bucket: bucket, Key: key, Body: stream, ContentLength: size,
+          ContentType: type, IfNoneMatch: "*", CacheControl: "private, no-store"
+        }), { conditional: true });
+        if (result === null) throw new ApiError(503, "STORAGE_UNAVAILABLE", "L’écriture de l’original a échoué.");
+      } finally {
+        stream.destroy();
       }
-
-      const bytes = Buffer.allocUnsafe(expectedSize);
-      let offset = 0;
-      for await (const chunk of object.Body) {
-        if (offset + chunk.length > expectedSize) {
-          throw new ApiError(409, "UPLOAD_INTEGRITY_MISMATCH", "Le fichier reçu est trop volumineux.");
-        }
-        chunk.copy(bytes, offset);
-        offset += chunk.length;
-      }
-      if (offset !== expectedSize) {
-        throw new ApiError(409, "UPLOAD_INTEGRITY_MISMATCH", "Le fichier reçu est incomplet.");
-      }
-      return bytes;
     },
     async write(key, bytes, type) {
       const result = await send(new PutObjectCommand({

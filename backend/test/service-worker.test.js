@@ -29,7 +29,7 @@ test("activation deletes only stale caches owned by this application", async () 
       async keys() {
         return [
           "photos-mariage-v1-5",
-          "photos-mariage-v2-5",
+          "photos-mariage-v2-6",
           "another-app-v1"
         ];
       },

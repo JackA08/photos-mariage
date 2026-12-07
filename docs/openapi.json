@@ -196,7 +196,7 @@
         "summary": "Réserver un envoi original idempotent",
         "operationId": "reservePhotoUpload",
         "x-implementation-status": "implemented",
-        "description": "Crée ou reprend une réservation. Le PUT temporaire signe la taille exacte et le type. Une réservation déjà confirmée renvoie la preuve de stockage durable.",
+        "description": "Réserve un objet temporaire unique en liant la taille, le type et la création conditionnelle à la signature. L’API vérifie à nouveau la taille et la SHA-256 lors de la confirmation.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -1144,7 +1144,8 @@
           "uploadUrl",
           "uploadHeaders",
           "expiresAt",
-          "durable"
+          "durable",
+          "uploadGrantId"
         ],
         "properties": {
           "photoId": {
@@ -1160,7 +1161,8 @@
             "type": "object",
             "additionalProperties": {
               "type": "string"
-            }
+            },
+            "description": "Inclut If-None-Match: * et le type déclaré. Le navigateur envoie la longueur exacte automatiquement. HTTP 412 signifie que l’objet temporaire existe déjà et permet seulement de tenter la confirmation."
           },
           "expiresAt": {
             "type": "string",
@@ -1168,6 +1170,11 @@
           },
           "durable": {
             "const": false
+          },
+          "uploadGrantId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identifiant opaque de l’autorisation temporaire. Une autorisation renouvelée reçoit une nouvelle clé de dépôt."
           }
         }
       },

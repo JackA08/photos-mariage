@@ -66,7 +66,7 @@
         if (event.lengthComputable) progress(event.loaded, event.total);
       };
       transfer.onload = () => {
-        if (transfer.status >= 200 && transfer.status < 300) resolve();
+        if ((transfer.status >= 200 && transfer.status < 300) || transfer.status === 412) resolve();
         else reject(new Error("Le stockage a refusé le transfert. Une nouvelle tentative est prévue."));
       };
       transfer.onerror = transfer.ontimeout = transfer.onabort = () =>
@@ -133,6 +133,10 @@
         const confirmation = { sizeBytes: original.sizeBytes, sha256: original.sha256 };
         let proof = reservation;
         if (!reservation.durable) {
+          if (reservation.uploadGrantId && reservation.uploadGrantId !== entry.uploadGrantId) {
+            entry.putCompleted = false;
+            entry.uploadGrantId = reservation.uploadGrantId;
+          }
           if (!entry.putCompleted) {
             await putOriginal(reservation, blob, (bytes, total) => {
               inFlight.set(entry.id, { bytes, total });

@@ -177,7 +177,8 @@ function loadConfig(env = process.env) {
     processingJobWindowMs: parseInteger("PROCESSING_JOB_WINDOW_MS", env.PROCESSING_JOB_WINDOW_MS, 120_000, 1000, 480_000),
     processingPollMs: parseInteger("PROCESSING_POLL_MS", env.PROCESSING_POLL_MS, 2000, 250, 60_000),
     processingConcurrency: parseInteger("PROCESSING_CONCURRENCY", env.PROCESSING_CONCURRENCY, 1, 1, 4),
-    finalizeConcurrency: parseInteger("FINALIZE_CONCURRENCY", env.FINALIZE_CONCURRENCY, 2, 1, 4),
+    finalizeConcurrency: parseInteger("FINALIZE_CONCURRENCY", env.FINALIZE_CONCURRENCY, 1, 1, 4),
+    grantBytesPerMinute: parseInteger("UPLOAD_GRANT_BYTES_PER_MINUTE", env.UPLOAD_GRANT_BYTES_PER_MINUTE, 4 * 1024 ** 3, 52_428_800, 64 * 1024 ** 3),
     poolMax: parseInteger("PG_POOL_MAX", env.PG_POOL_MAX, 3, 1, 20),
     corsOrigins: parseOrigins(
       env.CORS_ORIGINS || "http://localhost:8000"

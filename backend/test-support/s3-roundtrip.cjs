@@ -8,6 +8,7 @@ const { S3Client, CreateBucketCommand } = require("@aws-sdk/client-s3");
 const { createApp } = require("../src/app");
 const { createStorage } = require("../src/storage");
 const { processNext } = require("../src/processing");
+const { verifyObject } = require("../src/object-transfer");
 const { sha256 } = require("../src/http");
 const { databaseUrl, localDatabase, serve } = require("./local-services");
 
@@ -58,6 +59,18 @@ test("Local S3 and PostgreSQL: signed PUT, original, derivatives and signed GET"
   const unsigned = await fetch(new URL(grant.uploadUrl).origin + new URL(grant.uploadUrl).pathname,
     { method: "PUT", headers: grant.uploadHeaders, body: original });
   assert.equal(unsigned.status, 403);
-  const oldObject = await storage.read(new URL(grant.uploadUrl).pathname.split("/").slice(2).join("/"), original.length);
-  assert.deepEqual(oldObject, original);
+  const replay = await fetch(grant.uploadUrl, {
+    method: "PUT", headers: grant.uploadHeaders, body: Buffer.alloc(original.length, 1)
+  });
+  assert.equal(replay.status, 412);
+  assert.equal(await verifyObject(storage, "stage/" + grant.uploadGrantId, original.length, confirmation.sha256), true);
+  const originalKey = "originals/" + grant.photoId + "/" + confirmation.sha256;
+  const replacement = await sharp({ create: { width: 20, height: 20, channels: 3, background: "red" } }).png().toBuffer();
+  const { writeFile } = require("node:fs/promises");
+  const { withTemporaryOriginal } = require("../src/object-transfer");
+  await withTemporaryOriginal(async (file) => {
+    await writeFile(file, replacement);
+    await storage.writeOriginal(originalKey, file, replacement.length, "image/png");
+  });
+  assert.equal(await verifyObject(storage, originalKey, original.length, confirmation.sha256), true);
 });

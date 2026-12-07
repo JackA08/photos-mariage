@@ -17,7 +17,7 @@ test("S3 presigning binds content length, MIME type and the temporary key", asyn
   });
   const url = new URL(await storage.signUpload("stage/test", { size: 42, type: "image/png", seconds: 900 }));
   assert.equal(url.pathname, "/photos/stage/test");
-  assert.equal(url.searchParams.get("X-Amz-SignedHeaders"), "content-length;content-type;host");
+  assert.equal(url.searchParams.get("X-Amz-SignedHeaders"), "content-length;content-type;host;if-none-match");
   const other = new URL(await storage.signUpload("stage/test", { size: 43, type: "image/png", seconds: 900 }));
   assert.notEqual(url.searchParams.get("X-Amz-Signature"), other.searchParams.get("X-Amz-Signature"));
 });
@@ -27,7 +27,7 @@ test("photo reservation and confirmation survive concurrency, expiry, failure an
 }, async (t) => {
   const pool = await localDatabase(t);
   const storage = memoryStorage();
-  const options = { pool, storage, corsOrigins: ["https://photos.example"], maxUploadBytes: 1024 };
+  const options = { pool, storage, corsOrigins: ["https://photos.example"], maxUploadBytes: 1024, finalizeConcurrency: 2 };
   let api = await serve(t, createApp(options));
   const png = await sharp({ create: { width: 10, height: 20, channels: 3, background: "blue" } }).png().toBuffer();
   const idempotencyKey = randomUUID();
@@ -55,6 +55,7 @@ test("photo reservation and confirmation survive concurrency, expiry, failure an
   const firstStage = new URL(reservation.uploadUrl).pathname.slice(1);
   storage.objects.set(firstStage, Buffer.alloc(png.length, 1));
   assert.equal((await request(confirmPath, confirmation)).status, 409);
+  assert.notEqual((await pool.query("SELECT invalidated_at FROM upload_grants")).rows[0].invalidated_at, null);
 
   await pool.query("UPDATE upload_grants SET expires_at = now() - interval '2 days'");
   const newReservation = await (await request("/v1/photos/uploads", input)).json();
@@ -98,4 +99,35 @@ test("photo reservation and confirmation survive concurrency, expiry, failure an
   const bad = await (await request("/v1/photos/uploads", { ...input, idempotencyKey: badKey, original: badOriginal }, badKey)).json();
   storage.objects.set(new URL(bad.uploadUrl).pathname.slice(1), png);
   assert.equal((await request(`/v1/photos/${bad.photoId}/confirm`, confirmation, badKey)).status, 415);
+});
+
+test("upload validation checks framing, real MIME and dimensions before publishing", async () => {
+  const { writeFile } = require("node:fs/promises");
+  const { inspectUpload } = require("../src/image-info");
+  const { withTemporaryOriginal } = require("../src/object-transfer");
+  const image = (width) => sharp({ create: { width, height: 12, channels: 3, background: "blue" } });
+  await withTemporaryOriginal(async (file) => {
+    for (const format of ["png", "jpeg", "webp"]) {
+      const buffer = await image(24)[format]().toBuffer();
+      await writeFile(file, buffer);
+      assert.deepEqual(await inspectUpload(file, "image/" + format, buffer.length), { width: 24, height: 12 });
+      const truncated = buffer.subarray(0, buffer.length - 13);
+      await writeFile(file, truncated);
+      await assert.rejects(inspectUpload(file, "image/" + format, truncated.length));
+      await assert.rejects(inspectUpload(file, "image/heic", truncated.length));
+    }
+    const wide = await image(16_385).png().toBuffer();
+    await writeFile(file, wide);
+    await assert.rejects(inspectUpload(file, "image/png", wide.length));
+  });
+});
+
+test("original reads reject truncated, oversized and incorrect objects", async () => {
+  const { Readable } = require("node:stream");
+  const { verifyObject } = require("../src/object-transfer");
+  const digest = sha256("abc");
+  for (const [data, reportedSize] of [["ab", 3], ["abcd", 3], ["zzz", 3], ["abc", 4]]) {
+    const storage = { openRead: async () => ({ stream: Readable.from([Buffer.from(data)]), size: reportedSize }) };
+    await assert.rejects(verifyObject(storage, "stage/synthetic", 3, digest), { code: "UPLOAD_INTEGRITY_MISMATCH" });
+  }
 });

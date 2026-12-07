@@ -11,7 +11,7 @@ const { installGallery } = require("./gallery");
 const { installProcessing } = require("./processing");
 const { installUploads } = require("./uploads");
 
-function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurrency, workerTokenHash, processingConcurrency, adminPasswordHash }) {
+function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurrency, workerTokenHash, processingConcurrency, adminPasswordHash, grantBytesPerMinute }) {
   if (!pool || typeof pool.query !== "function") {
     throw new TypeError("A PostgreSQL pool must be provided.");
   }
@@ -58,7 +58,7 @@ function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurr
       if (storage) {
         const { rows } = await pool.query(`
           SELECT EXISTS (SELECT 1 FROM gallery_settings WHERE id = 1)
-            AND EXISTS (SELECT 1 FROM schema_migrations WHERE name = '006_backup_inventory.sql')
+            AND EXISTS (SELECT 1 FROM schema_migrations WHERE name = '007_upload_grant_integrity.sql')
             AS schema_current
         `);
         if (!rows[0]?.schema_current) throw new Error("The application schema is incomplete.");
@@ -78,7 +78,7 @@ function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurr
   if (storage) {
     installGallery(app, { pool, storage });
     installBackup(app, { pool, storage, adminPasswordHash });
-    installUploads(app, { pool, storage, maxUploadBytes, finalizeConcurrency });
+    installUploads(app, { pool, storage, maxUploadBytes, finalizeConcurrency, grantBytesPerMinute });
     installProcessing(app, { pool, storage, workerTokenHash, concurrency: processingConcurrency });
   }
 

@@ -1,6 +1,8 @@
 "use strict";
 
 const { randomUUID } = require("node:crypto");
+const { readFile } = require("node:fs/promises");
+const { Readable } = require("node:stream");
 const { once } = require("node:events");
 const { Pool } = require("pg");
 const { runMigrations } = require("../src/db/migrate");
@@ -41,7 +43,14 @@ function memoryStorage() {
     objects,
     async signUpload(key) { return `https://test.invalid/${key}`; },
     async signRead(key) { return `https://test.invalid/${key}`; },
-    async read(key) { return objects.get(key) ?? null; },
+    async openRead(key) {
+      const bytes = objects.get(key);
+      return bytes ? { stream: Readable.from([bytes]), size: bytes.length } : null;
+    },
+    async writeOriginal(key, file) {
+      const bytes = await readFile(file);
+      if (!objects.has(key)) objects.set(key, bytes);
+    },
     async write(key, bytes) { objects.set(key, Buffer.from(bytes)); },
     async deleteStage(id) { objects.delete(`stage/${id}`); }
   };
