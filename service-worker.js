@@ -1,12 +1,27 @@
 const CACHE_PREFIX = "photos-mariage-";
-const CACHE_NAME = `${CACHE_PREFIX}v2-2`;
+const CACHE_NAME = `${CACHE_PREFIX}v2-3`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
   "./index.html",
   "./manifest.json",
   "./api-client.js",
-  "./photo-queue.js"
+  "./photo-queue.js",
+  "./gallery-ui.js",
+  "./style.css",
+  "./assets/icone-back.svg",
+  "./assets/icone-calendar.svg",
+  "./assets/icone-camera.svg",
+  "./assets/icone-check.svg",
+  "./assets/icone-clock.svg",
+  "./assets/icone-error.svg",
+  "./assets/icone-info.svg",
+  "./assets/icone-lock.svg",
+  "./assets/icone-person.svg",
+  "./assets/icone-photos.svg",
+  "./assets/icone-play.svg",
+  "./assets/icone-search.svg",
+  "./assets/icone-upload.svg"
 ];
 
 

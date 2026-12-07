@@ -74,6 +74,7 @@ async function run() {
       open.onerror = () => reject(open.error);
     }), url);
     await page.goto(fixture.origin);
+    await page.getByRole("button", { name: "Ajouter des photos" }).click();
     await page.locator("#prenom").fill("Ada");
     await page.locator("#nom").fill("Test");
     await page.locator("#identification button.start-button").click();
@@ -83,6 +84,7 @@ async function run() {
     await page.reload();
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await context.setOffline(true);
+    await page.getByRole("button", { name: "Ajouter des photos" }).click();
     await page.locator("#phototheque").setInputFiles(Array.from({ length: 4 }, (_, n) =>
       ({ name: `original-${n}.png`, mimeType: "image/png", buffer: png })));
     await page.waitForFunction(() => document.querySelector("#attente").textContent === "5");

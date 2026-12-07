@@ -501,7 +501,8 @@
           ok: true,
           ouverte: result.opened,
           opened: result.opened,
-          opensAt: result.opensAt
+          opensAt: result.opensAt,
+          ...(typeof result.forcedLocked === "boolean" && { forcedLocked: result.forcedLocked })
         };
       },
       async listPhotos() {

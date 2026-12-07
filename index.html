@@ -10,437 +10,136 @@
   <link rel="manifest" href="./manifest.json">
   <title>Photos Mariage</title>
 
-  <style>
-body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      background: #f5f5f5;
-      text-align: center;
-    }
-
-    .container {
-      max-width: 500px;
-      margin: auto;
-      padding: 30px 20px;
-    }
-
-    h1 {
-      font-size: 30px;
-      margin-bottom: 8px;
-    }
-
-    .subtitle {
-      color: #666;
-      margin-bottom: 25px;
-    }
-
-    .status {
-      background: white;
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 25px;
-      font-size: 14px;
-      line-height: 1.7;
-    }
-
-    .big-button {
-      display: block;
-      width: 100%;
-      box-sizing: border-box;
-      padding: 20px;
-      border-radius: 15px;
-      font-size: 19px;
-      cursor: pointer;
-    }
-
-    .camera-button {
-      background: #111;
-      color: white;
-    }
-
-    .library-button {
-      background: white;
-      color: #111;
-      border: 2px solid #111;
-      margin-top: 12px;
-    }
-
-    input[type="file"] {
-      display: none;
-    }
-
-    .text-input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 16px;
-      margin-bottom: 12px;
-      border: 1px solid #ddd;
-      border-radius: 12px;
-      font-size: 17px;
-    }
-
-    .start-button {
-      width: 100%;
-      background: #111;
-      color: white;
-      padding: 18px;
-      border: 0;
-      border-radius: 15px;
-      font-size: 18px;
-      cursor: pointer;
-    }
-
-    #message {
-      margin-top: 20px;
-      font-weight: bold;
-      line-height: 1.5;
-    }
-
-    #info {
-      margin-top: 8px;
-      color: #777;
-      font-size: 13px;
-      line-height: 1.4;
-    }
-
-    .offline {
-      margin-top: 20px;
-      padding: 14px;
-      border-radius: 12px;
-      background: #fff3cd;
-      display: none;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .online {
-      color: #198754;
-    }
-
-    .hors-ligne {
-      color: #b26a00;
-    }
-.gallery-button {
-  background: #e9e9e9;
-  color: #111;
-  border: none;
-  margin-top: 25px;
-}
-
-.gallery-header {
-  display: flex;
-  align-items: center;
-  margin-bottom: 25px;
-}
-
-.retour-button {
-  border: none;
-  background: none;
-  font-size: 17px;
-  cursor: pointer;
-  padding: 8px;
-}
-
-.gallery-title {
-  flex: 1;
-  font-size: 24px;
-  font-weight: bold;
-  margin-right: 45px;
-}
-
-.gallery-tabs {
-  display: flex;
-  background: #e8e8e8;
-  padding: 4px;
-  border-radius: 12px;
-  margin-bottom: 20px;
-}
-
-.gallery-tab {
-  flex: 1;
-  border: none;
-  padding: 12px;
-  border-radius: 9px;
-  background: transparent;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.gallery-tab.active {
-  background: white;
-  font-weight: bold;
-}
-
-.gallery-grid {
-  display: grid;
-  grid-template-columns:
-    repeat(3, 1fr);
-  gap: 4px;
-}
-
-.gallery-item {
-  aspect-ratio: 1 / 1;
-  background: #ddd;
-  overflow: hidden;
-  cursor: pointer;
-  border-radius: 4px;
-}
-
-.gallery-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.gallery-loading {
-  padding: 50px 10px;
-  color: #777;
-  grid-column: 1 / -1;
-}
-
-.photo-modal {
-  display: none;
-  position: fixed;
-  z-index: 1000;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0,0,0,0.94);
-}
-
-.photo-modal-content {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.photo-modal-top {
-  text-align: right;
-  padding: 15px;
-}
-
-.photo-close {
-  background: none;
-  border: none;
-  color: white;
-  font-size: 32px;
-  cursor: pointer;
-}
-
-.photo-zone {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-}
-
-.photo-zone img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-.photo-actions {
-  padding: 20px;
-}
-
-.download-button {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 400px;
-  margin: auto;
-  padding: 16px;
-  background: white;
-  color: #111;
-  text-decoration: none;
-  border-radius: 12px;
-  font-weight: bold;
-  border: none;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-    .gallery-search {
-  margin-bottom: 15px;
-}
-
-.gallery-search input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 14px 16px;
-  border: 1px solid #ddd;
-  border-radius: 12px;
-  font-size: 16px;
-  background: white;
-}
-.lock-screen {
-  background: white;
-  border-radius: 18px;
-  padding: 35px 25px;
-  margin-top: 20px;
-}
-
-.lock-icon {
-  font-size: 55px;
-  margin-bottom: 20px;
-}
-
-.lock-screen h2 {
-  margin: 0 0 15px 0;
-  font-size: 24px;
-}
-
-.lock-screen p {
-  color: #666;
-  line-height: 1.5;
-  margin-bottom: 30px;
-}
-
-.unlock-date {
-  background: #f5f5f5;
-  border-radius: 14px;
-  padding: 20px;
-  line-height: 1.6;
-}
-
-.unlock-date strong {
-  display: block;
-  margin-top: 6px;
-  font-size: 18px;
-  color: #111;
-}
-  </style>
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
 
-  <!-- IDENTIFICATION -->
-  <div id="identification" class="container" style="display:none;">
-    <h1>📸 Bienvenue !</h1>
-    <div class="subtitle">Avant de commencer, dites-nous qui vous êtes.</div>
+  <main>
+    <section id="accueil" class="container">
+      <div class="monogram" aria-label="O et G">O<span>&amp;</span>G</div>
+      <div class="ornament" aria-hidden="true">♥</div>
+      <p class="event-date">31/12/2026</p>
+      <h1>Partagez<br>vos plus beaux<br>souvenirs</h1>
+      <button class="big-button primary" type="button" onclick="commencerAjout()">
+        <img class="icon" src="./assets/icone-camera.svg" alt=""> Ajouter des photos
+      </button>
+      <button class="big-button" type="button" onclick="ouvrirGalerie()">Voir la galerie</button>
+      <p id="homeNotice" role="status"></p>
+    </section>
 
-    <input id="prenom" class="text-input" type="text" placeholder="Prénom" autocomplete="given-name">
-    <input id="nom" class="text-input" type="text" placeholder="Nom" autocomplete="family-name">
+    <section id="identification" class="container" style="display:none;">
+      <div class="monogram" aria-hidden="true">O<span>&amp;</span>G</div>
+      <div class="ornament" aria-hidden="true">♥</div>
+      <h1>Qui êtes-vous ?</h1>
+      <p class="subtitle">Renseignez votre prénom et votre nom pour ajouter vos photos.</p>
+      <form onsubmit="event.preventDefault(); enregistrerIdentite();">
+        <label class="field-icon">
+          <img class="icon" src="./assets/icone-person.svg" alt="">
+          <input id="prenom" class="text-input" type="text" placeholder="Prénom" aria-label="Prénom" autocomplete="given-name" maxlength="100" required>
+        </label>
+        <label class="field-icon">
+          <img class="icon" src="./assets/icone-person.svg" alt="">
+          <input id="nom" class="text-input" type="text" placeholder="Nom" aria-label="Nom" autocomplete="family-name" maxlength="100" required>
+        </label>
+        <button class="start-button" type="submit">Continuer →</button>
+      </form>
+      <p id="erreur-identite" role="alert"></p>
+    </section>
 
-    <button class="start-button" onclick="enregistrerIdentite()">
-      Commencer 📸
-    </button>
-
-    <div id="erreur-identite" style="margin-top:15px;color:#b00020;"></div>
-  </div>
-
-
-  <!-- APPLICATION PRINCIPALE -->
-  <div id="application" class="container" style="display:none;">
-    <h1>📸 Photos Mariage</h1>
-
-    <div class="subtitle">
-      Prenez vos photos et partagez-les avec nous !
-    </div>
-
-    <div class="status">
-      <div id="etatConnexion"></div>
-
-      <div>
-        🟢 <span id="envoyees">0</span> envoyée(s)
-        &nbsp;•&nbsp;
-        🟠 <span id="attente">0</span> en attente
+    <section id="application" class="container" style="display:none;">
+      <div class="retours"><button class="retour-button" type="button" onclick="showScreen('accueil')" aria-label="Retour">
+        <img src="./assets/icone-back.svg" alt="">
+      </button></div>
+      <h1>Ajout des photos</h1>
+      <div class="ornament" aria-hidden="true">♥</div>
+      <p class="subtitle">Choisissez comment ajouter vos photos.</p>
+      <input class="file-input" type="file" id="camera" accept="image/*" capture="environment">
+      <label class="big-button camera-button" for="camera">
+        <img class="icon" src="./assets/icone-camera.svg" alt="">
+        <strong>Prendre une photo</strong><small>Avec l’appareil photo<br>de votre téléphone</small>
+      </label>
+      <input class="file-input" type="file" id="phototheque" accept="image/*,.heic,.heif" multiple>
+      <label class="big-button library-button" for="phototheque">
+        <img class="icon" src="./assets/icone-photos.svg" alt="">
+        <strong>Choisir des photos</strong><small>Depuis votre photothèque<br>(sélection multiple possible)</small>
+      </label>
+      <button class="big-button" type="button" onclick="showScreen('suivi')">Suivi des envois</button>
+      <div id="message" role="status"></div>
+      <div id="info" role="status"></div>
+      <div class="offline" id="offline">
+        Vous êtes hors connexion. Les photos mises en attente restent sur cet appareil.
+        L’envoi reprend quand l’application est ouverte et connectée.
       </div>
+    </section>
 
-      <div id="uploadStatus" style="margin-top:4px;color:#777;"></div>
-      <progress id="uploadProgress" aria-label="Progression des transferts mesurés" hidden></progress>
-      <div id="uploadDetails" role="status"></div>
-    </div>
-
-    <label class="big-button camera-button" for="camera">
-      📷 Prendre une photo
-    </label>
-    <input type="file" id="camera" accept="image/*" capture="environment">
-
-    <label class="big-button library-button" for="phototheque">
-      🖼️ Ajouter depuis mes photos
-    </label>
-    <input type="file" id="phototheque" accept="image/*" multiple>
-
-    <button class="big-button gallery-button" onclick="ouvrirGalerie()">
-      🖼️ Voir la galerie
-    </button>
-
-    <div id="message"></div>
-    <div id="info" role="status"></div>
-
-    <div class="offline" id="offline">
-      📵 <strong>Vous êtes hors connexion.</strong>
-      <br><br>
-      Continuez à prendre des photos normalement.
-      <br>
-      Les photos mises en attente restent sur cet appareil. L’envoi reprend
-      à la réouverture de l’application avec une connexion Internet.
-    </div>
-  </div>
-
-
-  <!-- GALERIE VERROUILLÉE -->
-  <div id="galerieVerrouillee" class="container" style="display:none;">
-    <div class="gallery-header">
-      <button class="retour-button" onclick="fermerGalerieVerrouillee()">
-        ← Retour
-      </button>
-      <div class="gallery-title">Galerie</div>
-    </div>
-
-    <div class="lock-screen">
-      <div class="lock-icon">🔒</div>
-      <h2>La galerie ouvrira bientôt</h2>
-
-      <p>
-        Continuez à capturer les meilleurs moments du mariage 📸
-      </p>
-
-      <div class="unlock-date">
-        Les photos seront disponibles à partir du
-        <strong>1er janvier 2027 à 08h00</strong>
+    <section id="suivi" class="container" style="display:none;">
+      <div class="retours"><button class="retour-button" type="button" onclick="afficherApplication()" aria-label="Retour">
+        <img src="./assets/icone-back.svg" alt="">
+      </button></div>
+      <h1>Envoi des photos</h1>
+      <div class="ornament" aria-hidden="true">♥</div>
+      <img class="lock-icon" src="./assets/icone-upload.svg" alt="">
+      <div class="status">
+        <div id="etatConnexion"></div>
+        <div id="uploadStatus" role="status"></div>
+        <progress id="uploadProgress" aria-label="Progression des transferts mesurés" hidden></progress>
+        <dl>
+          <div><img class="icon" src="./assets/icone-check.svg" alt=""><dt>Photos envoyées</dt><dd id="envoyees">0</dd></div>
+          <div><img class="icon" src="./assets/icone-clock.svg" alt=""><dt>En attente d’envoi</dt><dd id="attente">0</dd></div>
+          <div id="failuresRow" hidden><img class="icon" src="./assets/icone-error.svg" alt=""><dt>Échec d’envoi</dt><dd id="failedUploads">0</dd></div>
+        </dl>
+        <div id="uploadDetails" role="status"></div>
       </div>
-    </div>
-  </div>
+      <p class="notice">L’envoi se poursuit tant que l’application reste ouverte et dispose d’une connexion internet.</p>
+      <p id="trackingNotice" role="status"></p>
+    </section>
 
+    <section id="galerieVerrouillee" class="container" style="display:none;">
+      <div class="retours"><button class="retour-button" type="button" onclick="fermerGalerieVerrouillee()" aria-label="Retour">
+        <img src="./assets/icone-back.svg" alt="">
+      </button></div>
+      <div class="lock-screen">
+        <img class="lock-icon" src="./assets/icone-lock.svg" alt="">
+        <h2>La galerie ouvrira bientôt.</h2>
+        <div class="ornament" aria-hidden="true">♥</div>
+        <p id="lockInvitation">Rendez-vous le
+          <strong class="unlock-date" id="openingDate">01/01/2027 à 8H</strong>
+          pour découvrir toutes les photos du mariage.
+        </p>
+        <p id="lockedManually" hidden>L’heure de réouverture sera annoncée ici.</p>
+      </div>
+    </section>
 
-  <!-- GALERIE OUVERTE -->
-  <div id="galerie" class="container" style="display:none;">
-    <div class="gallery-header">
-      <button class="retour-button" onclick="fermerGalerie()">
-        ← Retour
-      </button>
-      <div class="gallery-title">Galerie</div>
-    </div>
-
-    <div class="gallery-tabs">
-      <button id="tabToutes" class="gallery-tab active" onclick="afficherToutesPhotos()">
-        Toutes les photos
-      </button>
-      <button id="tabMes" class="gallery-tab" onclick="afficherMesPhotos()">
-        Mes photos
-      </button>
-    </div>
-
-    <div class="gallery-search">
-      <input
-        id="rechercheGalerie"
-        type="search"
-        placeholder="🔎 Rechercher par prénom ou nom"
-        oninput="afficherGalerie()"
-      >
-    </div>
-
-    <div id="galleryGrid" class="gallery-grid"></div>
-  </div>
-
+    <section id="galerie" class="container" style="display:none;">
+      <div class="gallery-header">
+        <button class="retour-button" type="button" onclick="fermerGalerie()" aria-label="Retour">
+          <img src="./assets/icone-back.svg" alt="">
+        </button>
+        <div class="gallery-title">Notre galerie</div>
+      </div>
+      <div class="gallery-tabs">
+        <button id="tabToutes" class="gallery-tab active" aria-pressed="true" onclick="afficherToutesPhotos()">Toutes les photos</button>
+        <button id="tabMes" class="gallery-tab" aria-pressed="false" onclick="afficherMesPhotos()">Mes Photos</button>
+      </div>
+      <label class="gallery-search field-icon">
+        <img class="icon" src="./assets/icone-search.svg" alt="">
+        <input id="rechercheGalerie" type="search" maxlength="200" aria-label="Rechercher les photos d’un(e) invité(e)"
+          placeholder="Rechercher les photos d’un(e) invité(e)" oninput="rechercherGalerie()">
+      </label>
+      <div id="galleryNotice" role="status"></div>
+      <div id="galleryGrid" class="gallery-grid"></div>
+      <div id="galleryPagination" class="gallery-pagination" hidden>
+        <button id="previousPhotos" type="button" disabled>Page précédente</button>
+        <button id="refreshPhotos" type="button">Actualiser</button>
+        <button id="morePhotos" type="button" disabled>Page suivante</button>
+      </div>
+    </section>
+  </main>
 
   <!-- PHOTO PLEIN ÉCRAN -->
-  <div id="photoModal" class="photo-modal">
+  <div id="photoModal" class="photo-modal" role="dialog" aria-modal="true" aria-label="Aperçu de la photo">
     <div class="photo-modal-content">
       <div class="photo-modal-top">
         <button class="photo-close" onclick="fermerPhoto()">×</button>
@@ -451,13 +150,15 @@ body {
       </div>
 
       <div class="photo-actions">
+        <div id="photoNotice" role="status"></div>
         <button
           id="downloadPhoto"
           class="download-button"
           onclick="enregistrerPhotoTelephone()"
         >
-          📲 Enregistrer / Partager
+          Télécharger l’original
         </button>
+        <button id="sharePhoto" class="download-button" type="button" hidden>Partager</button>
       </div>
     </div>
   </div>
@@ -465,6 +166,7 @@ body {
 
   <script src="./api-client.js"></script>
   <script src="./photo-queue.js"></script>
+  <script src="./gallery-ui.js"></script>
   <script>
 // =====================================================
 // CONFIGURATION
@@ -587,8 +289,6 @@ function chargerIdentite() {
       utilisateur =
         JSON.parse(sauvegarde);
 
-      afficherApplication();
-
     }
 
     catch(e) {
@@ -597,50 +297,27 @@ function chargerIdentite() {
         "photosInvitesUtilisateur"
       );
 
-      afficherIdentification();
-
     }
-
-  }
-
-  else {
-
-    afficherIdentification();
-
   }
 
 }
 
+
+function showScreen(id) {
+  document.querySelectorAll("main > .container").forEach((screen) => {
+    screen.style.display = screen.id === id ? "block" : "none";
+  });
+  window.scrollTo(0, 0);
+}
 
 function afficherApplication() {
-
-  document
-    .getElementById("identification")
-    .style.display =
-    "none";
-
-  document
-    .getElementById("application")
-    .style.display =
-    "block";
-
+  showScreen("application");
 }
 
-
-function afficherIdentification() {
-
-  document
-    .getElementById("identification")
-    .style.display =
-    "block";
-
-  document
-    .getElementById("application")
-    .style.display =
-    "none";
-
+function commencerAjout() {
+  if (utilisateur) afficherApplication();
+  else showScreen("identification");
 }
-
 
 function enregistrerIdentite() {
 
@@ -747,7 +424,10 @@ const queue = directUploads && window.OGPhotoQueue.create({
   api: apiClient,
   concurrency: Math.min(6, Math.max(1,
     Number(document.querySelector('meta[name="og-upload-concurrency"]').content) || 3)),
-  onError(text) { info.textContent = text; },
+  onError(text) {
+    info.textContent = text;
+    document.getElementById("trackingNotice").textContent = text;
+  },
   onChange(state) {
     const { transfers } = state;
     if (state.waiting !== undefined) {
@@ -755,7 +435,8 @@ const queue = directUploads && window.OGPhotoQueue.create({
       document.getElementById("envoyees").textContent = state.secured;
       const details = [];
       if (state.legacy) details.push(`${state.legacy} photo(s) déjà compressée(s) dans l’ancienne file`);
-      if (state.failures) details.push(`${state.failures} en erreur, conservée(s) sur cet appareil`);
+      document.getElementById("failuresRow").hidden = false;
+      document.getElementById("failedUploads").textContent = state.failures;
       if (state.stored) details.push(`${state.stored} original(aux) sécurisé(s)`);
       if (state.processing) details.push(`${state.processing} en cours de traitement`);
       if (state.ready) details.push(`${state.ready} disponible(s)`);
@@ -1782,154 +1463,57 @@ let filtreGalerie =
   "toutes";
 
 
+const galerieDirecte = directUploads && window.OGGallery.create({
+  api: apiClient, getGuest: () => utilisateur, onLock: afficherVerrouillage
+});
+
+function afficherVerrouillage(status) {
+  const sansDate = status.forcedLocked;
+  document.getElementById("openingDate").textContent = window.OGGallery.parisOpeningDate(status.opensAt);
+  document.getElementById("lockInvitation").hidden = sansDate;
+  document.getElementById("lockedManually").hidden = !sansDate;
+  showScreen("galerieVerrouillee");
+}
+
 async function ouvrirGalerie() {
-
-  /*
-   * On vérifie d'abord auprès du serveur
-   * si la galerie est ouverte.
-   */
-
-  message.innerHTML =
-    "⏳ Vérification de la galerie...";
-
-
+  const notice = document.getElementById("homeNotice");
+  notice.textContent = "Vérification de la galerie…";
   try {
-
-    const resultat =
-      await apiClient.getGalleryStatus();
-
-
-    if (!resultat.ok) {
-
-      throw new Error(
-        resultat.erreur ||
-        "Erreur galerie."
-      );
-
-    }
-
-
-    message.innerHTML = "";
-
-
-    /*
-     * GALERIE VERROUILLEE
-     */
-
-    if (!resultat.ouverte) {
-
-      document
-        .getElementById(
-          "application"
-        )
-        .style.display =
-        "none";
-
-
-      document
-        .getElementById(
-          "galerieVerrouillee"
-        )
-        .style.display =
-        "block";
-
-
+    const status = await apiClient.getGalleryStatus();
+    if (!status.ok) throw new Error("Galerie indisponible.");
+    notice.textContent = "";
+    if (!status.ouverte) {
+      afficherVerrouillage(status);
       return;
-
     }
-
-
-    /*
-     * GALERIE OUVERTE
-     */
-
-    document
-      .getElementById(
-        "application"
-      )
-      .style.display =
-      "none";
-
-
-    document
-      .getElementById(
-        "galerie"
-      )
-      .style.display =
-      "block";
-
-
-    filtreGalerie =
-      "toutes";
-
-
+    showScreen("galerie");
+    filtreGalerie = "toutes";
+    document.getElementById("rechercheGalerie").value = "";
     mettreAJourOngletsGalerie();
-
-
-    await chargerGalerie();
-
+    if (galerieDirecte) {
+      document.getElementById("galleryPagination").hidden = false;
+      galerieDirecte.refresh(false);
+    } else {
+      await chargerGalerie();
+    }
+  } catch {
+    notice.textContent = "Impossible de vérifier l’accès à la galerie. Réessayez.";
   }
-
-
-  catch(erreur) {
-
-    console.error(
-      erreur
-    );
-
-
-    message.innerHTML =
-      "⚠️ Impossible de vérifier l'accès à la galerie.";
-
-
-    setTimeout(
-      nettoyerMessage,
-      3000
-    );
-
-  }
-
 }
 
 function fermerGalerieVerrouillee() {
-
-  document
-    .getElementById(
-      "galerieVerrouillee"
-    )
-    .style.display =
-    "none";
-
-
-  document
-    .getElementById(
-      "application"
-    )
-    .style.display =
-    "block";
-
+  showScreen("accueil");
 }
-
 
 function fermerGalerie() {
-
-  document
-    .getElementById(
-      "galerie"
-    )
-    .style.display =
-    "none";
-
-
-  document
-    .getElementById(
-      "application"
-    )
-    .style.display =
-    "block";
-
+  if (galerieDirecte) galerieDirecte.leave();
+  showScreen("accueil");
 }
 
+function rechercherGalerie() {
+  if (galerieDirecte) galerieDirecte.search();
+  else afficherGalerie();
+}
 
 async function chargerGalerie() {
 
@@ -2000,74 +1584,27 @@ async function chargerGalerie() {
 
 
 function afficherToutesPhotos() {
-
-  filtreGalerie =
-    "toutes";
-
-
+  filtreGalerie = "toutes";
   mettreAJourOngletsGalerie();
-
-  afficherGalerie();
-
+  if (galerieDirecte) galerieDirecte.refresh(false);
+  else afficherGalerie();
 }
-
 
 function afficherMesPhotos() {
-
-  filtreGalerie =
-    "mes";
-
-
+  filtreGalerie = "mes";
   mettreAJourOngletsGalerie();
-
-  afficherGalerie();
-
+  if (galerieDirecte) galerieDirecte.refresh(true);
+  else afficherGalerie();
 }
-
 
 function mettreAJourOngletsGalerie() {
-
-  const toutes =
-    document.getElementById(
-      "tabToutes"
-    );
-
-
-  const mes =
-    document.getElementById(
-      "tabMes"
-    );
-
-
-  if (
-    filtreGalerie ===
-    "toutes"
-  ) {
-
-    toutes.classList.add(
-      "active"
-    );
-
-    mes.classList.remove(
-      "active"
-    );
-
+  for (const [id, filtre] of [["tabToutes", "toutes"], ["tabMes", "mes"]]) {
+    const button = document.getElementById(id);
+    const active = filtre === filtreGalerie;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
   }
-
-  else {
-
-    mes.classList.add(
-      "active"
-    );
-
-    toutes.classList.remove(
-      "active"
-    );
-
-  }
-
 }
-
 
 function obtenirPhotosFiltrees() {
 
@@ -2423,6 +1960,7 @@ async function ouvrirPhoto(photo) {
 }
 
 async function enregistrerPhotoTelephone() {
+  if (galerieDirecte) return galerieDirecte.original();
 
   if (!photoActuelle) {
     return;
@@ -2625,6 +2163,7 @@ async function enregistrerPhotoTelephone() {
   
 
 function fermerPhoto() {
+  if (galerieDirecte) return galerieDirecte.close();
 
   const modal =
     document.getElementById(
@@ -2651,7 +2190,10 @@ function fermerPhoto() {
 // =====================================================
 
 chargerIdentite();
-
+if (!directUploads) document.getElementById("downloadPhoto").textContent = "Enregistrer / Partager";
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") fermerPhoto();
+});
 statutConnexion();
   </script>
 

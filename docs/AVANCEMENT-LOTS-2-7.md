@@ -18,8 +18,8 @@ La migration 001 impose déjà plusieurs invariants sur les originaux et les ét
 | 2C — Résilience des envois | Testé localement | 85 % | PostgreSQL 16 et Chromium : ancienne file, preuve erronée, rechargement hors connexion, reprise et trois PUT simultanés. | Commit `test(lot-2c)`. Stockage fournisseur, quotas et mobiles physiques à vérifier. |
 | 3A — Dérivés | Testé localement | 80 % | Bail global de 10 min, tentatives bornées, génération, CLI et route contrôlée. Dérivés orientés sans métadonnées et conservation sur erreur, testés sur PostgreSQL 16. | Commit `feat(lot-3a)`. Mesurer HEIC, haute résolution et dimensionner le déclenchement. |
 | 3B — Galerie API | Testé localement | 90 % | Verrouillage des trois variantes, tri avec microsecondes, pagination et recherche globale. URLs privées de cinq minutes. | Commit `feat(lot-3b)`. Vérifier les GET et téléchargements sur Scaleway. |
-| 3C — Galerie PWA | Non commencé | 0 % | Écrans, aperçu, téléchargement, pagination et tests visuels | Valider les écarts aux maquettes |
-| 3D — Confidentialité | Non commencé | 0 % | Métadonnées retirées des dérivés et information sur les originaux | Valider l’information aux invités |
+| 3C — Galerie PWA | Développé | 75 % | Accueil, écrans d’envoi, galerie à deux colonnes, pagination et filtres distants, reprise des URLs expirées, aperçu et téléchargement. | Commit `feat(lot-3c)`. Feuillages et polices de production à fournir, validation visuelle et mobile à effectuer. |
+| 3D — Confidentialité | Testé localement | 95 % | Test du retrait EXIF et de l’orientation. Réponses métier non mises en cache, même après reverrouillage les anciennes URLs peuvent rester utilisables jusqu’à 5 min. | Valider l’information aux invités. |
 | 4 — Administration | Non commencé | 0 % | Sessions, révocation, Paris et journal d’actions | Créer le hash de production hors dépôt |
 | 5 — Intégration | Non commencé | 0 % | Docker, configuration, publication manuelle, procédures et budget | Valider tarifs et infrastructure |
 | 6 — Qualité | Non commencé | 0 % | Tests locaux progressifs, audit de sécurité et protocole mobile | Vérifier sur appareils physiques |
