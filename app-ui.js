@@ -1992,7 +1992,7 @@ async function enregistrerPhotoTelephone() {
   }
 
 }
-  
+
 
 function fermerPhoto() {
   if (galerieDirecte) return galerieDirecte.close();

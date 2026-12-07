@@ -63,7 +63,7 @@ granularité IAM effectivement disponible et séparer le rôle de purge si néce
    environnement opérateur agréé doté des identifiants de migration et de la CA.
    Vérifier les versions dans `schema_migrations`. Le serveur ne migre pas au démarrage.
 5. Déployer manuellement le digest dans le namespace, configurer les secrets,
-   puis sonder `/healthz` et `/readyz`. La readiness vérifie la ligne de galerie
+   puis sonder `/healthz` et `/readyz`. La readiness vérifie la ligne de galerie, la migration métier la plus récente
    et l’accès au bucket, mis en cache 30 s après réussite. Synchroniser l’horloge.
    Vérifier les journaux côté plateforme. Exclure les corps, en-têtes
    d’autorisation, chaînes de requête des URLs signées et données des invités.

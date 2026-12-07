@@ -14,6 +14,7 @@ fonctionnement métier de la file IndexedDB restent inchangés dans ce lot.
 | Traitement des images haute résolution et production des dérivés. | Formats HEIC/HEIF, 48 MP, poids jusqu'à 50 Mo, mémoire et temps de traitement restent à valider. | LOT 3 |
 | Administration protégée. | L'API ne contient pas encore les routes ni l'interface d'administration. | LOT 4 |
 
-Les routes métier du futur backend sont décrites comme `specified-only` dans
-`openapi.json`; cette spécification ne signifie pas qu'elles sont déjà
-implémentées.
+Ce document décrit l’état à la fin du LOT 1. L’implémentation, les contrôles
+locaux et les validations restantes figurent dans
+[AVANCEMENT-LOTS-2-7.md](AVANCEMENT-LOTS-2-7.md) et dans le contrat
+[OpenAPI](openapi.json).

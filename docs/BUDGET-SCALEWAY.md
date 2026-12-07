@@ -30,8 +30,8 @@ objets persistants entre deux tentatives et la croissance des logs.
 | Tests préalables | Réserver 100 × 4 Mo d’originaux de synthèse, dérivés estimés à 0,067 Go, ainsi que l’espace temporaire, les téléchargements de recette et le temps actif. |
 | Total TTC | Additionner les lignes après application des franchises réelles, puis appliquer la TVA applicable aux lignes HT. Rapprocher le total du relevé de facturation. |
 
-Point de départ à valider sur la recette : une instance API à un slot de
-finalisation et un slot global de dérivés, 3 connexions PostgreSQL maximum par
+Pour la recette, partir d’une instance API à un slot de finalisation et
+un slot global de dérivés, avec trois connexions PostgreSQL maximum par
 instance. Prévoir initialement 500 mVCPU à 1 vCPU et 1 Gio, sous réserve de recette.
 Le scénario JPEG 48 MP a dépassé 512 Mio de RSS localement, avec une préparation
 du fichier dans le même processus. En capacité de secours, vérifier 2 Gio si un

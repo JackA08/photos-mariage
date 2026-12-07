@@ -2,8 +2,7 @@
 
 L’application conserve le fichier que le téléphone fournit au navigateur. Les
 métadonnées d’origine, y compris d’éventuelles coordonnées GPS, peuvent être
-présentes dans le fichier téléchargé après ouverture de la galerie. Texte
-proposé aux invités pour validation avant bascule :
+présentes dans le fichier téléchargé après ouverture de la galerie. Le texte suivant est proposé aux invités pour validation avant la bascule.
 
 > Les aperçus et les miniatures ne contiennent pas les métadonnées de votre
 > fichier. Lorsque la galerie est ouverte, les invités peuvent télécharger

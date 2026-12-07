@@ -28,7 +28,7 @@ Le téléchargement se fait par trois fichiers maximum. Pour le reprendre,
 relancer exactement la même commande vers le même dossier. Les photos
 déjà conformes sont vérifiées puis sautées. Les fichiers manquants ou abîmés
 sont récupérés. Une ancienne copie corrompue est renommée avec `.invalide-`
-pour rester identifiable. Après un arrêt brutal, un fichier caché `.part`
+pour rester identifiable. Après un arrêt brutal, un fichier temporaire `.part`
 peut rester dans le dossier. Il ne fait partie ni du manifeste ni de la copie
 vérifiée. Ne lancer qu’un outil par dossier et ne pas ouvrir les rapports
 dans un éditeur qui les verrouille pendant les écritures.
@@ -53,7 +53,7 @@ l’incident avant toute décision d’arrêt.
 
 ## 3. Faire et contrôler une seconde copie
 
-Copier le dossier complet sur un autre disque physique. Vérifier l’espace,
+Copier le dossier complet sur un autre disque physique dans un dossier de destination qui n’existe pas encore. Vérifier l’espace,
 puis copier dans l’Explorateur ou utiliser PowerShell.
 
 ```powershell

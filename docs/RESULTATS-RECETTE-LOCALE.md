@@ -35,7 +35,10 @@ preuve incorrecte, la pérennité de l’original après une tentative d’écri
 sur l’ancienne clé temporaire, la reprise après une erreur PostgreSQL et
 après l’instanciation d’une nouvelle API, la migration IndexedDB et la
 conservation des anciennes données. Le navigateur reprend la file hors ligne
-au rechargement et limite les transferts à trois dans le test. La santé
+au rechargement et limite les transferts à trois dans le test. Chromium
+a aussi interrompu une connexion PUT et confirmé la reprise, puis
+vérifié le format JPEG et les lots historiques avec un faux Apps Script.
+La santé
 fonctionne pendant une panne de la base et la readiness récupère.
 
 Les dérivés conservent l’orientation EXIF testée, sans EXIF, XMP ni IPTC.
@@ -65,7 +68,7 @@ charge de la machine partagée et ne dimensionnent pas directement Scaleway.
 | 20 000 | 100 | 1 241 ms | 78 | 152 Mio | 0 |
 | 20 000 | 200 | 634 ms | 285 | 158 Mio | 0 |
 
-Parcours exhaustif sans doublon : 2,68 s pour 4 000, 6,78 s pour 20 000.
+Le parcours exhaustif sans doublon a pris 2,68 s pour 4 000 références et 6,78 s pour 20 000.
 Les lots de 10, 50, 100 et 200 réservations ont pris 133, 434, 1 344 et
 1 985 ms sans erreur. Au pic de 200 clients, Node a consommé environ
 788 ms CPU sur 4 000 lignes et 569 ms CPU sur 20 000. Le test de charge

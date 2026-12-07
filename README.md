@@ -1,22 +1,16 @@
 # Photos Mariage O&G
 
-La PWA GitHub Pages reste reliée au backend historique Google Apps Script tant
-que la migration Scaleway n'est pas implémentée et explicitement validée.
+La PWA GitHub Pages utilise par défaut Google Apps Script. Le parcours
+Scaleway est disponible localement pour les envois d’originaux,
+le traitement des dérivés, la galerie, l’administration et la sauvegarde.
+La bascule dépend de la recette fournisseur et mobile.
 
-## Socle backend
+## Développement
 
-Le socle Express se trouve dans `backend/`. Il fournit la configuration, les
-endpoints de santé, les migrations PostgreSQL versionnées et les tests. Les
-routes photo/galerie et administration ne font pas partie de ce lot.
-
-Le contrat OpenAPI est dans `docs/openapi.json`. Chaque opération identifie si
-elle est implémentée ou seulement spécifiée. `api-client.js` isole l'accès API :
-Google Apps Script reste l'adaptateur sélectionné par défaut; les adaptateurs
-mock et Scaleway sont disponibles pour les tests et la préparation de la
-migration. L'adaptateur Scaleway ne réalise pas encore les envois directs :
-ceux-ci dépendent de la migration de la file prévue au LOT 2.
-
-Prérequis locaux : Node.js 22 et PostgreSQL.
+Utiliser Node.js 22, PostgreSQL 16 et un stockage S3 de test isolé
+pour les envois directs. PostgreSQL 18 est également couvert par la
+recette locale. Les variables sont lues dans l’environnement du processus.
+Les exemples du dépôt ne contiennent aucun secret de production.
 
 ```powershell
 Set-Location backend
@@ -25,34 +19,39 @@ $env:TEST_DATABASE_URL = $env:DATABASE_URL
 $env:DATABASE_SSL = "false"
 $env:CORS_ORIGINS = "http://localhost:8000"
 npm ci
+npm run check
 npm test
 npm run migrate
 npm start
 ```
 
-Le backend lit les variables de l'environnement du processus; il ne charge pas
-automatiquement un fichier `.env`.
-`DATABASE_SSL` est obligatoire en production et la vérification des certificats
-est activée. Les paramètres SSL dans `DATABASE_URL` sont rejetés afin qu'ils ne
-puissent pas remplacer ces options.
+Sans les variables S3 du modèle `backend/.env.example`, il est possible de
+vérifier le socle API. `GET /healthz` vérifie le processus, `GET /readyz`
+la connexion, ainsi que le schéma métier et S3 si le stockage est configuré.
+Les tests PostgreSQL exigent un hôte local et une base dont le nom vaut
+`test` ou se termine par `_test`. `npm run migrate` applique les migrations
+versionnées sur la base de l’environnement. En production, la validation
+du certificat PostgreSQL est obligatoire.
 
-Les tests PostgreSQL ne se connectent qu'à un hôte local et à une base nommée
-`test` ou terminant par `_test`. Sans `TEST_DATABASE_URL`, ce test d'intégration
-est ignoré. Il crée un schéma temporaire isolé puis le supprime; ne configurez
-jamais cette variable avec une base Scaleway ou une base contenant des données
-à conserver.
+Pour tester le parcours direct, servir le frontend via HTTP en boucle locale,
+configurer `og-api-adapter` sur `scaleway` et régler la méta
+`og-api-base-url` en conséquence dans une copie de recette. L’entrée
+d’administration est `?admin=1`. Le backend accepte les envois indépendamment
+de l’ouverture de la galerie. La génération des dérivés nécessite un
+déclenchement explicite, via la route worker authentifiée ou
+`npm run process:photos -- 50`. L’adaptateur `gas` ne traite que les anciennes
+entrées JPEG de la file locale.
 
-`npm run migrate` modifie le schéma de la base configurée. Lancer cette commande
-uniquement sur une base locale ou de test dédiée. Le serveur ne lance pas les
-migrations au démarrage.
+## Documentation
 
-- `GET /healthz` vérifie que le processus répond.
-- `GET /readyz` vérifie la connexion PostgreSQL.
-- Configuration et credentials sont fournis par variables d'environnement;
-  aucun secret n'est versionné.
+- [Avancement des lots 2 à 7](docs/AVANCEMENT-LOTS-2-7.md)
+- [Rapport final et récupération de la branche locale](docs/RAPPORT-LOTS-2-7.md)
+- [Contrat OpenAPI](docs/openapi.json)
+- [Intégration et retour arrière Scaleway](docs/INTEGRATION-SCALEWAY.md)
+- [Modèle de coût](docs/BUDGET-SCALEWAY.md)
+- [Recette locale et protocole mobile](docs/RESULTATS-RECETTE-LOCALE.md)
+- [Sauvegarde des originaux](docs/SAUVEGARDE-ORIGINAUX.md)
+- [Confidentialité](docs/CONFIDENTIALITE-PHOTOS.md)
 
-Le workflow GitHub Actions exécute les tests et construit l'image conteneur. Il
-ne publie pas l'image dans un registre et ne déploie pas l'application.
-
-Les écarts fonctionnels conservés pour les lots suivants sont recensés dans
-`docs/LOT1-FOLLOWUPS.md`.
+La CI exécute les tests et construit l’image. La publication éventuelle est
+une action manuelle distincte, décrite dans la procédure d’intégration.

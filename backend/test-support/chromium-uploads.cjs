@@ -6,6 +6,42 @@ const { chromium } = require("playwright-core");
 const sharp = require("sharp");
 const { body, browserFixture, json } = require("./browser-fixture.cjs");
 
+async function checkGas(browser, png) {
+  const submitted = [];
+  const fixture = await browserFixture({
+    adapter: "gas",
+    async handle(req, res, path) {
+      if (path !== "/" || req.method !== "POST") return false;
+      assert.equal(req.headers["content-type"], "text/plain;charset=utf-8");
+      const payload = JSON.parse(await body(req));
+      assert.ok(payload.photos.length <= 5 && payload.photos.length > 0);
+      submitted.push(...payload.photos);
+      return json(res, { ok: true });
+    }
+  });
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(fixture.origin);
+    await page.getByRole("button", { name: "Ajouter des photos" }).click();
+    await page.locator("#prenom").fill("Ada");
+    await page.locator("#nom").fill("Test");
+    await page.locator("#identityForm button").click();
+    await page.locator("#phototheque").setInputFiles(Array.from({ length: 6 }, (_, index) =>
+      ({ name: `legacy-${index}.png`, mimeType: "image/png", buffer: png })));
+    await page.waitForFunction(() => document.getElementById("envoyees").textContent === "6");
+    assert.equal(submitted.length, 6);
+    for (const photo of submitted) {
+      assert.match(photo.nom, /\.jpg$/);
+      assert.match(photo.data, /^data:image\/jpeg;base64,/);
+    }
+    console.log("Chromium : format, compression et gestion des lots Apps Script simulés.");
+  } finally {
+    await context.close();
+    await fixture.close();
+  }
+}
+
 async function run() {
   const png = await sharp({ create: { width: 10, height: 10, channels: 3, background: "blue" } }).png().toBuffer();
   const url = `data:image/png;base64,${png.toString("base64")}`;
@@ -14,6 +50,7 @@ async function run() {
   let activePuts = 0;
   let highWater = 0;
   let acceptProof = false;
+  let interrupted = false;
   const fixture = await browserFixture({
     async handle(req, res, path) {
       if (path === "/v1/photos/uploads") {
@@ -34,6 +71,12 @@ async function run() {
         activePuts++;
         highWater = Math.max(highWater, activePuts);
         const row = reservations.get(path.split("/").pop());
+        if (row.input.original.fileName === "original-0.png" && !interrupted) {
+          interrupted = true;
+          req.once("data", () => req.socket.destroy());
+          activePuts--;
+          return true;
+        }
         row.bytes = await body(req);
         assert.equal(Number(req.headers["content-length"]), row.input.original.sizeBytes);
         await new Promise((resolve) => setTimeout(resolve, 120));
@@ -95,12 +138,14 @@ async function run() {
     await context.setOffline(false);
     await page.waitForFunction(() => document.querySelector("#attente").textContent === "0", { timeout: 25_000 });
     assert.equal(highWater, 3);
-    assert.equal(puts, 5);
+    assert.equal(interrupted, true);
+    assert.equal(puts, 6);
     assert.equal(reservations.size, 5);
     for (const row of reservations.values()) assert.deepEqual(row.bytes, png);
     assert.equal([...reservations.values()].filter((row) => row.input.legacyCompressed).length, 1);
     console.log("Chromium : migration préservée, preuve incorrecte refusée, hors ligne et rechargement, reprise et 3 PUT concurrents.");
     await context.close();
+    await checkGas(browser, png);
   } finally {
     await browser.close();
     await fixture.close();

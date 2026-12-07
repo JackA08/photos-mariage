@@ -63,7 +63,7 @@ Architecture cible validée :
 - Affichage plein écran, téléchargement et partage sur mobile.
 - Les invités peuvent envoyer avant l'ouverture. Le serveur protège la liste et la récupération individuelle des photos jusqu'à l'ouverture.
 - Administration protégée par mot de passe : consultation de l'état, modification de la date et de l'heure, ouverture immédiate.
-- Ne pas supprimer les photos historiques de Google Drive avant vérification et validation de toute reprise éventuelle.
+- Les anciennes photos de test Google Drive restent dans le service historique et ne font pas partie de la migration. Après l’événement, récupérer les originaux Scaleway et vérifier le nombre, le volume et les empreintes des fichiers sur deux supports indépendants avant toute suppression manuelle.
 
 ## 5. Design et ressources
 
@@ -91,7 +91,7 @@ Direction artistique « Épure & naturel » : ivoire/crème, bordeaux profond, o
 
 ## 7. Contraintes de développement et validation
 
-- Travailler uniquement sur `develop-v2.1`.
+- La mission des lots 2 à 7 est réalisée sur la branche locale `codex/lots-2-7`, issue de `develop-v2.1` au commit `ff586c2`. L’intégration dans `develop-v2.1` est une étape humaine séparée.
 - Analyser `index.html`, `manifest.json`, `service-worker.js` et `.github/copilot-instructions.md` avant toute modification.
 - Préserver GitHub Pages et les fonctionnalités existantes pendant la migration; ne pas modifier Google Apps Script depuis ce dépôt.
 - Préserver les fonctionnalités déjà opérationnelles et ne modifier que le périmètre validé.
@@ -103,4 +103,12 @@ Direction artistique « Épure & naturel » : ivoire/crème, bordeaux profond, o
 
 ## 8. Collaboration
 
-Analyser l'existant, signaler impacts et dépendances, ne modifier que le lot validé, exécuter les vérifications possibles et résumer les fichiers modifiés. Travailler exclusivement sur `develop-v2.1`; ne pas modifier `main`.
+Analyser l’existant, signaler les impacts et dépendances, traiter uniquement les lots autorisés, exécuter les vérifications possibles et résumer les fichiers modifiés. Préserver la branche `main` et l’application Google Apps Script jusqu’à la validation humaine de la migration.
+
+## 9. État de la migration
+
+Les lots 2 à 7 sont décrits dans [le suivi](docs/AVANCEMENT-LOTS-2-7.md).
+Les tests locaux de conservation et de reprise sont distincts des validations
+sur Scaleway et sur appareils physiques. L’activation de l’adaptateur
+Scaleway exige notamment la vérification des tailles signées, de la recette
+HEIC réelle, du dimensionnement, du graphisme et de la sauvegarde finale.
