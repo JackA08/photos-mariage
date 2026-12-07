@@ -38,6 +38,7 @@ test("OpenAPI marks implemented endpoints separately from planned endpoints", ()
     "GET /v1/photos/{photoId}/processing",
     "HEAD /healthz",
     "HEAD /readyz",
+    "POST /v1/internal/jobs/process",
     "POST /v1/photos/uploads",
     "POST /v1/photos/{photoId}/confirm"
   ]);

@@ -8,8 +8,9 @@
     "start": "node src/server.js",
     "migrate": "node src/db/migrate.js",
     "test": "node --test",
-    "check": "node --check src/app.js && node --check src/config.js && node --check src/server.js && node --check src/db/migrate.js && node --check src/db/pool.js && node --check ../api-client.js && node --check ../service-worker.js && node --check src/uploads.js && node --check src/storage.js && node --check src/image-info.js && node --check src/http.js && node --check src/clean-uploads.js",
-    "clean:uploads": "node src/clean-uploads.js"
+    "check": "node --check src/app.js && node --check src/config.js && node --check src/server.js && node --check src/db/migrate.js && node --check src/db/pool.js && node --check ../api-client.js && node --check ../service-worker.js && node --check src/uploads.js && node --check src/storage.js && node --check src/image-info.js && node --check src/http.js && node --check src/clean-uploads.js && node --check src/processing.js && node --check src/process-photos.js && node --check ../photo-queue.js",
+    "clean:uploads": "node src/clean-uploads.js",
+    "process:photos": "node src/process-photos.js"
   },
   "engines": {
     "node": ">=22 <23"

@@ -727,11 +727,61 @@
           }
         }
       }
+    },
+    "/v1/internal/jobs/process": {
+      "post": {
+        "summary": "Exécuter au plus un traitement persistant dans la requête",
+        "description": "Route disponible avec un hash de jeton worker configuré. Le bail est attribué dans PostgreSQL.",
+        "security": [
+          {
+            "WorkerBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat du traitement ou slot occupé / file vide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "idle",
+                        "ready",
+                        "stored",
+                        "rejected",
+                        "lease_expired"
+                      ]
+                    },
+                    "photoId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton du worker indisponible ou invalide."
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
     }
   },
   "components": {
     "securitySchemes": {
       "AdminBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque"
+      },
+      "WorkerBearer": {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "opaque"

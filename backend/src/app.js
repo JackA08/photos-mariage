@@ -5,9 +5,10 @@ const cors = require("cors");
 const helmet = require("helmet");
 
 const { ApiError } = require("./http");
+const { installProcessing } = require("./processing");
 const { installUploads } = require("./uploads");
 
-function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurrency }) {
+function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurrency, workerTokenHash, processingConcurrency }) {
   if (!pool || typeof pool.query !== "function") {
     throw new TypeError("A PostgreSQL pool must be provided.");
   }
@@ -47,7 +48,10 @@ function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurr
     }
   });
 
-  if (storage) installUploads(app, { pool, storage, maxUploadBytes, finalizeConcurrency });
+  if (storage) {
+    installUploads(app, { pool, storage, maxUploadBytes, finalizeConcurrency });
+    installProcessing(app, { pool, storage, workerTokenHash, concurrency: processingConcurrency });
+  }
 
   app.use((_request, response) => {
     response.status(404).json({

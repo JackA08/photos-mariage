@@ -153,6 +153,10 @@ function loadConfig(env = process.env) {
     throw new Error("DATABASE_SSL must be true in production.");
   }
 
+  if (env.WORKER_TOKEN_SHA256 && !/^[0-9a-f]{64}$/.test(env.WORKER_TOKEN_SHA256)) {
+    throw new Error("WORKER_TOKEN_SHA256 must be a lowercase SHA-256 digest.");
+  }
+
   return Object.freeze({
     nodeEnv,
     port: parseInteger("PORT", env.PORT, 3000, 1, 65535),
@@ -160,6 +164,8 @@ function loadConfig(env = process.env) {
     databaseSsl,
     storage: loadStorageConfig(env, nodeEnv === "production"),
     maxUploadBytes: parseInteger("MAX_UPLOAD_BYTES", env.MAX_UPLOAD_BYTES, 52_428_800, 1, 52_428_800),
+    workerTokenHash: env.WORKER_TOKEN_SHA256 || null,
+    processingConcurrency: parseInteger("PROCESSING_CONCURRENCY", env.PROCESSING_CONCURRENCY, 1, 1, 4),
     finalizeConcurrency: parseInteger("FINALIZE_CONCURRENCY", env.FINALIZE_CONCURRENCY, 2, 1, 4),
     poolMax: parseInteger("PG_POOL_MAX", env.PG_POOL_MAX, 3, 1, 20),
     corsOrigins: parseOrigins(
