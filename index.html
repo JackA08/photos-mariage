@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#111111">
   <meta name="og-api-base-url" content="https://script.google.com/macros/s/AKfycbwwZ2GFefr_KiN3JzG3gwCj_sZdXSqA5rfx10SEveUyHyP-fMwzqjg1GKyOaDs1pvvm/exec">
   <meta name="og-api-adapter" content="gas">
+  <meta name="og-upload-concurrency" content="3">
   <link rel="manifest" href="./manifest.json">
   <title>Photos Mariage</title>
 
@@ -350,6 +351,8 @@ body {
       </div>
 
       <div id="uploadStatus" style="margin-top:4px;color:#777;"></div>
+      <progress id="uploadProgress" aria-label="Progression des transferts mesurés" hidden></progress>
+      <div id="uploadDetails" role="status"></div>
     </div>
 
     <label class="big-button camera-button" for="camera">
@@ -367,15 +370,15 @@ body {
     </button>
 
     <div id="message"></div>
-    <div id="info"></div>
+    <div id="info" role="status"></div>
 
     <div class="offline" id="offline">
       📵 <strong>Vous êtes hors connexion.</strong>
       <br><br>
       Continuez à prendre des photos normalement.
       <br>
-      Elles sont sécurisées sur ce téléphone et seront envoyées automatiquement
-      dès que la connexion reviendra.
+      Les photos mises en attente restent sur cet appareil. L’envoi reprend
+      à la réouverture de l’application avec une connexion Internet.
     </div>
   </div>
 
@@ -461,6 +464,7 @@ body {
 
 
   <script src="./api-client.js"></script>
+  <script src="./photo-queue.js"></script>
   <script>
 // =====================================================
 // CONFIGURATION
@@ -738,59 +742,73 @@ function creerNomFichier() {
 // INDEXED DB
 // =====================================================
 
-const requestDB =
-  indexedDB.open(
-    "PhotosInvitesDB",
-    1
-  );
-
-
-requestDB.onupgradeneeded =
-  function(event) {
-
-    db =
-      event.target.result;
-
-
-    if (
-      !db.objectStoreNames
-        .contains("photos")
-    ) {
-
-      db.createObjectStore(
-        "photos",
-        {
-          keyPath: "id",
-          autoIncrement: true
-        }
-      );
-
+const directUploads = API_ADAPTER === "scaleway";
+const queue = directUploads && window.OGPhotoQueue.create({
+  api: apiClient,
+  concurrency: Math.min(6, Math.max(1,
+    Number(document.querySelector('meta[name="og-upload-concurrency"]').content) || 3)),
+  onError(text) { info.textContent = text; },
+  onChange(state) {
+    const { transfers } = state;
+    if (state.waiting !== undefined) {
+      document.getElementById("attente").textContent = state.waiting;
+      document.getElementById("envoyees").textContent = state.secured;
+      const details = [];
+      if (state.legacy) details.push(`${state.legacy} photo(s) déjà compressée(s) dans l’ancienne file`);
+      if (state.failures) details.push(`${state.failures} en erreur, conservée(s) sur cet appareil`);
+      if (state.stored) details.push(`${state.stored} original(aux) sécurisé(s)`);
+      if (state.processing) details.push(`${state.processing} en cours de traitement`);
+      if (state.ready) details.push(`${state.ready} disponible(s)`);
+      if (state.rejected) details.push(`${state.rejected} original(aux) sauvegardé(s), aperçu indisponible`);
+      document.getElementById("uploadDetails").textContent = details.join(" · ");
     }
+    const progress = document.getElementById("uploadProgress");
+    const measured = transfers.filter(({ total }) => total > 0);
+    progress.hidden = !measured.length;
+    if (measured.length) {
+      progress.max = measured.reduce((sum, item) => sum + item.total, 0);
+      progress.value = measured.reduce((sum, item) => sum + item.bytes, 0);
+    }
+    uploadStatus.textContent = transfers.length ? `${transfers.length} en cours d’envoi` : "";
+  }
+});
 
+if (directUploads) {
+  queue.start().catch(() => {
+    info.textContent = "Le stockage local n’est pas disponible. Réessayez après avoir rouvert l’application.";
+  });
+} else {
+  // Opening without a version keeps GAS usable following a Scaleway rollback.
+  const requestDB = indexedDB.open("PhotosInvitesDB");
+  requestDB.onupgradeneeded = () => {
+    requestDB.result.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
   };
-
-
-requestDB.onsuccess =
-  function(event) {
-
-    db =
-      event.target.result;
-
+  requestDB.onsuccess = () => {
+    db = requestDB.result;
+    db.onversionchange = () => { db.close(); db = null; };
     mettreAJourCompteurs();
-
     traiterFile();
-
   };
-
-
-requestDB.onerror =
-  function() {
-
-    message.innerHTML =
-      "❌ Le stockage local n'est pas disponible.";
-
+  requestDB.onerror = () => {
+    message.textContent = "Le stockage local n’est pas disponible.";
   };
+}
 
+async function ajouterOriginaux(files) {
+  let added = 0;
+  let failure = "";
+  info.textContent = "";
+  for (const file of files) {
+    try {
+      await queue.enqueue(file, utilisateur);
+      added++;
+    } catch (error) {
+      failure = error.message;
+    }
+  }
+  message.textContent = `${added} photo(s) mise(s) en attente sur cet appareil.`;
+  if (failure) info.textContent = `${files.length - added} non ajoutée(s). ${failure}`;
+}
 
 // =====================================================
 // COMPRESSION
@@ -1055,6 +1073,11 @@ camera.addEventListener(
     if (!fichier)
       return;
 
+    if (directUploads) {
+      await ajouterOriginaux([fichier]);
+      this.value = "";
+      return;
+    }
 
     message.innerHTML =
       "⚙️ Préparation de la photo...";
@@ -1136,6 +1159,12 @@ phototheque.addEventListener(
     )
       return;
 
+
+    if (directUploads) {
+      await ajouterOriginaux(fichiers);
+      this.value = "";
+      return;
+    }
 
     let ajoutees = 0;
 
@@ -1332,6 +1361,11 @@ function obtenirProchainLot() {
             photos.length < TAILLE_LOT
           ) {
 
+            if (typeof cursor.value.photo !== "string") {
+              cursor.continue();
+              return;
+            }
+
             photos.push({
 
               id:
@@ -1378,7 +1412,23 @@ function obtenirProchainLot() {
 // ENVOI API
 // =====================================================
 
-async function traiterFile() {
+let historicalDrain = false;
+
+function traiterFile() {
+  if (directUploads || !db || historicalDrain) return;
+  historicalDrain = true;
+  const send = async () => {
+    while (await traiterFileHistorique()) {
+      // The historical endpoint acknowledges each group of five.
+    }
+  };
+  const drain = navigator.locks ? navigator.locks.request("og-uploads", send) : send();
+  drain.catch(() => { info.textContent = "File d’envoi historique indisponible."; }).finally(() => {
+    historicalDrain = false;
+  });
+}
+
+async function traiterFileHistorique() {
 
   if (
     !db ||
@@ -1469,6 +1519,7 @@ async function traiterFile() {
       )
     );
 
+    return true;
   }
 
   catch(erreur) {
@@ -1556,12 +1607,6 @@ function supprimerLotLocal(ids) {
 
           resolve();
 
-
-          /*
-           * Lot suivant.
-           */
-
-          traiterFile();
 
         };
 

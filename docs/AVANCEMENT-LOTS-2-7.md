@@ -14,7 +14,7 @@ La migration 001 impose déjà plusieurs invariants sur les originaux et les ét
 | --- | --- | ---: | --- | --- |
 | Audit LOT 1 | Testé localement | 100 % | Base, configuration et tests vérifiés | Base ci-dessus |
 | 2A — Envoi serveur | Testé localement | 90 % | Réservation, SHA-256, lecture après écriture, immutabilité côté navigateur et purge temporaire. 28 tests passent avec PostgreSQL 16 et stockage simulé. | Commit `feat(lot-2a)`. Tester la taille signée et les formats sur Scaleway avant bascule. |
-| 2B — File navigateur | Non commencé | 0 % | Migration sans perte, Blob, concurrence, confirmation et reprise. Préserver GAS. | Tester les quotas et appareils réels |
+| 2B — File navigateur | Développé | 85 % | Migration IndexedDB, reçus atomiques, SHA-256, concurrence, reprise et indicateurs. GAS maintenu par défaut et filtre les fichiers Blob. | Commit `feat(lot-2b)`. Tests Chromium, quotas et appareils réels. |
 | 2C — Résilience des envois | Non commencé | 0 % | Intégration PostgreSQL/stockage simulé et tests navigateur | Tests fournisseurs et mobiles |
 | 3A — Dérivés | Non commencé | 0 % | Bail PostgreSQL et déclenchement explicite, limites de mémoire, formats et orientation | Dimensionner sur Scaleway |
 | 3B — Galerie API | Non commencé | 0 % | Verrouillage, pagination stable, recherche et URLs temporaires | Vérifier les URL sur Scaleway |

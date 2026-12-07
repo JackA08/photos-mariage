@@ -55,10 +55,11 @@
 
   async function readJsonResponse(response) {
     if (!response.ok) {
+      const payload = await response.json().catch(() => null);
       throw makeError(
         response.status,
-        "HTTP_ERROR",
-        `API request failed with status ${response.status}.`
+        payload?.error?.code || "HTTP_ERROR",
+        payload?.error?.message || `API request failed with status ${response.status}.`
       );
     }
 
@@ -479,7 +480,10 @@
       const response = await fetch(makeUrl(path), {
         method,
         headers: requestHeaders,
-        body: body === undefined ? undefined : JSON.stringify(body)
+        body: body === undefined ? undefined : JSON.stringify(body),
+        credentials: "omit",
+        cache: "no-store",
+        signal: AbortSignal.timeout(120_000)
       });
 
       return readJsonResponse(response);
@@ -488,7 +492,7 @@
     return Object.freeze({
       async uploadPhotos() {
         throw new Error(
-          "Direct uploads require the LOT 2 queue migration and are not enabled."
+          "Use the individual direct-upload queue for this adapter."
         );
       },
       async getGalleryStatus() {
@@ -527,14 +531,17 @@
           }
         });
       },
-      confirmStored(id, confirmation) {
+      confirmStored(id, confirmation, uploadId) {
         return request(`/v1/photos/${encodeURIComponent(id)}/confirm`, {
           method: "POST",
-          body: confirmation
+          body: confirmation,
+          headers: { "Idempotency-Key": uploadId }
         });
       },
-      getProcessingStatus(id) {
-        return request(`/v1/photos/${encodeURIComponent(id)}/processing`);
+      getProcessingStatus(id, uploadId) {
+        return request(`/v1/photos/${encodeURIComponent(id)}/processing`, {
+          headers: { "Idempotency-Key": uploadId }
+        });
       },
       listGallery(query = {}) {
         const parameters = new URLSearchParams();
