@@ -71,6 +71,20 @@ test("Local S3 and PostgreSQL: signed PUT, original, derivatives and signed GET"
   const unsigned = await fetch(new URL(grant.uploadUrl).origin + new URL(grant.uploadUrl).pathname,
     { method: "PUT", headers: grant.uploadHeaders, body: original });
   assert.equal(unsigned.status, 403);
+  const withoutCondition = await fetch(grant.uploadUrl, {
+    method: "PUT", headers: { "Content-Type": grant.uploadHeaders["Content-Type"] }, body: original
+  });
+  assert.equal(withoutCondition.status, 403);
+  const chunked = await fetch(grant.uploadUrl, {
+    method: "PUT", headers: grant.uploadHeaders, duplex: "half",
+    body: new ReadableStream({ start(controller) { controller.enqueue(original); controller.close(); } })
+  });
+  assert.equal(chunked.status, 403);
+  const expires = await storage.signUpload(`stage/${randomUUID()}`, {
+    size: original.length, type: "image/jpeg", seconds: 1
+  });
+  await new Promise((resolve) => setTimeout(resolve, 2100));
+  assert.equal((await fetch(expires, { method: "PUT", headers: grant.uploadHeaders, body: original })).status, 403);
   const replay = await fetch(grant.uploadUrl, {
     method: "PUT", headers: grant.uploadHeaders, body: Buffer.alloc(original.length, 1)
   });
@@ -136,6 +150,14 @@ test("50 MiB confirmation can overlap a 48 MP HEIC derivative", {
     remaining -= step;
   }
   base.copy(photo, offset, 2);
+
+  const tooLarge = randomUUID();
+  const refused = await fetch(api + "/v1/photos/uploads", {
+    method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": tooLarge },
+    body: JSON.stringify({ idempotencyKey: tooLarge, guest: { firstName: "Photo", lastName: "Synthétique" },
+      original: { fileName: "synthese", contentType: "image/jpeg", sizeBytes: length + 1, sha256: sha256(photo) } })
+  });
+  assert.equal(refused.status, 413);
 
   const full = await stage(photo, "image/jpeg");
   photo = null;
