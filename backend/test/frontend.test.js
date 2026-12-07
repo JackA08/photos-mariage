@@ -1,0 +1,32 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const indexPath = path.join(__dirname, "..", "..", "index.html");
+const indexHtml = fs.readFileSync(indexPath, "utf8");
+
+test("PWA loads the API client before its inline code and keeps GAS as default", () => {
+  const apiClientScript = indexHtml.indexOf(
+    '<script src="./api-client.js"></script>'
+  );
+  const applicationScript = indexHtml.indexOf('<script src="./app-ui.js"></script>');
+
+  assert.ok(apiClientScript >= 0);
+  assert.ok(applicationScript > apiClientScript);
+  assert.match(indexHtml, /<meta name="og-api-adapter" content="gas">/);
+});
+
+test("PWA scripts parse and the CSP blocks inline event handlers", () => {
+  const scripts = [...indexHtml.matchAll(/<script src="\.\/([\w-]+\.js)"><\/script>/g)];
+  assert.equal(scripts.length, 5);
+  for (const [, file] of scripts) {
+    const source = fs.readFileSync(path.join(path.dirname(indexPath), file), "utf8");
+    assert.doesNotThrow(() => new vm.Script(source, { filename: file }));
+  }
+  assert.match(indexHtml, /script-src 'self'/);
+  assert.doesNotMatch(indexHtml, /\son[a-z]+="/i);
+});

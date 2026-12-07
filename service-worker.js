@@ -1,9 +1,29 @@
-const CACHE_NAME = "photos-mariage-v1-5";
+const CACHE_PREFIX = "photos-mariage-";
+const CACHE_NAME = `${CACHE_PREFIX}v2-7-scaleway`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./api-client.js",
+  "./photo-queue.js",
+  "./gallery-ui.js",
+  "./admin-ui.js",
+  "./app-ui.js",
+  "./style.css",
+  "./assets/icone-back.svg",
+  "./assets/icone-calendar.svg",
+  "./assets/icone-camera.svg",
+  "./assets/icone-check.svg",
+  "./assets/icone-clock.svg",
+  "./assets/icone-error.svg",
+  "./assets/icone-info.svg",
+  "./assets/icone-lock.svg",
+  "./assets/icone-person.svg",
+  "./assets/icone-photos.svg",
+  "./assets/icone-play.svg",
+  "./assets/icone-search.svg",
+  "./assets/icone-upload.svg"
 ];
 
 
@@ -57,8 +77,8 @@ self.addEventListener(
               function(nomCache) {
 
                 if (
-                  nomCache !==
-                  CACHE_NAME
+                  nomCache.startsWith(CACHE_PREFIX) &&
+                  nomCache !== CACHE_NAME
                 ) {
 
                   return caches.delete(
@@ -98,7 +118,8 @@ self.addEventListener(
      */
 
     if (
-      event.request.method !== "GET"
+      event.request.method !== "GET" ||
+      new URL(event.request.url).origin !== self.location.origin
     ) {
 
       return;
@@ -128,9 +149,7 @@ self.addEventListener(
            * notre cache local.
            */
 
-          return caches.match(
-            event.request
-          )
+          return caches.open(CACHE_NAME).then((cache) => cache.match(event.request))
 
             .then(function(reponseCache) {
 
@@ -151,9 +170,7 @@ self.addEventListener(
                 "navigate"
               ) {
 
-                return caches.match(
-                  "./index.html"
-                );
+                return caches.open(CACHE_NAME).then((cache) => cache.match("./index.html"));
 
               }
 

@@ -1,0 +1,105 @@
+name: Backend checks
+
+on:
+  push:
+    branches:
+      - develop-v2.1
+    paths:
+      - "backend/**"
+      - "api-client.js"
+      - "index.html"
+      - "assets/**"
+      - "manifest.json"
+      - "style.css"
+      - "app-ui.js"
+      - "admin-ui.js"
+      - "gallery-ui.js"
+      - "photo-queue.js"
+      - "service-worker.js"
+      - "docs/openapi.json"
+      - "scripts/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches:
+      - develop-v2.1
+    paths:
+      - "backend/**"
+      - "api-client.js"
+      - "index.html"
+      - "assets/**"
+      - "manifest.json"
+      - "style.css"
+      - "app-ui.js"
+      - "admin-ui.js"
+      - "gallery-ui.js"
+      - "photo-queue.js"
+      - "service-worker.js"
+      - "docs/openapi.json"
+      - "scripts/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["16", "18"]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: og_test
+          POSTGRES_PASSWORD: og_test
+          POSTGRES_DB: og_mariage_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U og_test -d og_mariage_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://og_test:og_test@127.0.0.1:5432/og_mariage_test
+      TEST_DATABASE_URL: postgres://og_test:og_test@127.0.0.1:5432/og_mariage_test
+      DATABASE_SSL: "false"
+      CORS_ORIGINS: https://photos.example
+      PG_POOL_MAX: "3"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Check JavaScript syntax
+        working-directory: backend
+        run: npm run check
+
+      - name: Run tests and PostgreSQL migrations
+        working-directory: backend
+        run: npm test
+
+      - name: Validate OpenAPI JSON
+        run: node -e "JSON.parse(require('node:fs').readFileSync('docs/openapi.json', 'utf8'))"
+
+      - name: Build container image without publishing
+        if: matrix.postgres == '16'
+        run: docker build --file backend/Dockerfile --tag og-mariage-api:test backend
+
+      - name: Check image runtime
+        if: matrix.postgres == '16'
+        run: |
+          docker run --rm --network none og-mariage-api:test node -e 'if (process.versions.node.split(".")[0] !== "22" || process.getuid() === 0) process.exit(1); require("sharp"); require("heic-decode")'

@@ -1,0 +1,2050 @@
+"use strict";
+
+// =====================================================
+// CONFIGURATION
+// =====================================================
+
+const API_URL =
+  document.querySelector(
+    'meta[name="og-api-base-url"]'
+  ).content;
+
+const API_ADAPTER =
+  document.querySelector(
+    'meta[name="og-api-adapter"]'
+  ).content;
+
+const apiClient =
+  window.OGApiClient.create({
+    provider: API_ADAPTER,
+    baseUrl: API_URL,
+    fetchImpl: window.fetch.bind(window)
+  });
+
+const TAILLE_LOT = 5;
+
+const MAX_DIMENSION = 2000;
+
+const QUALITE_JPEG = 0.82;
+
+
+// =====================================================
+// VARIABLES
+// =====================================================
+
+let db = null;
+
+let utilisateur = null;
+
+let envoiEnCours = false;
+
+let compteurEnvoyees =
+  parseInt(
+    localStorage.getItem(
+      "photosInvitesEnvoyees"
+    ) || "0"
+  );
+
+
+const camera =
+  document.getElementById("camera");
+
+const phototheque =
+  document.getElementById("phototheque");
+
+const message =
+  document.getElementById("message");
+
+const info =
+  document.getElementById("info");
+
+const offline =
+  document.getElementById("offline");
+
+const uploadStatus =
+  document.getElementById("uploadStatus");
+
+const etatConnexion =
+  document.getElementById("etatConnexion");
+
+
+// =====================================================
+// SERVICE WORKER
+// =====================================================
+
+if ("serviceWorker" in navigator) {
+
+  window.addEventListener(
+    "load",
+    function() {
+
+      navigator.serviceWorker
+        .register("./service-worker.js")
+        .then(function() {
+
+          console.log(
+            "Service Worker actif."
+          );
+
+        })
+        .catch(function(erreur) {
+
+          console.error(
+            "Erreur Service Worker :",
+            erreur
+          );
+
+        });
+
+    }
+  );
+
+}
+
+
+// =====================================================
+// IDENTIFICATION
+// =====================================================
+
+function chargerIdentite() {
+
+  const sauvegarde =
+    localStorage.getItem(
+      "photosInvitesUtilisateur"
+    );
+
+
+  if (sauvegarde) {
+
+    try {
+
+      utilisateur =
+        JSON.parse(sauvegarde);
+
+    }
+
+    catch(e) {
+
+      localStorage.removeItem(
+        "photosInvitesUtilisateur"
+      );
+
+    }
+  }
+
+}
+
+
+function showScreen(id) {
+  document.querySelectorAll("main > .container").forEach((screen) => {
+    screen.style.display = screen.id === id ? "block" : "none";
+  });
+  window.scrollTo(0, 0);
+}
+
+function afficherApplication() {
+  showScreen("application");
+}
+
+function commencerAjout() {
+  if (utilisateur) afficherApplication();
+  else showScreen("identification");
+}
+
+function enregistrerIdentite() {
+
+  const prenom =
+    document
+      .getElementById("prenom")
+      .value
+      .trim();
+
+  const nom =
+    document
+      .getElementById("nom")
+      .value
+      .trim();
+
+
+  if (!prenom || !nom) {
+
+    document
+      .getElementById(
+        "erreur-identite"
+      )
+      .innerText =
+      "Merci d'indiquer votre prénom et votre nom.";
+
+    return;
+
+  }
+
+
+  utilisateur = {
+    prenom: prenom,
+    nom: nom
+  };
+
+
+  localStorage.setItem(
+    "photosInvitesUtilisateur",
+    JSON.stringify(utilisateur)
+  );
+
+
+  afficherApplication();
+
+}
+
+
+// =====================================================
+// NOM DES PHOTOS
+// =====================================================
+
+function nettoyerNom(texte) {
+
+  return texte
+    .normalize("NFD")
+    .replace(
+      /[\u0300-\u036f]/g,
+      ""
+    )
+    .replace(
+      /[^a-zA-Z0-9]/g,
+      "_"
+    )
+    .toLowerCase();
+
+}
+
+
+function creerNomFichier() {
+
+  return (
+    nettoyerNom(
+      utilisateur.prenom
+    )
+
+    + "_"
+
+    + nettoyerNom(
+      utilisateur.nom
+    )
+
+    + "_photo_"
+
+    + Date.now()
+
+    + "_"
+
+    + Math.random()
+        .toString(36)
+        .substring(2,7)
+
+    + ".jpg"
+  );
+
+}
+
+
+// =====================================================
+// INDEXED DB
+// =====================================================
+
+const directUploads = API_ADAPTER === "scaleway";
+const queue = directUploads && window.OGPhotoQueue.create({
+  api: apiClient,
+  concurrency: Math.min(6, Math.max(1,
+    Number(document.querySelector('meta[name="og-upload-concurrency"]').content) || 3)),
+  onError(text) {
+    info.textContent = text;
+    document.getElementById("trackingNotice").textContent = text;
+  },
+  onChange(state) {
+    const { transfers } = state;
+    if (state.waiting !== undefined) {
+      document.getElementById("attente").textContent = state.waiting;
+      document.getElementById("envoyees").textContent = state.secured;
+      const details = [];
+      if (state.legacy) details.push(`${state.legacy} photo(s) déjà compressée(s) dans l’ancienne file`);
+      document.getElementById("failuresRow").hidden = false;
+      document.getElementById("failedUploads").textContent = state.failures;
+      if (state.stored) details.push(`${state.stored} original(aux) sécurisé(s)`);
+      if (state.processing) details.push(`${state.processing} en cours de traitement`);
+      if (state.ready) details.push(`${state.ready} disponible(s)`);
+      if (state.rejected) details.push(`${state.rejected} original(aux) sauvegardé(s), aperçu indisponible`);
+      document.getElementById("uploadDetails").textContent = details.join(" · ");
+    }
+    const progress = document.getElementById("uploadProgress");
+    const measured = transfers.filter(({ total }) => total > 0);
+    progress.hidden = !measured.length;
+    if (measured.length) {
+      progress.max = measured.reduce((sum, item) => sum + item.total, 0);
+      progress.value = measured.reduce((sum, item) => sum + item.bytes, 0);
+    }
+    uploadStatus.textContent = transfers.length ? `${transfers.length} en cours d’envoi` : "";
+  }
+});
+
+if (directUploads) {
+  queue.start().catch(() => {
+    info.textContent = "Le stockage local n’est pas disponible. Réessayez après avoir rouvert l’application.";
+  });
+} else {
+  // Opening without a version keeps GAS usable following a Scaleway rollback.
+  const requestDB = indexedDB.open("PhotosInvitesDB");
+  requestDB.onupgradeneeded = () => {
+    requestDB.result.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
+  };
+  requestDB.onsuccess = () => {
+    db = requestDB.result;
+    db.onversionchange = () => { db.close(); db = null; };
+    mettreAJourCompteurs();
+    traiterFile();
+  };
+  requestDB.onerror = () => {
+    message.textContent = "Le stockage local n’est pas disponible.";
+  };
+}
+
+async function ajouterOriginaux(files) {
+  let added = 0;
+  let failure = "";
+  info.textContent = "";
+  for (const file of files) {
+    try {
+      await queue.enqueue(file, utilisateur);
+      added++;
+    } catch (error) {
+      failure = error.message;
+    }
+  }
+  message.textContent = `${added} photo(s) mise(s) en attente sur cet appareil.`;
+  if (failure) info.textContent = `${files.length - added} non ajoutée(s). ${failure}`;
+}
+
+// =====================================================
+// COMPRESSION
+// =====================================================
+
+function compresserPhoto(fichier) {
+
+  return new Promise(
+    function(resolve, reject) {
+
+      if (
+        !fichier ||
+        !fichier.type.startsWith(
+          "image/"
+        )
+      ) {
+
+        reject(
+          new Error(
+            "Fichier image invalide."
+          )
+        );
+
+        return;
+
+      }
+
+
+      const url =
+        URL.createObjectURL(
+          fichier
+        );
+
+
+      const image =
+        new Image();
+
+
+      image.onload =
+        function() {
+
+          try {
+
+            let largeur =
+              image.naturalWidth ||
+              image.width;
+
+            let hauteur =
+              image.naturalHeight ||
+              image.height;
+
+
+            if (
+              largeur > hauteur &&
+              largeur > MAX_DIMENSION
+            ) {
+
+              hauteur =
+                Math.round(
+                  hauteur *
+                  MAX_DIMENSION /
+                  largeur
+                );
+
+              largeur =
+                MAX_DIMENSION;
+
+            }
+
+            else if (
+              hauteur > MAX_DIMENSION
+            ) {
+
+              largeur =
+                Math.round(
+                  largeur *
+                  MAX_DIMENSION /
+                  hauteur
+                );
+
+              hauteur =
+                MAX_DIMENSION;
+
+            }
+
+
+            const canvas =
+              document.createElement(
+                "canvas"
+              );
+
+            canvas.width =
+              largeur;
+
+            canvas.height =
+              hauteur;
+
+
+            const ctx =
+              canvas.getContext(
+                "2d"
+              );
+
+
+            ctx.drawImage(
+              image,
+              0,
+              0,
+              largeur,
+              hauteur
+            );
+
+
+            const photo =
+              canvas.toDataURL(
+                "image/jpeg",
+                QUALITE_JPEG
+              );
+
+
+            URL.revokeObjectURL(
+              url
+            );
+
+
+            resolve(photo);
+
+          }
+
+          catch(erreur) {
+
+            URL.revokeObjectURL(
+              url
+            );
+
+            reject(erreur);
+
+          }
+
+        };
+
+
+      image.onerror =
+        function() {
+
+          URL.revokeObjectURL(
+            url
+          );
+
+          reject(
+            new Error(
+              "Photo illisible."
+            )
+          );
+
+        };
+
+
+      image.src =
+        url;
+
+    }
+  );
+
+}
+
+
+// =====================================================
+// SAUVEGARDE LOCALE
+// =====================================================
+
+function sauvegarderPhoto(photo) {
+
+  return new Promise(
+    function(resolve, reject) {
+
+      if (
+        !db ||
+        !utilisateur
+      ) {
+
+        reject(
+          new Error(
+            "Stockage local indisponible."
+          )
+        );
+
+        return;
+
+      }
+
+
+      const transaction =
+        db.transaction(
+          ["photos"],
+          "readwrite"
+        );
+
+
+      const store =
+        transaction.objectStore(
+          "photos"
+        );
+
+
+      store.add({
+
+        photo: photo,
+
+        nom:
+          creerNomFichier(),
+
+        prenom:
+          utilisateur.prenom,
+
+        nomUtilisateur:
+          utilisateur.nom,
+
+        date:
+          Date.now()
+
+      });
+
+
+      transaction.oncomplete =
+        function() {
+
+          mettreAJourCompteurs();
+
+          resolve();
+
+        };
+
+
+      transaction.onerror =
+        function() {
+
+          reject(
+            transaction.error
+          );
+
+        };
+
+    }
+  );
+
+}
+
+
+// =====================================================
+// CAMERA
+// =====================================================
+
+camera.addEventListener(
+  "change",
+  async function() {
+
+    const fichier =
+      this.files[0];
+
+
+    if (!fichier)
+      return;
+
+    if (directUploads) {
+      await ajouterOriginaux([fichier]);
+      this.value = "";
+      return;
+    }
+
+    message.innerHTML =
+      "⚙️ Préparation de la photo...";
+
+
+    try {
+
+      const photo =
+        await compresserPhoto(
+          fichier
+        );
+
+
+      await sauvegarderPhoto(
+        photo
+      );
+
+
+      if (navigator.onLine) {
+
+        message.innerHTML =
+          "✅ Photo sécurisée !";
+
+      }
+
+      else {
+
+        message.innerHTML =
+          "📵 Photo sécurisée sur ce téléphone !";
+
+      }
+
+
+      traiterFile();
+
+    }
+
+    catch(erreur) {
+
+      console.error(erreur);
+
+      message.innerHTML =
+        "❌ Impossible de traiter cette photo.";
+
+      info.textContent =
+        erreur.message;
+
+    }
+
+
+    camera.value = "";
+
+
+    setTimeout(
+      nettoyerMessage,
+      2200
+    );
+
+  }
+);
+
+
+// =====================================================
+// PHOTOTHEQUE
+// =====================================================
+
+phototheque.addEventListener(
+  "change",
+  async function() {
+
+    const fichiers =
+      Array.from(
+        this.files
+      );
+
+
+    if (
+      fichiers.length === 0
+    )
+      return;
+
+
+    if (directUploads) {
+      await ajouterOriginaux(fichiers);
+      this.value = "";
+      return;
+    }
+
+    let ajoutees = 0;
+
+    let erreurs = 0;
+
+    const TAILLE_COMPRESSION = 3;
+
+
+    for (
+      let debut = 0;
+      debut < fichiers.length;
+      debut += TAILLE_COMPRESSION
+    ) {
+
+      const groupe =
+        fichiers.slice(
+          debut,
+          debut + TAILLE_COMPRESSION
+        );
+
+
+      message.innerHTML =
+        "⚙️ Préparation "
+
+        + Math.min(
+            debut + TAILLE_COMPRESSION,
+            fichiers.length
+          )
+
+        + " / "
+
+        + fichiers.length
+
+        + "...";
+
+
+      const resultats =
+        await Promise.allSettled(
+
+          groupe.map(
+            async function(fichier) {
+
+              const photo =
+                await compresserPhoto(
+                  fichier
+                );
+
+              await sauvegarderPhoto(
+                photo
+              );
+
+            }
+          )
+
+        );
+
+
+      resultats.forEach(
+        function(resultat) {
+
+          if (
+            resultat.status ===
+            "fulfilled"
+          ) {
+
+            ajoutees++;
+
+          }
+
+          else {
+
+            erreurs++;
+
+            console.error(
+              resultat.reason
+            );
+
+          }
+
+        }
+      );
+
+
+      /*
+       * Les premières photos peuvent
+       * commencer à partir pendant que
+       * les autres sont préparées.
+       */
+
+      traiterFile();
+
+    }
+
+
+    phototheque.value = "";
+
+
+    if (
+      ajoutees > 0 &&
+      erreurs === 0
+    ) {
+
+      if (navigator.onLine) {
+
+        message.innerHTML =
+          "✅ "
+          + ajoutees
+          + " photo(s) sécurisée(s) !";
+
+      }
+
+      else {
+
+        message.innerHTML =
+          "📵 "
+          + ajoutees
+          + " photo(s) sécurisée(s) sur ce téléphone !";
+
+      }
+
+    }
+
+    else if (
+      ajoutees > 0
+    ) {
+
+      message.innerHTML =
+        "⚠️ "
+        + ajoutees
+        + " ajoutée(s), "
+        + erreurs
+        + " non traitée(s).";
+
+    }
+
+    else {
+
+      message.innerHTML =
+        "❌ Aucune photo n'a pu être ajoutée.";
+
+    }
+
+
+    traiterFile();
+
+
+    setTimeout(
+      nettoyerMessage,
+      3500
+    );
+
+  }
+);
+
+
+// =====================================================
+// RECUPERATION LOT
+// =====================================================
+
+function obtenirProchainLot() {
+
+  return new Promise(
+    function(resolve, reject) {
+
+      const transaction =
+        db.transaction(
+          ["photos"],
+          "readonly"
+        );
+
+
+      const store =
+        transaction.objectStore(
+          "photos"
+        );
+
+
+      const photos = [];
+
+
+      const cursorRequest =
+        store.openCursor();
+
+
+      cursorRequest.onsuccess =
+        function(event) {
+
+          const cursor =
+            event.target.result;
+
+
+          if (
+            cursor &&
+            photos.length < TAILLE_LOT
+          ) {
+
+            if (typeof cursor.value.photo !== "string") {
+              cursor.continue();
+              return;
+            }
+
+            photos.push({
+
+              id:
+                cursor.primaryKey,
+
+              nom:
+                cursor.value.nom,
+
+              data:
+                cursor.value.photo
+
+            });
+
+
+            cursor.continue();
+
+          }
+
+          else {
+
+            resolve(photos);
+
+          }
+
+        };
+
+
+      cursorRequest.onerror =
+        function() {
+
+          reject(
+            cursorRequest.error
+          );
+
+        };
+
+    }
+  );
+
+}
+
+
+// =====================================================
+// ENVOI API
+// =====================================================
+
+let historicalDrain = false;
+
+function traiterFile() {
+  if (directUploads || !db || historicalDrain) return;
+  historicalDrain = true;
+  const send = async () => {
+    while (await traiterFileHistorique()) {
+      // The historical endpoint acknowledges each group of five.
+    }
+  };
+  const drain = navigator.locks ? navigator.locks.request("og-uploads", send) : send();
+  drain.catch(() => { info.textContent = "File d’envoi historique indisponible."; }).finally(() => {
+    historicalDrain = false;
+  });
+}
+
+async function traiterFileHistorique() {
+
+  if (
+    !db ||
+    envoiEnCours ||
+    !navigator.onLine
+  ) {
+
+    return;
+
+  }
+
+
+  let lot;
+
+
+  try {
+
+    lot =
+      await obtenirProchainLot();
+
+  }
+
+  catch(erreur) {
+
+    console.error(erreur);
+
+    return;
+
+  }
+
+
+  if (
+    lot.length === 0
+  ) {
+
+    uploadStatus.innerHTML = "";
+
+    return;
+
+  }
+
+
+  envoiEnCours = true;
+
+
+  uploadStatus.innerHTML =
+    "☁️ Envoi de "
+    + lot.length
+    + " photo(s)...";
+
+
+  const photosServeur =
+    lot.map(
+      function(photo) {
+
+        return {
+          nom: photo.nom,
+          data: photo.data
+        };
+
+      }
+    );
+
+
+  try {
+
+    const resultat =
+      await apiClient.uploadPhotos(
+        photosServeur
+      );
+
+
+    if (!resultat.ok) {
+
+      throw new Error(
+        resultat.erreur ||
+        "Erreur lors de l'envoi."
+      );
+
+    }
+
+
+    await supprimerLotLocal(
+      lot.map(
+        function(photo) {
+          return photo.id;
+        }
+      )
+    );
+
+    return true;
+  }
+
+  catch(erreur) {
+
+    console.error(
+      "Erreur upload :",
+      erreur
+    );
+
+
+    envoiEnCours = false;
+
+
+    uploadStatus.innerHTML =
+      "⚠️ Photos conservées en attente";
+
+
+    /*
+     * On ne supprime absolument rien.
+     */
+
+  }
+
+}
+
+
+// =====================================================
+// SUPPRESSION APRES CONFIRMATION
+// =====================================================
+
+function supprimerLotLocal(ids) {
+
+  return new Promise(
+    function(resolve, reject) {
+
+      const transaction =
+        db.transaction(
+          ["photos"],
+          "readwrite"
+        );
+
+
+      const store =
+        transaction.objectStore(
+          "photos"
+        );
+
+
+      ids.forEach(
+        function(id) {
+
+          store.delete(id);
+
+        }
+      );
+
+
+      transaction.oncomplete =
+        function() {
+
+          compteurEnvoyees +=
+            ids.length;
+
+
+          localStorage.setItem(
+            "photosInvitesEnvoyees",
+            compteurEnvoyees
+          );
+
+
+          document
+            .getElementById(
+              "envoyees"
+            )
+            .innerText =
+            compteurEnvoyees;
+
+
+          envoiEnCours =
+            false;
+
+
+          mettreAJourCompteurs();
+
+
+          resolve();
+
+
+        };
+
+
+      transaction.onerror =
+        function() {
+
+          envoiEnCours = false;
+
+          reject(
+            transaction.error
+          );
+
+        };
+
+    }
+  );
+
+}
+
+
+// =====================================================
+// COMPTEURS
+// =====================================================
+
+function mettreAJourCompteurs() {
+
+  if (!db)
+    return;
+
+
+  document
+    .getElementById(
+      "envoyees"
+    )
+    .innerText =
+    compteurEnvoyees;
+
+
+  const transaction =
+    db.transaction(
+      ["photos"],
+      "readonly"
+    );
+
+
+  const store =
+    transaction.objectStore(
+      "photos"
+    );
+
+
+  const count =
+    store.count();
+
+
+  count.onsuccess =
+    function() {
+
+      document
+        .getElementById(
+          "attente"
+        )
+        .innerText =
+        count.result;
+
+
+      if (
+        count.result === 0 &&
+        !envoiEnCours
+      ) {
+
+        uploadStatus.innerHTML = "";
+
+      }
+
+    };
+
+}
+
+
+// =====================================================
+// CONNEXION
+// =====================================================
+
+function statutConnexion() {
+
+  if (navigator.onLine) {
+
+    offline.style.display =
+      "none";
+
+
+    etatConnexion.innerHTML =
+      '<span class="online">'
+      + '● En ligne'
+      + '</span>';
+
+  }
+
+  else {
+
+    offline.style.display =
+      "block";
+
+
+    etatConnexion.innerHTML =
+      '<span class="hors-ligne">'
+      + '● Hors connexion'
+      + '</span>';
+
+
+    uploadStatus.innerHTML =
+      "📱 Photos conservées sur ce téléphone";
+
+  }
+
+}
+
+
+window.addEventListener(
+  "online",
+  function() {
+
+    statutConnexion();
+
+
+    message.innerHTML =
+      "🌐 Connexion retrouvée — envoi des photos...";
+
+
+    traiterFile();
+
+
+    setTimeout(
+      nettoyerMessage,
+      2500
+    );
+
+  }
+);
+
+
+window.addEventListener(
+  "offline",
+  function() {
+
+    statutConnexion();
+
+  }
+);
+
+
+// =====================================================
+// MESSAGES
+// =====================================================
+
+function nettoyerMessage() {
+
+  message.innerHTML = "";
+
+  info.innerHTML = "";
+
+}
+// =====================================================
+// GALERIE
+// =====================================================
+
+let photosGalerie = [];
+let photoActuelle = null;
+const cachePhotos = new Map();
+let filtreGalerie =
+  "toutes";
+
+
+const galerieDirecte = directUploads && window.OGGallery.create({
+  api: apiClient, getGuest: () => utilisateur, onLock: afficherVerrouillage
+});
+
+function afficherVerrouillage(status) {
+  const sansDate = status.forcedLocked;
+  document.getElementById("openingDate").textContent = window.OGGallery.parisOpeningDate(status.opensAt);
+  document.getElementById("lockInvitation").hidden = sansDate;
+  document.getElementById("lockedManually").hidden = !sansDate;
+  showScreen("galerieVerrouillee");
+}
+
+async function ouvrirGalerie() {
+  const notice = document.getElementById("homeNotice");
+  notice.textContent = "Vérification de la galerie…";
+  try {
+    const status = await apiClient.getGalleryStatus();
+    if (!status.ok) throw new Error("Galerie indisponible.");
+    notice.textContent = "";
+    if (!status.ouverte) {
+      afficherVerrouillage(status);
+      return;
+    }
+    showScreen("galerie");
+    filtreGalerie = "toutes";
+    document.getElementById("rechercheGalerie").value = "";
+    mettreAJourOngletsGalerie();
+    if (galerieDirecte) {
+      document.getElementById("galleryPagination").hidden = false;
+      galerieDirecte.refresh(false);
+    } else {
+      await chargerGalerie();
+    }
+  } catch {
+    notice.textContent = "Impossible de vérifier l’accès à la galerie. Réessayez.";
+  }
+}
+
+function fermerGalerieVerrouillee() {
+  showScreen("accueil");
+}
+
+function fermerGalerie() {
+  if (galerieDirecte) galerieDirecte.leave();
+  showScreen("accueil");
+}
+
+function rechercherGalerie() {
+  if (galerieDirecte) galerieDirecte.search();
+  else afficherGalerie();
+}
+
+async function chargerGalerie() {
+
+  const grid =
+    document.getElementById(
+      "galleryGrid"
+    );
+
+
+  if (!navigator.onLine) {
+
+    grid.innerHTML =
+      '<div class="gallery-loading">'
+      + '📵 La galerie nécessite une connexion Internet.'
+      + '</div>';
+
+    return;
+
+  }
+
+
+  grid.innerHTML =
+    '<div class="gallery-loading">'
+    + '⏳ Chargement des photos...'
+    + '</div>';
+
+
+  try {
+
+    const resultat =
+      await apiClient.listPhotos();
+
+
+    if (!resultat.ok) {
+
+      throw new Error(
+        resultat.erreur ||
+        "Erreur galerie"
+      );
+
+    }
+
+
+    photosGalerie =
+      resultat.photos || [];
+
+
+    afficherGalerie();
+
+  }
+
+
+  catch(erreur) {
+
+    console.error(
+      erreur
+    );
+
+
+    grid.innerHTML =
+      '<div class="gallery-loading">'
+      + '⚠️ Impossible de charger la galerie.'
+      + '</div>';
+
+  }
+
+}
+
+
+function afficherToutesPhotos() {
+  filtreGalerie = "toutes";
+  mettreAJourOngletsGalerie();
+  if (galerieDirecte) galerieDirecte.refresh(false);
+  else afficherGalerie();
+}
+
+function afficherMesPhotos() {
+  filtreGalerie = "mes";
+  mettreAJourOngletsGalerie();
+  if (galerieDirecte) galerieDirecte.refresh(true);
+  else afficherGalerie();
+}
+
+function mettreAJourOngletsGalerie() {
+  for (const [id, filtre] of [["tabToutes", "toutes"], ["tabMes", "mes"]]) {
+    const button = document.getElementById(id);
+    const active = filtre === filtreGalerie;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+}
+
+function obtenirPhotosFiltrees() {
+
+  let photos;
+
+
+  /*
+   * ONGLET
+   * Toutes les photos / Mes photos
+   */
+
+  if (
+    filtreGalerie ===
+    "toutes"
+  ) {
+
+    photos =
+      photosGalerie;
+
+  }
+
+  else {
+
+    if (!utilisateur) {
+
+      return [];
+
+    }
+
+
+    const prefixe =
+
+      nettoyerNom(
+        utilisateur.prenom
+      )
+
+      + "_"
+
+      + nettoyerNom(
+        utilisateur.nom
+      )
+
+      + "_photo_";
+
+
+    photos =
+      photosGalerie.filter(
+
+        function(photo) {
+
+          return photo.nom
+            .toLowerCase()
+            .startsWith(
+              prefixe
+            );
+
+        }
+
+      );
+
+  }
+
+
+  /*
+   * RECHERCHE
+   */
+
+  const champ =
+    document.getElementById(
+      "rechercheGalerie"
+    );
+
+
+  if (!champ) {
+
+    return photos;
+
+  }
+
+
+const termes =
+  champ.value
+    .trim()
+    .split(/\s+/)
+    .map(
+      function(terme) {
+        return nettoyerNom(terme);
+      }
+    )
+    .filter(Boolean);
+
+
+ if (
+  termes.length === 0
+) {
+
+  return photos;
+
+}
+
+
+return photos.filter(
+
+  function(photo) {
+
+    const nomPhoto =
+      nettoyerNom(
+        photo.nom
+      );
+
+
+    return termes.every(
+
+      function(terme) {
+
+        return nomPhoto.includes(
+          terme
+        );
+
+      }
+
+    );
+
+  }
+
+);
+
+}
+
+
+function afficherGalerie() {
+
+  const grid =
+    document.getElementById(
+      "galleryGrid"
+    );
+
+
+  const photos =
+    obtenirPhotosFiltrees();
+
+
+  if (
+    photos.length === 0
+  ) {
+
+    if (
+      filtreGalerie ===
+      "mes"
+    ) {
+
+      grid.innerHTML =
+        '<div class="gallery-loading">'
+        + '📷 Vous n’avez pas encore envoyé de photo.'
+        + '</div>';
+
+    }
+
+    else {
+
+      grid.innerHTML =
+        '<div class="gallery-loading">'
+        + '📷 La galerie est encore vide.'
+        + '</div>';
+
+    }
+
+    return;
+
+  }
+
+
+  grid.innerHTML = "";
+
+
+  photos.forEach(
+
+    function(photo) {
+
+      const element =
+        document.createElement(
+          "div"
+        );
+
+
+      element.className =
+        "gallery-item";
+
+
+      element.innerHTML =
+        '<div class="gallery-loading">'
+        + '⏳'
+        + '</div>';
+
+
+      element.onclick =
+        function() {
+
+          ouvrirPhoto(
+            photo
+          );
+
+        };
+
+
+      grid.appendChild(
+        element
+      );
+
+
+      chargerMiniature(
+        photo,
+        element
+      );
+
+    }
+
+  );
+
+}
+
+
+async function chargerMiniature(
+  photo,
+  element
+) {
+
+  try {
+
+    const resultat =
+      await recupererPhotoAPI(
+        photo.id
+      );
+
+
+    const image =
+      document.createElement(
+        "img"
+      );
+
+
+    image.src =
+      resultat.data;
+
+
+    image.alt =
+      "Photo";
+
+
+    element.innerHTML =
+      "";
+
+
+    element.appendChild(
+      image
+    );
+
+  }
+
+  catch(erreur) {
+
+    console.error(
+      erreur
+    );
+
+
+    element.innerHTML =
+      "⚠️";
+
+  }
+
+}
+
+
+async function recupererPhotoAPI(id) {
+
+  if (cachePhotos.has(id)) {
+    return cachePhotos.get(id);
+  }
+
+  const resultat =
+    await apiClient.getPhoto(id);
+
+  if (!resultat.ok) {
+    throw new Error(
+      resultat.erreur || "Photo inaccessible."
+    );
+  }
+
+  cachePhotos.set(id, resultat);
+  return resultat;
+}
+
+
+async function ouvrirPhoto(photo) {
+  photoActuelle = photo;
+
+  const modal =
+    document.getElementById(
+      "photoModal"
+    );
+
+
+  const grande =
+    document.getElementById(
+      "photoGrande"
+    );
+
+
+  const download =
+    document.getElementById(
+      "downloadPhoto"
+    );
+
+
+  modal.style.display =
+    "block";
+
+
+  grande.removeAttribute(
+    "src"
+  );
+
+
+  download.style.display =
+    "none";
+
+
+  try {
+
+    const resultat =
+      await recupererPhotoAPI(
+        photo.id
+      );
+
+
+    grande.src =
+      resultat.data;
+
+    download.style.display =
+      "block";
+
+  }
+
+  catch(erreur) {
+
+    console.error(
+      erreur
+    );
+
+  }
+
+}
+
+async function enregistrerPhotoTelephone() {
+  if (galerieDirecte) return galerieDirecte.original();
+
+  if (!photoActuelle) {
+    return;
+  }
+
+
+  const bouton =
+    document.getElementById(
+      "downloadPhoto"
+    );
+
+  const texteInitial =
+    bouton.innerHTML;
+
+
+  bouton.innerHTML =
+    "⏳ Préparation...";
+
+  bouton.disabled =
+    true;
+
+
+  try {
+
+    /*
+     * Récupération de la photo.
+     */
+
+    const resultat =
+      await recupererPhotoAPI(
+        photoActuelle.id
+      );
+
+
+    const reponse =
+      await fetch(
+        resultat.data
+      );
+
+
+    const blob =
+      await reponse.blob();
+
+
+    /*
+     * Détection iPhone / iPad.
+     */
+
+    const estIOS =
+      /iPad|iPhone|iPod/.test(
+        navigator.userAgent
+      );
+
+
+    /*
+     * ==================================
+     * IPHONE
+     * ==================================
+     *
+     * On conserve le partage natif,
+     * qui permet "Enregistrer l'image".
+     */
+
+    if (
+      estIOS &&
+      navigator.share
+    ) {
+
+      const fichier =
+        new File(
+          [blob],
+          resultat.nom,
+          {
+            type:
+              resultat.mimeType ||
+              "image/jpeg"
+          }
+        );
+
+
+      if (
+        !navigator.canShare ||
+        navigator.canShare({
+          files: [fichier]
+        })
+      ) {
+
+        await navigator.share({
+
+          files:
+            [fichier],
+
+          title:
+            "Photo du mariage"
+
+        });
+
+
+        return;
+
+      }
+
+    }
+
+
+    /*
+     * ==================================
+     * ANDROID / SAMSUNG / PC
+     * ==================================
+     *
+     * Téléchargement direct du JPG.
+     */
+
+    const url =
+      URL.createObjectURL(
+        blob
+      );
+
+
+    const lien =
+      document.createElement(
+        "a"
+      );
+
+
+    lien.href =
+      url;
+
+    lien.download =
+      resultat.nom;
+
+    lien.style.display =
+      "none";
+
+
+    document.body.appendChild(
+      lien
+    );
+
+
+    lien.click();
+
+
+    document.body.removeChild(
+      lien
+    );
+
+
+    /*
+     * On attend avant de supprimer
+     * l'URL temporaire.
+     */
+
+    setTimeout(
+      function() {
+
+        URL.revokeObjectURL(
+          url
+        );
+
+      },
+      10000
+    );
+
+  }
+
+
+  catch(erreur) {
+
+    if (
+      erreur.name !==
+      "AbortError"
+    ) {
+
+      console.error(
+        erreur
+      );
+
+
+      alert(
+        "Impossible d'enregistrer cette photo."
+      );
+
+    }
+
+  }
+
+
+  finally {
+
+    bouton.innerHTML =
+      texteInitial;
+
+    bouton.disabled =
+      false;
+
+  }
+
+}
+
+
+function fermerPhoto() {
+  if (galerieDirecte) return galerieDirecte.close();
+
+  const modal =
+    document.getElementById(
+      "photoModal"
+    );
+
+
+  modal.style.display =
+    "none";
+
+
+  document
+    .getElementById(
+      "photoGrande"
+    )
+    .removeAttribute(
+      "src"
+    );
+
+}
+
+// =====================================================
+// DEMARRAGE
+// =====================================================
+
+chargerIdentite();
+if (!directUploads) document.getElementById("downloadPhoto").textContent = "Enregistrer / Partager";
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") fermerPhoto();
+});
+statutConnexion();
+
+const actions = {
+  start: commencerAjout, gallery: ouvrirGalerie, home: () => showScreen("accueil"),
+  tracking: () => showScreen("suivi"), addition: afficherApplication,
+  "close-gallery": fermerGalerie, all: afficherToutesPhotos, mine: afficherMesPhotos,
+  "close-photo": fermerPhoto, download: enregistrerPhotoTelephone
+};
+
+document.querySelectorAll("[data-action]").forEach((button) => {
+  button.addEventListener("click", actions[button.dataset.action]);
+});
+document.getElementById("identityForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  enregistrerIdentite();
+});
+document.getElementById("rechercheGalerie").addEventListener("input", rechercherGalerie);
+
+if (directUploads && new URLSearchParams(location.search).get("admin") === "1") {
+  window.OGAdmin.create(apiClient);
+  showScreen("administration");
+}

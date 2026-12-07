@@ -1,0 +1,7 @@
+Nous avons remplacé les références officielles du design O&G V2.1 par les deux fichiers du dossier references/ de ce pack. Le cahier à jour est CAHIER_DES_CHARGES.md.
+
+Lis les deux références et le cahier corrigé. La planche 02 a le titre « Ajout des photos » et aucun feuillage en bas; le bouton d’accueil reste « Ajouter des photos ». La planche 01 ne change pas.
+
+Les fichiers assets/ sont des ressources candidates, et non des reproductions validées. Les feuillages PNG sont des détourages expérimentaux de la planche; les SVG de pictogrammes sont autonomes; les SVG préfixés proposition- ne sont pas validés. Vérifie leur rendu et leur adéquation avant toute intégration. Ne télécharge aucune police sans provenance/licence vérifiée.
+
+Confirme que tu as repéré les nouveaux fichiers, signale les écarts graphiques et les éventuelles contradictions restantes. Ne modifie pas l'application, n'effectue aucun commit, push, merge ni déploiement. Attends mon feu vert.
