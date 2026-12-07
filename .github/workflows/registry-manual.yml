@@ -18,9 +18,13 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["16", "18"]
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_USER: og_test
           POSTGRES_PASSWORD: og_test
@@ -47,8 +51,11 @@ jobs:
           npm ci
           npm run check
           npm test
-      - name: Build a local candidate
-        run: docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "og-mariage-api:$GITHUB_SHA" backend
+      - name: Build and verify a local candidate
+        if: matrix.postgres == '16'
+        run: |
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "og-mariage-api:$GITHUB_SHA" backend
+          docker run --rm --network none "og-mariage-api:$GITHUB_SHA" node -e 'if (process.versions.node.split(".")[0] !== "22" || process.getuid() === 0) process.exit(1); require("sharp"); require("heic-decode")'
 
   publish:
     if: ${{ inputs.publish && inputs.confirmation == 'PUBLISH-SCALEWAY' }}
@@ -58,26 +65,28 @@ jobs:
     env:
       REGISTRY: rg.fr-par.scw.cloud
       IMAGE: rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api
+      TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
       - name: Build and verify the image by commit
         run: |
-          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" backend
-          docker image inspect --format '{{.Id}}' "$IMAGE:$GITHUB_SHA" > "$RUNNER_TEMP/local-image-id"
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$IMAGE:$TAG" backend
+          docker run --rm --network none "$IMAGE:$TAG" node -e 'if (process.versions.node.split(".")[0] !== "22" || process.getuid() === 0) process.exit(1); require("sharp"); require("heic-decode")'
+          docker image inspect --format '{{.Id}}' "$IMAGE:$TAG" > "$RUNNER_TEMP/local-image-id"
       - name: Authenticate to the registry
         env:
           REGISTRY_SECRET: ${{ secrets.SCW_REGISTRY_SECRET_KEY }}
         run: |
           test -n "$REGISTRY_SECRET"
           printf '%s' "$REGISTRY_SECRET" | docker login "$REGISTRY" --username nologin --password-stdin
-      - name: Publish and pull back the commit tag
+      - name: Publish and verify the unique candidate tag
         run: |
-          docker push "$IMAGE:$GITHUB_SHA"
-          docker image rm "$IMAGE:$GITHUB_SHA"
-          docker pull "$IMAGE:$GITHUB_SHA"
-          test "$(docker image inspect --format '{{.Id}}' "$IMAGE:$GITHUB_SHA")" = "$(cat "$RUNNER_TEMP/local-image-id")"
-          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE:$GITHUB_SHA")" = "$GITHUB_SHA"
-          docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:$TAG"
+          docker image rm "$IMAGE:$TAG"
+          docker pull "$IMAGE:$TAG"
+          test "$(docker image inspect --format '{{.Id}}' "$IMAGE:$TAG")" = "$(cat "$RUNNER_TEMP/local-image-id")"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE:$TAG")" = "$GITHUB_SHA"
+          docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$TAG"
       - name: Terminate registry session
         if: always()
         run: docker logout "$REGISTRY"
