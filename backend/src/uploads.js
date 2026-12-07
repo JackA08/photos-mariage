@@ -6,6 +6,7 @@ const { integrityError, withTemporaryOriginal, verifyObject } = require("./objec
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const GRANT_SECONDS = 900;
+const STAGE_RECOVERY_HOURS = 48;
 const notFound = () => new ApiError(404, "PHOTO_NOT_FOUND", "Envoi introuvable.");
 const missing = () => new ApiError(409, "UPLOAD_NOT_FOUND", "L’envoi est absent ou incomplet.");
 const busy = () => new ApiError(429, "UPLOAD_BUSY", "Trop d’envois simultanés. Réessayez dans quelques instants.");
@@ -130,9 +131,9 @@ async function ownedPhoto(pool, request) {
 async function findStagedOriginal(pool, storage, row, file, size, digest) {
   const { rows } = await pool.query(`
     SELECT id FROM upload_grants WHERE photo_id = $1 AND invalidated_at IS NULL
-      AND expires_at > now() - interval '1 day'
+      AND expires_at > now() - $2 * interval '1 hour'
     ORDER BY expires_at DESC, created_at DESC LIMIT 3
-  `, [row.id]);
+  `, [row.id, STAGE_RECOVERY_HOURS]);
   let failed;
   for (const grant of rows) {
     try {
@@ -223,12 +224,23 @@ function installUploads(app, { pool, storage, maxUploadBytes = MAX_UPLOAD_BYTES,
   });
 }
 
+async function pruneUploadGrants(pool) {
+  const { rowCount } = await pool.query(`
+    WITH due AS (
+      SELECT id FROM upload_grants WHERE expires_at <= now() - $1 * interval '1 hour'
+      ORDER BY expires_at LIMIT 2000 FOR UPDATE SKIP LOCKED
+    )
+    DELETE FROM upload_grants g USING due WHERE g.id = due.id
+  `, [STAGE_RECOVERY_HOURS]);
+  return rowCount;
+}
+
 async function cleanExpiredGrants(pool, storage) {
-  // A grant is never renewed in place. The grace period also protects ongoing confirmations.
+  // Break-glass cleanup for installations without a bucket lifecycle policy.
   const { rows } = await pool.query(`
-    SELECT id FROM upload_grants WHERE expires_at < now() - interval '1 day'
+    SELECT id FROM upload_grants WHERE expires_at <= now() - $1 * interval '1 hour'
     ORDER BY expires_at LIMIT 100
-  `);
+  `, [STAGE_RECOVERY_HOURS]);
   for (const { id } of rows) {
     await storage.deleteStage(id);
     await pool.query("DELETE FROM upload_grants WHERE id = $1", [id]);
@@ -236,4 +248,4 @@ async function cleanExpiredGrants(pool, storage) {
   return rows.length;
 }
 
-module.exports = { installUploads, cleanExpiredGrants, MAX_UPLOAD_BYTES, transaction };
+module.exports = { installUploads, cleanExpiredGrants, pruneUploadGrants, MAX_UPLOAD_BYTES, transaction };

@@ -2,10 +2,10 @@
 
 const { createReadStream } = require("node:fs");
 const {
-  DeleteObjectCommand, GetObjectCommand, HeadBucketCommand, PutObjectCommand, S3Client
+  DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client
 } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
-const { ApiError } = require("./http");
+const { ApiError, uuidPattern } = require("./http");
 
 function createStorage({ endpoint, region, bucket, accessKeyId, secretAccessKey, pathStyle }) {
   const client = new S3Client({
@@ -34,8 +34,8 @@ function createStorage({ endpoint, region, bucket, accessKeyId, secretAccessKey,
 
   return {
     async check() {
-      if (!await send(new HeadBucketCommand({ Bucket: bucket }), { signal: AbortSignal.timeout(2000) })) {
-        throw new ApiError(503, "STORAGE_UNAVAILABLE", "Bucket indisponible.");
+      if (!await send(new HeadObjectCommand({ Bucket: bucket, Key: "health/ready" }), { signal: AbortSignal.timeout(2000) })) {
+        throw new ApiError(503, "STORAGE_UNAVAILABLE", "Objet de disponibilité du stockage absent.");
       }
     },
     async signUpload(key, { size, type, seconds }) {
@@ -81,6 +81,7 @@ function createStorage({ endpoint, region, bucket, accessKeyId, secretAccessKey,
       if (!result) throw new ApiError(503, "STORAGE_UNAVAILABLE", "L’écriture de l’objet a échoué.");
     },
     async deleteStage(id) {
+      if (!uuidPattern.test(id)) throw new TypeError("Invalid temporary grant ID.");
       await send(new DeleteObjectCommand({ Bucket: bucket, Key: `stage/${id}` }));
     }
   };

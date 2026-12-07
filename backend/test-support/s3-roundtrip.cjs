@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { randomUUID } = require("node:crypto");
 const sharp = require("sharp");
-const { S3Client, CreateBucketCommand } = require("@aws-sdk/client-s3");
+const { S3Client, CreateBucketCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
 const { createApp } = require("../src/app");
 const { createStorage } = require("../src/storage");
 const { processNext } = require("../src/processing");
@@ -22,6 +22,8 @@ test("Local S3 and PostgreSQL: signed PUT, original, derivatives and signed GET"
   await client.send(new CreateBucketCommand({ Bucket: bucket }));
   const storage = createStorage({ endpoint: endpoint.origin, bucket, region: "fr-par", pathStyle: true, ...credentials });
   const api = await serve(t, createApp({ pool, storage, corsOrigins: ["https://photos.example"] }));
+  assert.equal((await fetch(api + "/readyz")).status, 503);
+  await client.send(new PutObjectCommand({ Bucket: bucket, Key: "health/ready", Body: "ok" }));
   assert.equal((await fetch(api + "/readyz")).status, 200);
   const idempotencyKey = randomUUID();
   const original = await sharp({ create: { width: 1200, height: 900, channels: 3, background: "blue" } })

@@ -57,7 +57,7 @@ test("photo reservation and confirmation survive concurrency, expiry, failure an
   assert.equal((await request(confirmPath, confirmation)).status, 409);
   assert.notEqual((await pool.query("SELECT invalidated_at FROM upload_grants")).rows[0].invalidated_at, null);
 
-  await pool.query("UPDATE upload_grants SET expires_at = now() - interval '2 days'");
+  await pool.query("UPDATE upload_grants SET expires_at = now() - interval '3 days'");
   const newReservation = await (await request("/v1/photos/uploads", input)).json();
   const newStage = new URL(newReservation.uploadUrl).pathname.slice(1);
   assert.notEqual(firstStage, newStage);
@@ -130,4 +130,34 @@ test("original reads reject truncated, oversized and incorrect objects", async (
     const storage = { openRead: async () => ({ stream: Readable.from([Buffer.from(data)]), size: reportedSize }) };
     await assert.rejects(verifyObject(storage, "stage/synthetic", 3, digest), { code: "UPLOAD_INTEGRITY_MISMATCH" });
   }
+});
+
+test("grant cleanup preserves the recovery window and originals, and database pruning needs no S3 deletion", { skip: !databaseUrl }, async (t) => {
+  const { pruneUploadGrants } = require("../src/uploads");
+  const pool = await localDatabase(t);
+  const storage = memoryStorage();
+  const id = randomUUID();
+  await pool.query(`
+    INSERT INTO photos (id, idempotency_key, request_fingerprint_sha256, guest_first_name,
+      guest_last_name, guest_search_key) VALUES ($1,$1,$2,'A','B','a b')
+  `, [id, sha256("proof")]);
+  const { rows } = await pool.query(`
+    INSERT INTO upload_grants (photo_id, expires_at)
+    VALUES ($1, now() + interval '10 minutes'), ($1, now() - interval '47 hours'),
+      ($1, now() - interval '49 hours'), ($1, now() - interval '50 hours')
+    RETURNING id
+  `, [id]);
+  for (const grant of rows) storage.objects.set(`stage/${grant.id}`, Buffer.from("temp"));
+  const original = `originals/${id}/${sha256("proof")}`;
+  storage.objects.set(original, Buffer.from("proof"));
+  const last = rows.pop();
+  await pool.query("UPDATE upload_grants SET expires_at = now() + interval '1 minute' WHERE id = $1", [last.id]);
+  assert.equal(await cleanExpiredGrants(pool, storage), 1);
+  assert.equal(storage.objects.has(`stage/${rows[2].id}`), false);
+  await pool.query("UPDATE upload_grants SET expires_at = now() - interval '49 hours' WHERE id = $1", [last.id]);
+  assert.equal(await pruneUploadGrants(pool), 1);
+  assert.equal(storage.objects.has(`stage/${last.id}`), true);
+  assert.deepEqual((await pool.query("SELECT id FROM upload_grants ORDER BY id")).rows.map(({ id }) => id),
+    rows.slice(0, 2).map(({ id }) => id).sort());
+  assert.equal(storage.objects.has(original), true);
 });

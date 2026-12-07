@@ -141,12 +141,23 @@ function installProcessing(app, config) {
 }
 
 async function runProcessing(config, {
-  watch = false, signal, limit = 100, startWindowMs = 120_000, idleDelayMs = 2000, onError = () => {}
+  watch = false, signal, limit = 100, startWindowMs = 120_000, idleDelayMs = 2000,
+  maintenance, onError = () => {}
 } = {}) {
   const started = Date.now();
   const counts = {};
   let attempted = 0;
+  let nextMaintenance = started;
   while (!signal?.aborted && (watch || (attempted < limit && Date.now() - started < startWindowMs))) {
+    if (maintenance && Date.now() >= nextMaintenance) {
+      nextMaintenance = Date.now() + 60 * 60 * 1000;
+      try {
+        await maintenance();
+      } catch (error) {
+        onError(error);
+      }
+    }
+    if (signal?.aborted) break;
     let result;
     try {
       result = await processNext(config);

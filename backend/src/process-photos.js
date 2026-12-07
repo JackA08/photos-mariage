@@ -3,6 +3,7 @@
 const { loadConfig } = require("./config");
 const { createPool } = require("./db/pool");
 const { createStorage } = require("./storage");
+const { pruneUploadGrants } = require("./uploads");
 const { runProcessing } = require("./processing");
 
 async function main() {
@@ -22,6 +23,7 @@ async function main() {
     const counts = await runProcessing({ pool, storage, concurrency: config.processingConcurrency }, {
       watch, limit, startWindowMs: config.processingJobWindowMs, idleDelayMs: config.processingPollMs,
       signal: abort.signal,
+      maintenance: () => pruneUploadGrants(pool),
       onError: (error) => console.error("Worker retry.", { code: error.code || "UNKNOWN" })
     });
     console.log("Processing outcomes.", counts);
