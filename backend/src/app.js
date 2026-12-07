@@ -4,6 +4,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 
+const { installBackup } = require("./backup");
 const { installAdmin } = require("./admin");
 const { ApiError } = require("./http");
 const { installGallery } = require("./gallery");
@@ -55,8 +56,12 @@ function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurr
   app.get("/readyz", async (_request, response) => {
     try {
       if (storage) {
-        const { rows } = await pool.query("SELECT id FROM gallery_settings WHERE id = 1");
-        if (!rows[0]) throw new Error("Missing gallery settings.");
+        const { rows } = await pool.query(`
+          SELECT EXISTS (SELECT 1 FROM gallery_settings WHERE id = 1)
+            AND EXISTS (SELECT 1 FROM schema_migrations WHERE name = '006_backup_inventory.sql')
+            AS schema_current
+        `);
+        if (!rows[0]?.schema_current) throw new Error("The application schema is incomplete.");
         await checkStorage();
       } else {
         await pool.query("SELECT 1");
@@ -72,6 +77,7 @@ function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurr
 
   if (storage) {
     installGallery(app, { pool, storage });
+    installBackup(app, { pool, storage, adminPasswordHash });
     installUploads(app, { pool, storage, maxUploadBytes, finalizeConcurrency });
     installProcessing(app, { pool, storage, workerTokenHash, concurrency: processingConcurrency });
   }

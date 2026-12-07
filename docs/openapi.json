@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "O&G Photos API",
-    "version": "0.1.0",
-    "description": "Contrat cible du backend O&G. Toute opération métier porte le statut specified-only jusqu'à son implémentation et ses tests."
+    "version": "0.2.0",
+    "description": "Contrat des lots 1 à 7. Les routes métier dépendent de la configuration locale du stockage et de l’administration. Une implémentation testée localement ne vaut pas validation fournisseur."
   },
   "servers": [
     {
@@ -129,7 +129,8 @@
           "503": {
             "description": "PostgreSQL est indisponible."
           }
-        }
+        },
+        "description": "Vérifie PostgreSQL et, lorsque le stockage est configuré, le schéma métier et l’accès au bucket."
       },
       "head": {
         "tags": [
@@ -145,7 +146,8 @@
           "503": {
             "description": "PostgreSQL est indisponible."
           }
-        }
+        },
+        "description": "Vérifie PostgreSQL et, lorsque le stockage est configuré, le schéma métier et l’accès au bucket."
       }
     },
     "/v1/gallery/status": {
@@ -810,6 +812,161 @@
           }
         }
       }
+    },
+    "/v1/admin/backup": {
+      "get": {
+        "summary": "Inventorier les originaux confirmés, même si leurs dérivés ont échoué",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "snapshot",
+            "in": "query",
+            "description": "Borne de collecte renvoyée sur la première page, à conserver durant la pagination.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Curseur lié à la borne de collecte.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Une page de l’inventaire sans URL signée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "snapshot",
+                    "nextCursor",
+                    "originals"
+                  ],
+                  "properties": {
+                    "snapshot": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "totals": {
+                      "type": "object",
+                      "description": "Totaux et compteurs inclus uniquement sur la première page.",
+                      "required": [
+                        "count",
+                        "bytes",
+                        "pendingReservations",
+                        "originalsWithoutDerivatives"
+                      ],
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "pendingReservations": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "originalsWithoutDerivatives": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "originals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InventoryOriginal"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/v1/admin/backup/{photoId}/access-url": {
+      "get": {
+        "summary": "Autoriser le téléchargement de l’original lors de la sauvegarde",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PhotoId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lien de lecture privé limité à cinq minutes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "url",
+                    "expiresAt"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
     }
   },
   "components": {
@@ -1162,6 +1319,57 @@
           "sizeBytes": {
             "type": "integer",
             "minimum": 1
+          }
+        }
+      },
+      "InventoryOriginal": {
+        "type": "object",
+        "required": [
+          "photoId",
+          "firstName",
+          "lastName",
+          "fileName",
+          "sizeBytes",
+          "sha256",
+          "contentType",
+          "createdAt",
+          "storedAt",
+          "legacyCompressed"
+        ],
+        "properties": {
+          "photoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "$ref": "#/components/schemas/Sha256"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "storedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "legacyCompressed": {
+            "type": "boolean"
           }
         }
       }

@@ -11,6 +11,6 @@ const files = directories.flatMap((dir) =>
     .filter((name) => /\.(?:c?js)$/.test(name))
     .map((name) => path.join(base, dir, name)));
 const frontend = ["api-client.js", "photo-queue.js", "gallery-ui.js", "admin-ui.js", "app-ui.js", "service-worker.js"];
-for (const file of [...files, ...frontend.map((name) => path.join(base, "..", name))]) {
+for (const file of [...files, ...[...frontend, "scripts/sauvegarde-photos.cjs"].map((name) => path.join(base, "..", name))]) {
   execFileSync(process.execPath, ["--check", file], { stdio: "inherit" });
 }

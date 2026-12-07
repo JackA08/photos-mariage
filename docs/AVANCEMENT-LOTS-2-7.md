@@ -23,7 +23,7 @@ La migration 001 impose déjà plusieurs invariants sur les originaux et les ét
 | 4 — Administration | Testé localement | 90 % | Scrypt, sessions opaques de 2 h, révocation, limite persistante, calendrier Paris, ouverture et fermeture tracées. Tests API et protections CSP. | Commit `feat(lot-4)`. Validation mobile et génération du hash à partir du secret choisi. |
 | 5 — Intégration | En attente de validation humaine | 85 % | Modèle d’environnement, readiness PostgreSQL/S3, TLS, job de publication manuel et budget volumétrique. Tests locaux sur PostgreSQL 16 et 18. | Commit `chore(lot-5)`. Tarifs, compatibilité fournisseur et déploiement restent à valider. |
 | 6 — Qualité | Testé localement | 80 % | VersityGW, PostgreSQL 16/18, Chromium à trois tailles, simulation de 20 000 lignes, 200 clients et HEVC 48 MP. | Commit `test(lot-6)`. Recette fournisseur, mobile, graphisme et charge d’uploads réels à compléter. |
-| 7 — Sauvegarde | Non commencé | 0 % | Inventaire, téléchargement reprenable, contrôle SHA-256 et procédure de double sauvegarde | Vérifier deux copies avant toute suppression manuelle |
+| 7 — Sauvegarde | Testé localement | 90 % | Inventaire, fichiers groupés, manifeste SHA-256, CSV, détection et reprise ciblée, seconde copie vérifiée par test. | Commit `feat(lot-7)`. Contrôler le parcours PowerShell et une vraie sauvegarde avant toute suppression manuelle. |
 
 ## Décisions LOT 2A
 

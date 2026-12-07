@@ -36,6 +36,8 @@ test("OpenAPI marks implemented endpoints separately from planned endpoints", ()
     "DELETE /v1/admin/sessions/current",
     "GET /healthz",
     "GET /readyz",
+    "GET /v1/admin/backup",
+    "GET /v1/admin/backup/{photoId}/access-url",
     "GET /v1/admin/gallery",
     "GET /v1/gallery/status",
     "GET /v1/photos",
