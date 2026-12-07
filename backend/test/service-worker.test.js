@@ -29,7 +29,8 @@ test("activation deletes only stale caches owned by this application", async () 
       async keys() {
         return [
           "photos-mariage-v1-5",
-          "photos-mariage-v2-6",
+          "photos-mariage-v2-7-scaleway",
+          "photos-mariage-v2-8-refonte",
           "another-app-v1"
         ];
       },
@@ -53,7 +54,7 @@ test("activation deletes only stale caches owned by this application", async () 
   });
   await activation;
 
-  assert.deepEqual(deletedCaches, ["photos-mariage-v1-5"]);
+  assert.deepEqual(deletedCaches, ["photos-mariage-v1-5", "photos-mariage-v2-7-scaleway"]);
 });
 
 test("service worker leaves cross-origin and signed storage requests out of Cache Storage", () => {

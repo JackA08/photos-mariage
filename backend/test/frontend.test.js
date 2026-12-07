@@ -9,7 +9,7 @@ const vm = require("node:vm");
 const indexPath = path.join(__dirname, "..", "..", "index.html");
 const indexHtml = fs.readFileSync(indexPath, "utf8");
 
-test("PWA loads the API client before its inline code and keeps GAS as default", () => {
+test("PWA loads the API client before the application and keeps the Scaleway configuration", () => {
   const apiClientScript = indexHtml.indexOf(
     '<script src="./api-client.js"></script>'
   );
@@ -17,7 +17,8 @@ test("PWA loads the API client before its inline code and keeps GAS as default",
 
   assert.ok(apiClientScript >= 0);
   assert.ok(applicationScript > apiClientScript);
-  assert.match(indexHtml, /<meta name="og-api-adapter" content="gas">/);
+  assert.match(indexHtml, /<meta name="og-api-adapter" content="scaleway">/);
+  assert.ok(indexHtml.includes('<meta name="og-api-base-url" content="https://ogmariageapiad24f239-og-mariage-backend.functions.fnc.fr-par.scw.cloud">'));
 });
 
 test("PWA scripts parse and the CSP blocks inline event handlers", () => {

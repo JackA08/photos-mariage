@@ -136,9 +136,11 @@ function chargerIdentite() {
 
 
 function showScreen(id) {
+  const active = document.getElementById(id);
   document.querySelectorAll("main > .container").forEach((screen) => {
-    screen.style.display = screen.id === id ? "block" : "none";
+    screen.hidden = screen !== active;
   });
+  active.querySelector("h1").focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
@@ -277,10 +279,11 @@ const queue = directUploads && window.OGPhotoQueue.create({
     }
     const progress = document.getElementById("uploadProgress");
     const measured = transfers.filter(({ total }) => total > 0);
-    progress.hidden = !measured.length;
+    document.getElementById("uploadMeter").hidden = !measured.length;
     if (measured.length) {
       progress.max = measured.reduce((sum, item) => sum + item.total, 0);
       progress.value = measured.reduce((sum, item) => sum + item.bytes, 0);
+      document.getElementById("uploadPercent").textContent = Math.floor(progress.position * 100) + " %";
     }
     uploadStatus.textContent = transfers.length ? `${transfers.length} en cours d’envoi` : "";
   }
@@ -1752,8 +1755,7 @@ async function ouvrirPhoto(photo) {
     );
 
 
-  modal.style.display =
-    "block";
+  if (!modal.open) modal.showModal();
 
 
   grande.removeAttribute(
@@ -2003,8 +2005,7 @@ function fermerPhoto() {
     );
 
 
-  modal.style.display =
-    "none";
+  if (modal.open) modal.close();
 
 
   document
@@ -2023,8 +2024,9 @@ function fermerPhoto() {
 
 chargerIdentite();
 if (!directUploads) document.getElementById("downloadPhoto").textContent = "Enregistrer / Partager";
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") fermerPhoto();
+document.getElementById("photoModal").addEventListener("cancel", (event) => {
+  event.preventDefault();
+  fermerPhoto();
 });
 statutConnexion();
 

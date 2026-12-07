@@ -53,6 +53,10 @@ async function run() {
   let interrupted = false;
   let lostAcknowledgement = false;
   let conditionalRefusals = 0;
+  let releaseConcurrentBatch;
+  const concurrentBatch = new Promise((resolve) => { releaseConcurrentBatch = resolve; });
+  let releaseProgressCheck;
+  const progressChecked = new Promise((resolve) => { releaseProgressCheck = resolve; });
   const fixture = await browserFixture({
     async handle(req, res, path) {
       if (path === "/v1/photos/uploads") {
@@ -72,6 +76,11 @@ async function run() {
         puts++;
         activePuts++;
         highWater = Math.max(highWater, activePuts);
+        // Keep the first resumed PUTs overlapping even when the browser staggers their arrival.
+        if (acceptProof) {
+          if (activePuts === 3) releaseConcurrentBatch();
+          await concurrentBatch;
+        }
         const row = reservations.get(path.split("/").pop());
         if (row.input.original.fileName === "original-0.png" && !interrupted) {
           interrupted = true;
@@ -95,7 +104,7 @@ async function run() {
           req.socket.destroy();
           return true;
         }
-        await new Promise((resolve) => setTimeout(resolve, 120));
+        if (acceptProof) await progressChecked;
         activePuts--;
         res.writeHead(200).end();
         return true;
@@ -150,9 +159,17 @@ async function run() {
     assert.equal(puts, 1);
     await page.reload();
     await page.waitForFunction(() => document.querySelector("#attente").textContent === "5");
+    await page.getByRole("button", { name: "Ajouter des photos" }).click();
+    await page.getByRole("button", { name: "Suivi des envois" }).click();
+    await page.getByText("Hors connexion", { exact: false }).filter({ visible: true }).waitFor();
     acceptProof = true;
     await context.setOffline(false);
-    await page.waitForFunction(() => document.querySelector("#attente").textContent === "0", { timeout: 25_000 });
+    await page.locator("#uploadMeter").waitFor();
+    const percentage = await page.locator("#uploadProgress").evaluate((progress) => Math.floor(progress.position * 100));
+    assert.equal(await page.locator("#uploadPercent").textContent(), percentage + " %");
+    if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
+    releaseProgressCheck();
+    await page.waitForFunction(() => document.querySelector("#attente").textContent === "0", undefined, { timeout: 25_000 });
     assert.equal(highWater, 3);
     assert.equal(interrupted, true);
     assert.equal(lostAcknowledgement, true);
@@ -161,10 +178,12 @@ async function run() {
     assert.equal(reservations.size, 5);
     for (const row of reservations.values()) assert.deepEqual(row.bytes, png);
     assert.equal([...reservations.values()].filter((row) => row.input.legacyCompressed).length, 1);
-    console.log("Chromium : migration préservée, preuve incorrecte refusée, hors ligne et rechargement, reprise et 3 PUT concurrents.");
+    console.log("Chromium : migration préservée, preuve incorrecte refusée, hors ligne et rechargement, progression mesurée, reprise et 3 PUT concurrents.");
     await context.close();
     await checkGas(browser, png);
   } finally {
+    releaseConcurrentBatch();
+    releaseProgressCheck();
     await browser.close();
     await fixture.close();
   }
