@@ -1,5 +1,7 @@
 "use strict";
 
+const { passwordHashPattern } = require("./admin");
+
 const DATABASE_URL_TLS_OPTIONS = new Set([
   "ssl",
   "sslmode",
@@ -153,6 +155,10 @@ function loadConfig(env = process.env) {
     throw new Error("DATABASE_SSL must be true in production.");
   }
 
+  if (env.ADMIN_PASSWORD_HASH && !passwordHashPattern.test(env.ADMIN_PASSWORD_HASH)) {
+    throw new Error("ADMIN_PASSWORD_HASH must be a hash from hash-password.js.");
+  }
+
   if (env.WORKER_TOKEN_SHA256 && !/^[0-9a-f]{64}$/.test(env.WORKER_TOKEN_SHA256)) {
     throw new Error("WORKER_TOKEN_SHA256 must be a lowercase SHA-256 digest.");
   }
@@ -164,6 +170,7 @@ function loadConfig(env = process.env) {
     databaseSsl,
     storage: loadStorageConfig(env, nodeEnv === "production"),
     maxUploadBytes: parseInteger("MAX_UPLOAD_BYTES", env.MAX_UPLOAD_BYTES, 52_428_800, 1, 52_428_800),
+    adminPasswordHash: env.ADMIN_PASSWORD_HASH || null,
     workerTokenHash: env.WORKER_TOKEN_SHA256 || null,
     processingConcurrency: parseInteger("PROCESSING_CONCURRENCY", env.PROCESSING_CONCURRENCY, 1, 1, 4),
     finalizeConcurrency: parseInteger("FINALIZE_CONCURRENCY", env.FINALIZE_CONCURRENCY, 2, 1, 4),

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "photos-mariage-";
-const CACHE_NAME = `${CACHE_PREFIX}v2-3`;
+const CACHE_NAME = `${CACHE_PREFIX}v2-4`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
@@ -8,6 +8,8 @@ const FICHIERS_A_METTRE_EN_CACHE = [
   "./api-client.js",
   "./photo-queue.js",
   "./gallery-ui.js",
+  "./admin-ui.js",
+  "./app-ui.js",
   "./style.css",
   "./assets/icone-back.svg",
   "./assets/icone-calendar.svg",

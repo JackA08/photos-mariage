@@ -4,12 +4,13 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 
+const { installAdmin } = require("./admin");
 const { ApiError } = require("./http");
 const { installGallery } = require("./gallery");
 const { installProcessing } = require("./processing");
 const { installUploads } = require("./uploads");
 
-function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurrency, workerTokenHash, processingConcurrency }) {
+function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurrency, workerTokenHash, processingConcurrency, adminPasswordHash }) {
   if (!pool || typeof pool.query !== "function") {
     throw new TypeError("A PostgreSQL pool must be provided.");
   }
@@ -48,6 +49,8 @@ function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurr
       response.status(503).json({ status: "not_ready" });
     }
   });
+
+  installAdmin(app, { pool, adminPasswordHash, corsOrigins });
 
   if (storage) {
     installGallery(app, { pool, storage });

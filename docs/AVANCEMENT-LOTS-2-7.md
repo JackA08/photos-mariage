@@ -20,7 +20,7 @@ La migration 001 impose déjà plusieurs invariants sur les originaux et les ét
 | 3B — Galerie API | Testé localement | 90 % | Verrouillage des trois variantes, tri avec microsecondes, pagination et recherche globale. URLs privées de cinq minutes. | Commit `feat(lot-3b)`. Vérifier les GET et téléchargements sur Scaleway. |
 | 3C — Galerie PWA | Développé | 75 % | Accueil, écrans d’envoi, galerie à deux colonnes, pagination et filtres distants, reprise des URLs expirées, aperçu et téléchargement. | Commit `feat(lot-3c)`. Feuillages et polices de production à fournir, validation visuelle et mobile à effectuer. |
 | 3D — Confidentialité | Testé localement | 95 % | Test du retrait EXIF et de l’orientation. Réponses métier non mises en cache, même après reverrouillage les anciennes URLs peuvent rester utilisables jusqu’à 5 min. | Valider l’information aux invités. |
-| 4 — Administration | Non commencé | 0 % | Sessions, révocation, Paris et journal d’actions | Créer le hash de production hors dépôt |
+| 4 — Administration | Testé localement | 90 % | Scrypt, sessions opaques de 2 h, révocation, limite persistante, calendrier Paris, ouverture et fermeture tracées. Tests API et protections CSP. | Commit `feat(lot-4)`. Validation mobile et génération du hash à partir du secret choisi. |
 | 5 — Intégration | Non commencé | 0 % | Docker, configuration, publication manuelle, procédures et budget | Valider tarifs et infrastructure |
 | 6 — Qualité | Non commencé | 0 % | Tests locaux progressifs, audit de sécurité et protocole mobile | Vérifier sur appareils physiques |
 | 7 — Sauvegarde | Non commencé | 0 % | Inventaire, téléchargement reprenable, contrôle SHA-256 et procédure de double sauvegarde | Vérifier deux copies avant toute suppression manuelle |

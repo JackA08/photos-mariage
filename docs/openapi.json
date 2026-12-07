@@ -569,7 +569,7 @@
         ],
         "summary": "Ouvrir une session d'administration",
         "operationId": "createAdminSession",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "requestBody": {
           "required": true,
           "content": {
@@ -616,6 +616,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "description": "Limite temporaire de connexion atteinte."
           }
         }
       }
@@ -627,7 +630,7 @@
         ],
         "summary": "Révoquer la session d'administration courante",
         "operationId": "revokeAdminSession",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "AdminBearer": []
@@ -650,7 +653,7 @@
         ],
         "summary": "Lire l'état d'administration de la galerie",
         "operationId": "getAdminGallery",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "AdminBearer": []
@@ -678,7 +681,7 @@
         ],
         "summary": "Modifier la date d'ouverture de la galerie",
         "operationId": "updateAdminGallery",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "AdminBearer": []
@@ -724,7 +727,7 @@
         ],
         "summary": "Ouvrir immédiatement la galerie",
         "operationId": "openAdminGallery",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "AdminBearer": []
@@ -783,6 +786,29 @@
           }
         },
         "x-implementation-status": "implemented"
+      }
+    },
+    "/v1/admin/gallery/lock": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Reverrouiller la galerie jusqu’à action administrative",
+        "operationId": "openAdminGallery",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La galerie est ouverte immédiatement."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
       }
     }
   },
@@ -1099,6 +1125,9 @@
           "opensAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "forcedLocked": {
+            "type": "boolean"
           }
         }
       },

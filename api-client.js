@@ -584,10 +584,10 @@
         });
       },
       openAdminGallery(token) {
-        return request("/v1/admin/gallery/open", {
-          method: "POST",
-          token
-        });
+        return request("/v1/admin/gallery/open", { method: "POST", token });
+      },
+      lockAdminGallery(token) {
+        return request("/v1/admin/gallery/lock", { method: "POST", token });
       }
     });
   }

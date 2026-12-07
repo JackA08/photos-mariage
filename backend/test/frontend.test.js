@@ -13,18 +13,20 @@ test("PWA loads the API client before its inline code and keeps GAS as default",
   const apiClientScript = indexHtml.indexOf(
     '<script src="./api-client.js"></script>'
   );
-  const inlineScript = indexHtml.indexOf("<script>", apiClientScript);
+  const applicationScript = indexHtml.indexOf('<script src="./app-ui.js"></script>');
 
   assert.ok(apiClientScript >= 0);
-  assert.ok(inlineScript > apiClientScript);
+  assert.ok(applicationScript > apiClientScript);
   assert.match(indexHtml, /<meta name="og-api-adapter" content="gas">/);
 });
 
-test("PWA inline JavaScript parses without executing application code", () => {
-  const scripts = [...indexHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
-    .map((match) => match[1])
-    .filter((script) => script.trim().length > 0);
-
-  assert.equal(scripts.length, 1);
-  assert.doesNotThrow(() => new vm.Script(scripts[0], { filename: indexPath }));
+test("PWA scripts parse and the CSP blocks inline event handlers", () => {
+  const scripts = [...indexHtml.matchAll(/<script src="\.\/([\w-]+\.js)"><\/script>/g)];
+  assert.equal(scripts.length, 5);
+  for (const [, file] of scripts) {
+    const source = fs.readFileSync(path.join(path.dirname(indexPath), file), "utf8");
+    assert.doesNotThrow(() => new vm.Script(source, { filename: file }));
+  }
+  assert.match(indexHtml, /script-src 'self'/);
+  assert.doesNotMatch(indexHtml, /\son[a-z]+="/i);
 });
