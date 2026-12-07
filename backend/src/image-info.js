@@ -22,4 +22,4 @@ async function inspectImage(bytes, type) {
   return { width: info.width, height: info.height };
 }
 
-module.exports = { IMAGE_TYPES, inspectImage, options };
+module.exports = { IMAGE_TYPES, inspectImage, options, MAX_PIXELS };

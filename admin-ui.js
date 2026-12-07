@@ -43,7 +43,10 @@
     }
 
     function settings(status) {
-      date.value = parisInputDate(new Date(status.opensAt));
+      const opening = new Date(status.opensAt);
+      date.value = parisInputDate(opening);
+      get("adminTimeZone").textContent = "Heure de Paris · " +
+        new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" }).format(opening);
       if (status.opened) state.textContent = "La galerie est actuellement ouverte.";
       else if (status.forcedLocked) state.textContent = "La galerie est verrouillée manuellement. Programmez une nouvelle ouverture ou ouvrez-la maintenant.";
       else state.textContent = "La galerie est actuellement verrouillée et s’ouvrira automatiquement à la date définie.";

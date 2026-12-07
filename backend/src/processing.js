@@ -1,6 +1,9 @@
 "use strict";
 
 const sharp = require("sharp");
+const { Worker } = require("node:worker_threads");
+const { join } = require("node:path");
+const { renderDerivatives } = require("./render-derivatives");
 const { ApiError, sha256 } = require("./http");
 const { options } = require("./image-info");
 const { transaction } = require("./uploads");
@@ -30,14 +33,40 @@ async function claimPhoto(pool, concurrency) {
   });
 }
 
-async function makeDerivatives(bytes) {
-  const output = (size) => sharp(bytes, options).timeout({ seconds: 90 }).autoOrient()
-    .resize({ width: size, height: size, fit: "inside", withoutEnlargement: true });
+function decodeHeic(bytes, metadata) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(join(__dirname, "heic-worker.js"), {
+      workerData: { bytes, primary: metadata.pagePrimary ?? 0, orientation: metadata.orientation }
+    });
+    const deadline = setTimeout(() => {
+      reject(new Error("HEIC decoder timeout."));
+      void worker.terminate();
+    }, 120_000);
+    worker.once("error", reject);
+    worker.once("exit", () => {
+      clearTimeout(deadline);
+      reject(new Error("HEIC decoder exited before returning derivatives."));
+    });
+    worker.once("message", (result) => {
+      clearTimeout(deadline);
+      if (!result) {
+        reject(new Error("HEIC decoding failed."));
+        return;
+      }
+      resolve({
+        consultation: Buffer.from(result.consultation),
+        thumbnail: Buffer.from(result.thumbnail)
+      });
+    });
+  });
+}
 
-  const consultation = await output(2000).flatten({ background: "#ffffff" })
-    .jpeg({ quality: 82, mozjpeg: true }).toBuffer();
-  const thumbnail = await output(480).webp({ quality: 76 }).toBuffer();
-  return { consultation, thumbnail };
+async function makeDerivatives(bytes) {
+  const metadata = await sharp(bytes, options).metadata();
+  if (metadata.format === "heif" && metadata.compression === "hevc") {
+    return decodeHeic(bytes, metadata);
+  }
+  return renderDerivatives(bytes);
 }
 
 async function processNext({ pool, storage, concurrency = 1, render = makeDerivatives }) {

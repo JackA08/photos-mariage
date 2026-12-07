@@ -22,7 +22,7 @@ La migration 001 impose déjà plusieurs invariants sur les originaux et les ét
 | 3D — Confidentialité | Testé localement | 95 % | Test du retrait EXIF et de l’orientation. Réponses métier non mises en cache, même après reverrouillage les anciennes URLs peuvent rester utilisables jusqu’à 5 min. | Valider l’information aux invités. |
 | 4 — Administration | Testé localement | 90 % | Scrypt, sessions opaques de 2 h, révocation, limite persistante, calendrier Paris, ouverture et fermeture tracées. Tests API et protections CSP. | Commit `feat(lot-4)`. Validation mobile et génération du hash à partir du secret choisi. |
 | 5 — Intégration | En attente de validation humaine | 85 % | Modèle d’environnement, readiness PostgreSQL/S3, TLS, job de publication manuel et budget volumétrique. Tests locaux sur PostgreSQL 16 et 18. | Commit `chore(lot-5)`. Tarifs, compatibilité fournisseur et déploiement restent à valider. |
-| 6 — Qualité | Non commencé | 0 % | Tests locaux progressifs, audit de sécurité et protocole mobile | Vérifier sur appareils physiques |
+| 6 — Qualité | Testé localement | 80 % | VersityGW, PostgreSQL 16/18, Chromium à trois tailles, simulation de 20 000 lignes, 200 clients et HEVC 48 MP. | Commit `test(lot-6)`. Recette fournisseur, mobile, graphisme et charge d’uploads réels à compléter. |
 | 7 — Sauvegarde | Non commencé | 0 % | Inventaire, téléchargement reprenable, contrôle SHA-256 et procédure de double sauvegarde | Vérifier deux copies avant toute suppression manuelle |
 
 ## Décisions LOT 2A

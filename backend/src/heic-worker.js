@@ -1,0 +1,27 @@
+"use strict";
+
+const { parentPort, workerData } = require("node:worker_threads");
+const decode = require("heic-decode");
+const { MAX_PIXELS } = require("./image-info");
+const { renderDerivatives } = require("./render-derivatives");
+
+async function createImages() {
+  const { bytes, primary, orientation } = workerData;
+  const images = await decode.all({ buffer: bytes });
+  let rgba;
+  try {
+    const image = images[primary];
+    if (!image || image.width * image.height > MAX_PIXELS) throw new Error("HEIC dimensions exceed the limit.");
+    rgba = await image.decode();
+  } finally {
+    images.dispose();
+  }
+  const { width, height, data } = rgba;
+  return renderDerivatives(Buffer.from(data.buffer, data.byteOffset, data.byteLength),
+    { width, height, channels: 4 }, orientation);
+}
+
+createImages().then(
+  (images) => parentPort.postMessage(images),
+  () => parentPort.postMessage(null)
+);

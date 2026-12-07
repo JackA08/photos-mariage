@@ -32,9 +32,9 @@ objets persistants entre deux tentatives et la croissance des logs.
 
 Point de départ à valider sur la recette : une instance API à un slot de
 finalisation et un slot global de dérivés, 3 connexions PostgreSQL maximum par
-instance. 250 mVCPU et 512 Mio restent une hypothèse à éprouver, car les
-confirmations et le transcodage d’un gros fichier peuvent se chevaucher.
-Prévoir une capacité de secours de 500 mVCPU à 1 vCPU avec 1 Gio, ou 2 Gio
-si les mesures chargées le nécessitent. Contrôler le débit, la latence et le
+instance. Prévoir initialement 500 mVCPU à 1 vCPU et 1 Gio, sous réserve de recette.
+Le scénario JPEG 48 MP a dépassé 512 Mio de RSS localement, avec une préparation
+du fichier dans le même processus. En capacité de secours, vérifier 2 Gio si un
+HEIC haute résolution ou des confirmations se chevauchent avec le traitement. Contrôler le débit, la latence et le
 nombre de connexions avant d’augmenter les réplicas. Maintenir une marge de
 stockage. Ne jamais programmer la coupure de la collecte sur le budget.
