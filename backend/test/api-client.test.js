@@ -139,7 +139,7 @@ test("mock adapter follows durable upload and gallery contract semantics", async
   );
 });
 
-test("Scaleway adapter maps only specified endpoints and keeps uploads disabled", async () => {
+test("Scaleway adapter uses individual upload operations", async () => {
   const calls = [];
   const client = create({
     provider: "scaleway",
@@ -167,7 +167,7 @@ test("Scaleway adapter maps only specified endpoints and keeps uploads disabled"
   });
   await assert.rejects(
     client.uploadPhotos([]),
-    /LOT 2 queue migration/
+    /individual direct-upload queue/
   );
 
   assert.equal(calls.length, 2);

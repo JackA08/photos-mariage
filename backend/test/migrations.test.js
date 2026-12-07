@@ -6,35 +6,7 @@ const { randomUUID } = require("node:crypto");
 const { Pool } = require("pg");
 const { runMigrations } = require("../src/db/migrate");
 
-function getLocalTestDatabaseUrl(value) {
-  if (!value) {
-    return null;
-  }
-
-  let parsed;
-
-  try {
-    parsed = new URL(value);
-  } catch {
-    throw new Error("TEST_DATABASE_URL must be a valid PostgreSQL URL.");
-  }
-
-  const databaseName = decodeURIComponent(parsed.pathname.slice(1));
-  const isLoopback = [
-    "localhost",
-    "127.0.0.1",
-    "::1",
-    "[::1]"
-  ].includes(parsed.hostname);
-
-  if (!isLoopback || !/(^test$|_test$)/i.test(databaseName)) {
-    throw new Error(
-      "TEST_DATABASE_URL must target a local database named test or ending in _test."
-    );
-  }
-
-  return value;
-}
+const { getLocalTestDatabaseUrl } = require("../test-support/local-database");
 
 test("PostgreSQL test URL guard rejects remote and non-test databases", () => {
   assert.throws(
@@ -86,12 +58,12 @@ test(
         tables.rows.map((row) => row.table_name)
       );
 
-      assert.deepEqual(firstRun, ["001_initial_schema.sql"]);
+      assert.deepEqual(firstRun, ["001_initial_schema.sql", "002_uploads.sql", "003_derivatives.sql", "004_gallery_lock.sql", "005_admin.sql", "006_backup_inventory.sql", "007_upload_grant_integrity.sql"]);
       assert.deepEqual(secondRun, []);
       assert.ok(tableNames.has("photos"));
       assert.ok(tableNames.has("gallery_settings"));
       assert.ok(tableNames.has("admin_sessions"));
-      assert.equal(migrationRows.rows.length, 1);
+      assert.equal(migrationRows.rows.length, 7);
 
       const idempotencyKey = randomUUID();
       const requestFingerprint = "b".repeat(64);

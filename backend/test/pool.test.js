@@ -44,5 +44,6 @@ test("PostgreSQL TLS verifies the server certificate", () => {
   });
 
   assert.deepEqual(options.ssl, { rejectUnauthorized: true });
-  assert.equal(options.query_timeout, 5000);
+  assert.equal(options.query_timeout, 6000);
+  assert.equal(options.statement_timeout, 5000);
 });

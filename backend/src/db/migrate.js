@@ -65,7 +65,7 @@ async function runMigrations(pool, migrationsDir = DEFAULT_MIGRATIONS_DIR) {
       try {
         await client.query("ROLLBACK");
       } catch (rollbackError) {
-        console.error("Migration rollback failed.", rollbackError);
+        console.error("Migration rollback failed.", { code: rollbackError.code || "UNKNOWN" });
       }
     }
 
@@ -77,7 +77,7 @@ async function runMigrations(pool, migrationsDir = DEFAULT_MIGRATIONS_DIR) {
           MIGRATION_LOCK_ID
         ]);
       } catch (unlockError) {
-        console.error("Migration lock release failed.", unlockError);
+        console.error("Migration lock release failed.", { code: unlockError.code || "UNKNOWN" });
       }
     }
 
@@ -104,7 +104,7 @@ async function main() {
 
 if (require.main === module) {
   main().catch((error) => {
-    console.error("Database migration failed.", error);
+    console.error("Database migration failed.", { code: error.code || "UNKNOWN" });
     process.exitCode = 1;
   });
 }

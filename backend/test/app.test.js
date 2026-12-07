@@ -137,7 +137,7 @@ test("unknown routes return a structured 404", async () => {
   });
 });
 
-test("specified business routes remain unimplemented in this lot", async () => {
+test("upload routes are unavailable when storage is unconfigured", async () => {
   const pool = { async query() { return { rows: [] }; } };
 
   await withServer(pool, async (baseUrl) => {

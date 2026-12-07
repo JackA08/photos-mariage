@@ -33,18 +33,26 @@ test("OpenAPI marks implemented endpoints separately from planned endpoints", ()
     .sort();
 
   assert.deepEqual(implemented, [
+    "DELETE /v1/admin/sessions/current",
     "GET /healthz",
     "GET /readyz",
+    "GET /v1/admin/backup",
+    "GET /v1/admin/backup/{photoId}/access-url",
+    "GET /v1/admin/gallery",
+    "GET /v1/gallery/status",
+    "GET /v1/photos",
+    "GET /v1/photos/{photoId}/access-url",
+    "GET /v1/photos/{photoId}/processing",
     "HEAD /healthz",
-    "HEAD /readyz"
+    "HEAD /readyz",
+    "PATCH /v1/admin/gallery",
+    "POST /v1/admin/gallery/lock",
+    "POST /v1/admin/gallery/open",
+    "POST /v1/admin/sessions",
+    "POST /v1/internal/jobs/process",
+    "POST /v1/photos/uploads",
+    "POST /v1/photos/{photoId}/confirm"
   ]);
-  assert.ok(
-    operations.some(
-      (operation) =>
-        operation.route === "/v1/photos/uploads" &&
-        operation.status === "specified-only"
-    )
-  );
   assert.ok(operations.every((operation) => operation.status));
   assert.ok(specification["x-legacy-gas-api"].length > 0);
 

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "O&G Photos API",
-    "version": "0.1.0",
-    "description": "Contrat cible du backend O&G. Toute opération métier porte le statut specified-only jusqu'à son implémentation et ses tests."
+    "version": "0.2.0",
+    "description": "Contrat des lots 1 à 7. Les routes métier dépendent de la configuration locale du stockage et de l’administration. Une implémentation testée localement ne vaut pas validation fournisseur."
   },
   "servers": [
     {
@@ -129,7 +129,8 @@
           "503": {
             "description": "PostgreSQL est indisponible."
           }
-        }
+        },
+        "description": "Vérifie PostgreSQL et, lorsque le stockage est configuré, le schéma métier et l’accès au bucket."
       },
       "head": {
         "tags": [
@@ -145,7 +146,8 @@
           "503": {
             "description": "PostgreSQL est indisponible."
           }
-        }
+        },
+        "description": "Vérifie PostgreSQL et, lorsque le stockage est configuré, le schéma métier et l’accès au bucket."
       }
     },
     "/v1/gallery/status": {
@@ -155,7 +157,7 @@
         ],
         "summary": "Lire l'état et la date d'ouverture de la galerie",
         "operationId": "getGalleryStatus",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "responses": {
           "200": {
             "description": "État calculé côté serveur dans le fuseau Europe/Paris.",
@@ -174,6 +176,9 @@
                     "opensAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "forcedLocked": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -190,8 +195,8 @@
         ],
         "summary": "Réserver un envoi original idempotent",
         "operationId": "reservePhotoUpload",
-        "x-implementation-status": "specified-only",
-        "description": "Crée ou retrouve la réservation correspondant à la clé d'idempotence. Une réutilisation de la clé avec un contenu différent est un conflit. L'URL retournée vise un seul objet privé et est temporaire; le PUT vers Object Storage n'est pas un endpoint backend.",
+        "x-implementation-status": "implemented",
+        "description": "Réserve un objet temporaire unique en liant la taille, le type et la création conditionnelle à la signature. L’API vérifie à nouveau la taille et la SHA-256 lors de la confirmation.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -214,6 +219,23 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Réservation reprise ou original déjà confirmé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/UploadReservation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DurableOriginal"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "201": {
             "description": "Réservation créée.",
             "content": {
@@ -223,9 +245,6 @@
                 }
               }
             }
-          },
-          "200": {
-            "description": "Réservation idempotente déjà existante."
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -238,6 +257,26 @@
           },
           "415": {
             "description": "Type de média non pris en charge."
+          },
+          "429": {
+            "description": "Limite d’activité temporaire atteinte.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Stockage temporairement indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -249,11 +288,20 @@
         ],
         "summary": "Confirmer le stockage durable de l'original",
         "operationId": "confirmPhotoStored",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "description": "Ne répond durable=true qu'après vérification de l'objet privé et validation des métadonnées en base. Le client ne doit jamais supprimer sa copie locale avant cette confirmation individuelle.",
         "parameters": [
           {
             "$ref": "#/components/parameters/PhotoId"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "requestBody": {
@@ -281,28 +329,11 @@
         },
         "responses": {
           "200": {
-            "description": "Confirmation individuelle et idempotente.",
+            "description": "Original relu et vérifié dans le stockage, référence durable en base.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "photoId",
-                    "status",
-                    "durable"
-                  ],
-                  "properties": {
-                    "photoId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "status": {
-                      "const": "stored"
-                    },
-                    "durable": {
-                      "const": true
-                    }
-                  }
+                  "$ref": "#/components/schemas/DurableOriginal"
                 }
               }
             }
@@ -312,6 +343,36 @@
           },
           "409": {
             "description": "Le checksum ou la taille ne correspond pas à l'objet reçu."
+          },
+          "415": {
+            "description": "Format, dimensions ou contenu invalide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite d’activité temporaire atteinte.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Stockage temporairement indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -323,10 +384,19 @@
         ],
         "summary": "Lire l'état du traitement des dérivés",
         "operationId": "getPhotoProcessingStatus",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "parameters": [
           {
             "$ref": "#/components/parameters/PhotoId"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -342,6 +412,16 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "description": "Stockage temporairement indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -354,7 +434,7 @@
         ],
         "summary": "Lister les photos prêtes, avec pagination",
         "operationId": "listPhotos",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "description": "Tri récent vers ancien. Le serveur bloque la liste tant que la galerie est fermée. Les URL de miniatures ne doivent jamais rendre public le bucket.",
         "parameters": [
           {
@@ -372,7 +452,7 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100,
-              "default": 30
+              "default": 40
             }
           },
           {
@@ -383,6 +463,15 @@
               "maxLength": 200
             },
             "description": "Recherche normalisée par prénom et/ou nom."
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Nom complet déclaré, comparaison normalisée. Ce filtre sert à la recherche, sans identité authentifiée.",
+            "schema": {
+              "type": "string",
+              "maxLength": 201
+            }
           }
         ],
         "responses": {
@@ -427,8 +516,8 @@
         ],
         "summary": "Obtenir une URL privée temporaire pour consultation ou téléchargement",
         "operationId": "getPhotoAccessUrl",
-        "x-implementation-status": "specified-only",
-        "description": "Le serveur vérifie l'ouverture de la galerie avant d'émettre toute URL d'accès. L'original n'est renvoyé qu'à la demande explicite du client.",
+        "x-implementation-status": "implemented",
+        "description": "URL privée valide au plus cinq minutes. Une URL délivrée peut rester valide jusqu’à son expiration après un reverrouillage.",
         "parameters": [
           {
             "$ref": "#/components/parameters/PhotoId"
@@ -482,7 +571,7 @@
         ],
         "summary": "Ouvrir une session d'administration",
         "operationId": "createAdminSession",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "requestBody": {
           "required": true,
           "content": {
@@ -529,6 +618,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "description": "Limite temporaire de connexion atteinte."
           }
         }
       }
@@ -540,7 +632,7 @@
         ],
         "summary": "Révoquer la session d'administration courante",
         "operationId": "revokeAdminSession",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "AdminBearer": []
@@ -563,7 +655,7 @@
         ],
         "summary": "Lire l'état d'administration de la galerie",
         "operationId": "getAdminGallery",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "AdminBearer": []
@@ -591,7 +683,7 @@
         ],
         "summary": "Modifier la date d'ouverture de la galerie",
         "operationId": "updateAdminGallery",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "AdminBearer": []
@@ -637,7 +729,7 @@
         ],
         "summary": "Ouvrir immédiatement la galerie",
         "operationId": "openAdminGallery",
-        "x-implementation-status": "specified-only",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "AdminBearer": []
@@ -652,11 +744,239 @@
           }
         }
       }
+    },
+    "/v1/internal/jobs/process": {
+      "post": {
+        "summary": "Exécuter au plus un traitement persistant dans la requête",
+        "description": "Route disponible avec un hash de jeton worker configuré. Le bail est attribué dans PostgreSQL.",
+        "security": [
+          {
+            "WorkerBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat du traitement ou slot occupé / file vide.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "idle",
+                        "ready",
+                        "stored",
+                        "rejected",
+                        "lease_expired"
+                      ]
+                    },
+                    "photoId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton du worker indisponible ou invalide."
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/v1/admin/gallery/lock": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Reverrouiller la galerie jusqu’à action administrative",
+        "operationId": "openAdminGallery",
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La galerie est ouverte immédiatement."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/admin/backup": {
+      "get": {
+        "summary": "Inventorier les originaux confirmés, même si leurs dérivés ont échoué",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "snapshot",
+            "in": "query",
+            "description": "Borne de collecte renvoyée sur la première page, à conserver durant la pagination.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Curseur lié à la borne de collecte.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Une page de l’inventaire sans URL signée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "snapshot",
+                    "nextCursor",
+                    "originals"
+                  ],
+                  "properties": {
+                    "snapshot": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "totals": {
+                      "type": "object",
+                      "description": "Totaux et compteurs inclus uniquement sur la première page.",
+                      "required": [
+                        "count",
+                        "bytes",
+                        "pendingReservations",
+                        "originalsWithoutDerivatives"
+                      ],
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "pendingReservations": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "originalsWithoutDerivatives": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "originals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InventoryOriginal"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/v1/admin/backup/{photoId}/access-url": {
+      "get": {
+        "summary": "Autoriser le téléchargement de l’original lors de la sauvegarde",
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PhotoId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lien de lecture privé limité à cinq minutes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "url",
+                    "expiresAt"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
     }
   },
   "components": {
     "securitySchemes": {
       "AdminBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque"
+      },
+      "WorkerBearer": {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "opaque"
@@ -809,6 +1129,11 @@
                 "$ref": "#/components/schemas/Sha256"
               }
             }
+          },
+          "legacyCompressed": {
+            "type": "boolean",
+            "default": false,
+            "description": "Fichier déjà compressé par une ancienne version de la file locale."
           }
         }
       },
@@ -818,7 +1143,9 @@
           "photoId",
           "uploadUrl",
           "uploadHeaders",
-          "expiresAt"
+          "expiresAt",
+          "durable",
+          "uploadGrantId"
         ],
         "properties": {
           "photoId": {
@@ -834,11 +1161,20 @@
             "type": "object",
             "additionalProperties": {
               "type": "string"
-            }
+            },
+            "description": "Inclut If-None-Match: * et le type déclaré. Le navigateur envoie la longueur exacte automatiquement. HTTP 412 signifie que l’objet temporaire existe déjà et permet seulement de tenter la confirmation."
           },
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "durable": {
+            "const": false
+          },
+          "uploadGrantId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identifiant opaque de l’autorisation temporaire. Une autorisation renouvelée reçoit une nouvelle clé de dépôt."
           }
         }
       },
@@ -907,6 +1243,10 @@
             "type": "string",
             "format": "uri",
             "description": "URL privée temporaire de la miniature WebP."
+          },
+          "thumbnailExpiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -949,6 +1289,94 @@
           "opensAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "forcedLocked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DurableOriginal": {
+        "type": "object",
+        "required": [
+          "photoId",
+          "status",
+          "durable",
+          "sha256",
+          "sizeBytes"
+        ],
+        "properties": {
+          "photoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "enum": [
+              "stored",
+              "processing",
+              "ready",
+              "rejected"
+            ]
+          },
+          "durable": {
+            "const": true
+          },
+          "sha256": {
+            "$ref": "#/components/schemas/Sha256"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "InventoryOriginal": {
+        "type": "object",
+        "required": [
+          "photoId",
+          "firstName",
+          "lastName",
+          "fileName",
+          "sizeBytes",
+          "sha256",
+          "contentType",
+          "createdAt",
+          "storedAt",
+          "legacyCompressed"
+        ],
+        "properties": {
+          "photoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "$ref": "#/components/schemas/Sha256"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "storedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "legacyCompressed": {
+            "type": "boolean"
           }
         }
       }
