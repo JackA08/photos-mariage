@@ -24,12 +24,12 @@
   --rust: #854b21;
   font-family: "CMU Serif", Georgia, serif;
   color: var(--ink);
-  background: #ede3d6;
+  background: var(--ivory);
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; text-align: center; }
+body { margin: 0; min-height: 100svh; text-align: center; background: var(--ivory); }
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: .6; cursor: default; }
@@ -62,7 +62,7 @@ button:disabled { opacity: .6; cursor: default; }
   pointer-events: none;
   background-image: url("./assets/identite/botanique.webp");
   background-repeat: no-repeat;
-  background-size: 200% 100%;
+  /* The source is a two-panel 1536x1024 sprite. 200% auto selects one\n     768x1024 panel without scaling its height independently. */\n  background-size: 200% auto;
 }
 
 .container::before {
@@ -71,8 +71,7 @@ button:disabled { opacity: .6; cursor: default; }
   top: var(--canopy-top, -44px);
   left: var(--canopy-left, 50%);
   transform: translateX(-50%) rotate(var(--canopy-angle, 0deg));
-  background-position: left;
-}
+  background-position: left top;\n  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);\n  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);\n}
 
 .screen--home,
 .screen--locked {
@@ -89,7 +88,7 @@ button:disabled { opacity: .6; cursor: default; }
   height: 236px;
   bottom: -43px;
   left: -11%;
-  background-position: right;
+  background-position: right center;
   transform: rotate(12deg);
   opacity: .72;
 }
@@ -228,7 +227,7 @@ button:disabled { opacity: .6; cursor: default; }
 .icon { width: 22px; height: 22px; flex: none; vertical-align: middle; }
 
 .screen--compact {
-  --canopy-height: clamp(106px, 20svh, 180px);
+  --canopy-height: clamp(170px, 34svh, 260px);
   --canopy-width: 96%;
   --canopy-left: 49%;
   --canopy-top: -42px;
