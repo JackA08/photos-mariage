@@ -53,6 +53,9 @@ button:disabled { opacity: .6; cursor: default; }
     var(--ivory);
 }
 
+/* The botanical source is a 1536 × 1024 sprite with two 768 × 1024 panels.
+   Draw each panel inside its native 3:4 aspect ratio. Width may vary across
+   devices; height follows the image automatically, never stretching leaves. */
 .container::before,
 .screen--home::after,
 .screen--locked::after {
@@ -62,40 +65,44 @@ button:disabled { opacity: .6; cursor: default; }
   pointer-events: none;
   background-image: url("./assets/identite/botanique.webp");
   background-repeat: no-repeat;
-  /* The source is a two-panel 1536x1024 sprite. 200% auto selects one\n     768x1024 panel without scaling its height independently. */\n  background-size: 200% auto;
 }
 
 .container::before {
-  width: var(--canopy-width, 100%);
-  height: var(--canopy-height, 160px);
-  top: var(--canopy-top, -44px);
+  width: var(--canopy-width, min(100%, 430px));
+  height: auto;
+  aspect-ratio: 3 / 4;
+  top: var(--canopy-top, -45px);
   left: var(--canopy-left, 50%);
-  transform: translateX(-50%) rotate(var(--canopy-angle, 0deg));
-  background-position: left top;\n  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);\n  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);\n}
+  transform: translateX(-50%);
+  background-size: 200% 100%;
+  background-position: left top;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 64%, transparent 88%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 64%, transparent 88%);
+}
 
 .screen--home,
 .screen--locked {
-  --canopy-height: clamp(230px, 45svh, 406px);
-  --canopy-width: 103%;
-  --canopy-top: -40px;
-  --canopy-left: 46%;
-  --canopy-angle: -4deg;
+  --canopy-width: min(100%, 430px);
+  --canopy-top: -45px;
+  --canopy-left: 50%;
 }
 
 .screen--home::after,
 .screen--locked::after {
-  width: 55%;
-  height: 236px;
-  bottom: -43px;
-  left: -11%;
-  background-position: right center;
+  width: min(50%, 215px);
+  height: auto;
+  aspect-ratio: 3 / 4;
+  bottom: -34px;
+  left: -7%;
+  background-position: right top;
+  background-size: 200% 100%;
   transform: rotate(12deg);
-  opacity: .72;
+  opacity: .7;
 }
 
 .screen--locked::after {
   left: auto;
-  right: -11%;
+  right: -7%;
   transform: scaleX(-1) rotate(12deg);
 }
 
@@ -191,10 +198,9 @@ button:disabled { opacity: .6; cursor: default; }
 .home-actions { display: grid; gap: 10px; max-width: 300px; margin: 23px auto 0; }
 
 .screen--identity {
-  --canopy-height: clamp(164px, 32svh, 270px);
-  --canopy-top: -43px;
-  --canopy-left: 47%;
-  --canopy-angle: -11deg;
+  --canopy-width: min(82%, 350px);
+  --canopy-top: -115px;
+  --canopy-left: 50%;
   padding-top: max(clamp(142px, 28svh, 252px), env(safe-area-inset-top));
 }
 .screen--identity .monogram { font-size: clamp(74px, 23vw, 104px); }
@@ -227,14 +233,11 @@ button:disabled { opacity: .6; cursor: default; }
 .icon { width: 22px; height: 22px; flex: none; vertical-align: middle; }
 
 .screen--compact {
-  --canopy-height: clamp(290px, 43svh, 375px);
-  --canopy-width: 96%;
-  --canopy-left: 49%;
-  --canopy-top: -60px;
-  --canopy-angle: -9deg;
+  --canopy-width: min(82%, 350px);
+  --canopy-top: -112px;
+  --canopy-left: 50%;
   padding-top: calc(var(--top) + clamp(72px, 15svh, 132px));
 }
-
 .retours {
   position: absolute;
   left: max(12px, env(safe-area-inset-left));
@@ -377,13 +380,10 @@ input::placeholder { opacity: 1; color: var(--muted); }
 
 .screen--gallery {
   --side: clamp(12px, 4vw, 22px);
-  /* Use a full-width, tall crop: the old 60% / 128px box showed only
-     a narrow strip of the botanical panel on Safari mobile. */
-  --canopy-top: -66px;
-  --canopy-left: 55%;
-  --canopy-width: 100%;
-  --canopy-height: clamp(275px, 42svh, 355px);
-  --canopy-angle: -8deg;
+  /* Gallery leaves stay in the top-right corner without enlarging to fill the screen. */
+  --canopy-width: min(61%, 260px);
+  --canopy-top: -155px;
+  --canopy-left: 81%;
 }
 .gallery-header { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: end; min-height: 76px; margin-bottom: 14px; }
 .gallery-header .retour-button { align-self: start; }
