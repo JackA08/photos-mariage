@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "photos-mariage-";
-const CACHE_NAME = `${CACHE_PREFIX}v2-11-botanical-crop`;
+const CACHE_NAME = `${CACHE_PREFIX}v2-12-botanical-responsive`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
