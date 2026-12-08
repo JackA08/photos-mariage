@@ -473,7 +473,7 @@ input::placeholder { opacity: 1; color: var(--muted); }
   .screen--home .monogram { font-size: clamp(78px, 25vw, 106px); }
   .screen--home .event-date { margin-bottom: 10px; }
   .screen--home .home-actions { margin-top: 16px; }
-  .screen--home::after, .screen--locked::after { height: 136px; bottom: -28px; }
+  .screen--home::after, .screen--locked::after { width: min(39%, 170px); height: auto; bottom: -28px; }
   .screen--add .subtitle { margin-bottom: 13px; }
   .screen--compact .ornament { margin-block: 8px; }
   .screen--identity .ornament { margin-block: 7px; }
