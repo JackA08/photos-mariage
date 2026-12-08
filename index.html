@@ -62,14 +62,14 @@
       <div class="ornament" aria-hidden="true">♥</div>
       <p class="subtitle">Choisissez comment ajouter vos photos.</p>
       <div class="source-options">
-        <input class="file-input" type="file" id="camera" accept="image/*" capture="environment">
-        <label class="big-button camera-button" for="camera">
-          <img class="icon" src="./assets/icone-camera.svg" alt="">
+        <label class="big-button camera-button">
+          <input class="file-input" type="file" id="camera" accept="image/*" capture="environment" aria-label="Prendre une photo avec l’appareil photo">
+          <img class="icon" src="./assets/icone-camera.svg" alt="" aria-hidden="true">
           <strong>Prendre une photo</strong><small>Avec l’appareil photo<br>de votre téléphone</small>
         </label>
-        <input class="file-input" type="file" id="phototheque" accept="image/*,.heic,.heif" multiple>
-        <label class="big-button library-button" for="phototheque">
-          <img class="icon" src="./assets/icone-photos.svg" alt="">
+        <label class="big-button library-button">
+          <input class="file-input" type="file" id="phototheque" accept="image/*,.heic,.heif" multiple aria-label="Choisir des photos dans la photothèque">
+          <img class="icon" src="./assets/icone-photos.svg" alt="" aria-hidden="true">
           <strong>Choisir des photos</strong><small>Depuis votre photothèque<br>(sélection multiple possible)</small>
         </label>
       </div>
