@@ -227,10 +227,10 @@ button:disabled { opacity: .6; cursor: default; }
 .icon { width: 22px; height: 22px; flex: none; vertical-align: middle; }
 
 .screen--compact {
-  --canopy-height: clamp(170px, 34svh, 260px);
+  --canopy-height: clamp(290px, 43svh, 375px);
   --canopy-width: 96%;
   --canopy-left: 49%;
-  --canopy-top: -42px;
+  --canopy-top: -60px;
   --canopy-angle: -9deg;
   padding-top: calc(var(--top) + clamp(72px, 15svh, 132px));
 }
@@ -377,11 +377,13 @@ input::placeholder { opacity: 1; color: var(--muted); }
 
 .screen--gallery {
   --side: clamp(12px, 4vw, 22px);
-  --canopy-top: -47px;
-  --canopy-left: 66%;
-  --canopy-width: 60%;
-  --canopy-height: 128px;
-  --canopy-angle: -10deg;
+  /* Use a full-width, tall crop: the old 60% / 128px box showed only
+     a narrow strip of the botanical panel on Safari mobile. */
+  --canopy-top: -66px;
+  --canopy-left: 55%;
+  --canopy-width: 100%;
+  --canopy-height: clamp(275px, 42svh, 355px);
+  --canopy-angle: -8deg;
 }
 .gallery-header { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: end; min-height: 76px; margin-bottom: 14px; }
 .gallery-header .retour-button { align-self: start; }
