@@ -125,7 +125,7 @@
     async function preview(photo) {
       const request = ++previewRevision;
       selected = photo;
-      modal.style.display = "block";
+      if (!modal.open) modal.showModal();
       image.removeAttribute("src");
       download.hidden = share.hidden = true;
       download.style.display = "none";
@@ -189,7 +189,7 @@
     function close() {
       previewRevision++;
       selected = null;
-      modal.style.display = "none";
+      if (modal.open) modal.close();
       image.onload = image.onerror = null;
       image.removeAttribute("src");
       photoStatus.textContent = "";

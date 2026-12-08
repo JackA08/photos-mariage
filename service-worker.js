@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "photos-mariage-";
-const CACHE_NAME = `${CACHE_PREFIX}v2-7-scaleway`;
+const CACHE_NAME = `${CACHE_PREFIX}v2-8-refonte`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
@@ -11,6 +11,9 @@ const FICHIERS_A_METTRE_EN_CACHE = [
   "./admin-ui.js",
   "./app-ui.js",
   "./style.css",
+  "./assets/identite/botanique.webp",
+  "./assets/identite/cmunrm.ttf",
+  "./assets/identite/GreatVibes-Regular.ttf",
   "./assets/icone-back.svg",
   "./assets/icone-calendar.svg",
   "./assets/icone-camera.svg",

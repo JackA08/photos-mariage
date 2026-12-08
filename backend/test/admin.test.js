@@ -46,13 +46,17 @@ test("admin sessions expire and revoke, and settings changes are authenticated a
   assert.equal((await (await request(gallery + "/open", "POST", token)).json()).opened, true);
   assert.equal((await (await request(gallery + "/lock", "POST", token)).json()).forcedLocked, true);
   assert.equal((await request("/v1/photos")).status, 423);
+  const reopenedSchedule = await (await request(gallery, "PATCH", token, { opensAt: "2099-01-02T08:00:00+01:00" })).json();
+  assert.equal(reopenedSchedule.opened, false);
+  assert.equal(reopenedSchedule.forcedLocked, false);
+  assert.equal(reopenedSchedule.opensAt, "2099-01-02T07:00:00.000Z");
   assert.equal((await request(session + "/current", "DELETE", token)).status, 204);
   assert.equal((await request(gallery, "GET", token)).status, 401);
   const second = await (await request(session, "POST", null, { password })).json();
   await pool.query("UPDATE admin_sessions SET created_at = now() - interval '3 hours', expires_at = now() - interval '1 hour'");
   assert.equal((await request(gallery, "GET", second.token)).status, 401);
   assert.deepEqual((await pool.query("SELECT action FROM admin_audit ORDER BY id")).rows.map((row) => row.action),
-    ["login", "schedule", "open", "lock", "logout", "login"]);
+    ["login", "schedule", "open", "lock", "schedule", "logout", "login"]);
   await pool.query("UPDATE admin_login_window SET attempts = 20");
   assert.equal((await request(session, "POST", null, { password })).status, 429);
 });

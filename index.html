@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111111">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#fbf2e7">
   <meta name="og-api-base-url" content="https://ogmariageapiad24f239-og-mariage-backend.functions.fnc.fr-par.scw.cloud">
   <meta name="og-api-adapter" content="scaleway">
   <meta name="og-upload-concurrency" content="3">
@@ -18,22 +18,26 @@
 <body>
 
   <main>
-    <section id="accueil" class="container">
-      <div class="monogram" aria-label="O et G">O<span>&amp;</span>G</div>
+    <section id="accueil" class="container screen--home" aria-labelledby="accueil-title">
+      <span class="paper-flourish" aria-hidden="true"></span>
+      <div class="monogram" role="img" aria-label="O et G">O<span>&amp;</span>G</div>
       <div class="ornament" aria-hidden="true">♥</div>
-      <p class="event-date">31/12/2026</p>
-      <h1>Partagez<br>vos plus beaux<br>souvenirs</h1>
-      <button class="big-button primary" type="button" data-action="start">
-        <img class="icon" src="./assets/icone-camera.svg" alt=""> Ajouter des photos
-      </button>
-      <button class="big-button" type="button" data-action="gallery">Voir la galerie</button>
-      <p id="homeNotice" role="status"></p>
+      <p class="event-date"><time datetime="2026-12-31">31/12/2026</time></p>
+      <h1 id="accueil-title" tabindex="-1">Partagez<br>vos plus beaux<br>souvenirs</h1>
+      <div class="home-actions">
+        <button class="big-button primary" type="button" data-action="start">
+          <img class="icon" src="./assets/icone-camera.svg" alt=""> Ajouter des photos
+        </button>
+        <button class="big-button" type="button" data-action="gallery">Voir la galerie</button>
+        <p id="homeNotice" role="status"></p>
+      </div>
     </section>
 
-    <section id="identification" class="container" style="display:none;">
+    <section id="identification" class="container screen--identity" aria-labelledby="identification-title" hidden>
+      <span class="paper-flourish" aria-hidden="true"></span>
       <div class="monogram" aria-hidden="true">O<span>&amp;</span>G</div>
       <div class="ornament" aria-hidden="true">♥</div>
-      <h1>Qui êtes-vous ?</h1>
+      <h1 id="identification-title" tabindex="-1">Qui êtes-vous ?</h1>
       <p class="subtitle">Renseignez votre prénom et votre nom pour ajouter vos photos.</p>
       <form id="identityForm">
         <label class="field-icon">
@@ -49,61 +53,71 @@
       <p id="erreur-identite" role="alert"></p>
     </section>
 
-    <section id="application" class="container" style="display:none;">
+    <section id="application" class="container screen--compact screen--add" aria-labelledby="application-title" hidden>
+      <span class="paper-flourish" aria-hidden="true"></span>
       <div class="retours"><button class="retour-button" type="button" data-action="home" aria-label="Retour">
         <img src="./assets/icone-back.svg" alt="">
       </button></div>
-      <h1>Ajout des photos</h1>
+      <h1 id="application-title" tabindex="-1">Ajout des photos</h1>
       <div class="ornament" aria-hidden="true">♥</div>
       <p class="subtitle">Choisissez comment ajouter vos photos.</p>
-      <input class="file-input" type="file" id="camera" accept="image/*" capture="environment">
-      <label class="big-button camera-button" for="camera">
-        <img class="icon" src="./assets/icone-camera.svg" alt="">
-        <strong>Prendre une photo</strong><small>Avec l’appareil photo<br>de votre téléphone</small>
-      </label>
-      <input class="file-input" type="file" id="phototheque" accept="image/*,.heic,.heif" multiple>
-      <label class="big-button library-button" for="phototheque">
-        <img class="icon" src="./assets/icone-photos.svg" alt="">
-        <strong>Choisir des photos</strong><small>Depuis votre photothèque<br>(sélection multiple possible)</small>
-      </label>
-      <button class="big-button" type="button" data-action="tracking">Suivi des envois</button>
-      <div id="message" role="status"></div>
-      <div id="info" role="status"></div>
-      <div class="offline" id="offline">
-        Vous êtes hors connexion. Les photos mises en attente restent sur cet appareil.
-        L’envoi reprend quand l’application est ouverte et connectée.
+      <div class="source-options">
+        <input class="file-input" type="file" id="camera" accept="image/*" capture="environment">
+        <label class="big-button camera-button" for="camera">
+          <img class="icon" src="./assets/icone-camera.svg" alt="">
+          <strong>Prendre une photo</strong><small>Avec l’appareil photo<br>de votre téléphone</small>
+        </label>
+        <input class="file-input" type="file" id="phototheque" accept="image/*,.heic,.heif" multiple>
+        <label class="big-button library-button" for="phototheque">
+          <img class="icon" src="./assets/icone-photos.svg" alt="">
+          <strong>Choisir des photos</strong><small>Depuis votre photothèque<br>(sélection multiple possible)</small>
+        </label>
+      </div>
+      <button class="big-button tracking-link" type="button" data-action="tracking">Suivi des envois</button>
+      <div class="upload-notices">
+        <p id="message" role="status"></p>
+        <p id="info" role="status"></p>
+        <p class="notice offline" id="offline">
+          Vous êtes hors connexion. Les photos mises en attente restent sur cet appareil.
+          L’envoi reprend quand l’application est ouverte et connectée.
+        </p>
       </div>
     </section>
 
-    <section id="suivi" class="container" style="display:none;">
+    <section id="suivi" class="container screen--compact screen--tracking" aria-labelledby="suivi-title" hidden>
+      <span class="paper-flourish" aria-hidden="true"></span>
       <div class="retours"><button class="retour-button" type="button" data-action="addition" aria-label="Retour">
         <img src="./assets/icone-back.svg" alt="">
       </button></div>
-      <h1>Envoi des photos</h1>
+      <h1 id="suivi-title" tabindex="-1">Envoi des photos</h1>
       <div class="ornament" aria-hidden="true">♥</div>
       <img class="lock-icon" src="./assets/icone-upload.svg" alt="">
       <div class="status">
         <div id="etatConnexion"></div>
         <div id="uploadStatus" role="status"></div>
-        <progress id="uploadProgress" aria-label="Progression des transferts mesurés" hidden></progress>
+        <div class="upload-meter" id="uploadMeter" hidden>
+          <progress id="uploadProgress" aria-label="Progression des transferts mesurés"></progress>
+          <span id="uploadPercent" aria-hidden="true"></span>
+        </div>
         <dl>
-          <div><img class="icon" src="./assets/icone-check.svg" alt=""><dt>Photos envoyées</dt><dd id="envoyees">0</dd></div>
-          <div><img class="icon" src="./assets/icone-clock.svg" alt=""><dt>En attente d’envoi</dt><dd id="attente">0</dd></div>
-          <div id="failuresRow" hidden><img class="icon" src="./assets/icone-error.svg" alt=""><dt>Échec d’envoi</dt><dd id="failedUploads">0</dd></div>
+          <div class="count--sent"><dt><img class="icon" src="./assets/icone-check.svg" alt="">Photos envoyées</dt><dd id="envoyees">0</dd></div>
+          <div class="count--waiting"><dt><img class="icon" src="./assets/icone-clock.svg" alt="">En attente d’envoi</dt><dd id="attente">0</dd></div>
+          <div class="count--failed" id="failuresRow" hidden><dt><img class="icon" src="./assets/icone-error.svg" alt="">Échec d’envoi</dt><dd id="failedUploads">0</dd></div>
         </dl>
         <div id="uploadDetails" role="status"></div>
       </div>
-      <p class="notice">L’envoi se poursuit tant que l’application reste ouverte et dispose d’une connexion internet.</p>
+      <div class="notice"><img class="icon" src="./assets/icone-info.svg" alt=""><p>L’envoi se poursuit tant que l’application reste ouverte et dispose d’une connexion internet.</p></div>
       <p id="trackingNotice" role="status"></p>
     </section>
 
-    <section id="galerieVerrouillee" class="container" style="display:none;">
+    <section id="galerieVerrouillee" class="container screen--locked" aria-labelledby="galerieVerrouillee-title" hidden>
+      <span class="paper-flourish" aria-hidden="true"></span>
       <div class="retours"><button class="retour-button" type="button" data-action="close-gallery" aria-label="Retour">
         <img src="./assets/icone-back.svg" alt="">
       </button></div>
       <div class="lock-screen">
         <img class="lock-icon" src="./assets/icone-lock.svg" alt="">
-        <h2>La galerie ouvrira bientôt.</h2>
+        <h1 id="galerieVerrouillee-title" tabindex="-1">La galerie ouvrira bientôt.</h1>
         <div class="ornament" aria-hidden="true">♥</div>
         <p id="lockInvitation">Rendez-vous le
           <strong class="unlock-date" id="openingDate">01/01/2027 à 8H</strong>
@@ -113,16 +127,16 @@
       </div>
     </section>
 
-    <section id="galerie" class="container" style="display:none;">
+    <section id="galerie" class="container screen--gallery" aria-labelledby="galerie-title" hidden>
       <div class="gallery-header">
         <button class="retour-button" type="button" data-action="close-gallery" aria-label="Retour">
           <img src="./assets/icone-back.svg" alt="">
         </button>
-        <div class="gallery-title">Notre galerie</div>
+        <h1 class="gallery-title" id="galerie-title" tabindex="-1">Notre galerie</h1>
       </div>
-      <div class="gallery-tabs">
-        <button id="tabToutes" class="gallery-tab active" aria-pressed="true" data-action="all">Toutes les photos</button>
-        <button id="tabMes" class="gallery-tab" aria-pressed="false" data-action="mine">Mes Photos</button>
+      <div class="gallery-tabs" role="group" aria-label="Filtrer la galerie">
+        <button id="tabToutes" class="gallery-tab active" type="button" aria-pressed="true" data-action="all">Toutes les photos</button>
+        <button id="tabMes" class="gallery-tab" type="button" aria-pressed="false" data-action="mine">Mes Photos</button>
       </div>
       <label class="gallery-search field-icon">
         <img class="icon" src="./assets/icone-search.svg" alt="">
@@ -137,12 +151,13 @@
         <button id="morePhotos" type="button" disabled>Page suivante</button>
       </div>
     </section>
-    <section id="administration" class="container" style="display:none;">
+    <section id="administration" class="container screen--compact screen--admin" aria-labelledby="administration-title" hidden>
+      <span class="paper-flourish" aria-hidden="true"></span>
       <div class="retours"><button class="retour-button" type="button" data-action="home" aria-label="Retour">
         <img src="./assets/icone-back.svg" alt="">
       </button></div>
-      <h1>Administration</h1>
-      <img class="icon" src="./assets/icone-lock.svg" alt="">
+      <h1 id="administration-title" tabindex="-1">Administration</h1>
+      <img class="admin-lock-icon" src="./assets/icone-lock.svg" alt="">
       <div class="ornament" aria-hidden="true">♥</div>
       <form class="admin-form" id="adminLogin">
         <label for="adminPassword">Mot de passe administrateur</label>
@@ -151,25 +166,31 @@
       </form>
       <div id="adminPanel" hidden>
         <form class="admin-form" id="adminSchedule">
-          <label for="adminDate"><img class="icon" src="./assets/icone-calendar.svg" alt=""> Date d’ouverture de la galerie</label>
-          <input id="adminDate" class="text-input" type="datetime-local" required aria-describedby="adminTimeZone">
-          <small id="adminTimeZone">Heure de Paris</small>
+          <div class="schedule-field">
+            <label for="adminDate"><img class="icon" src="./assets/icone-calendar.svg" alt=""> Date d’ouverture de la galerie</label>
+            <input id="adminDate" class="text-input" type="datetime-local" required aria-describedby="adminTimeZone">
+            <small id="adminTimeZone">Heure de Paris</small>
+          </div>
           <button type="submit" class="big-button">Enregistrer la date</button>
         </form>
         <button type="button" id="adminOpen" class="big-button primary"><img class="icon" src="./assets/icone-play.svg" alt=""> Ouvrir maintenant</button>
-        <button type="button" id="adminLock" class="big-button">Reverrouiller la galerie</button>
-        <p id="adminState" class="notice" role="status"></p>
-        <button type="button" id="adminLogout" class="big-button">Se déconnecter</button>
+        <div class="notice admin-state">
+          <img class="icon" src="./assets/icone-lock.svg" alt="">
+          <p id="adminState" role="status"></p>
+        </div>
+        <div class="admin-actions">
+          <button type="button" id="adminLock" class="big-button">Reverrouiller la galerie</button>
+          <button type="button" id="adminLogout" class="big-button">Se déconnecter</button>
+        </div>
       </div>
       <p id="adminNotice" role="status"></p>
     </section>
   </main>
 
-  <!-- PHOTO PLEIN ÉCRAN -->
-  <div id="photoModal" class="photo-modal" role="dialog" aria-modal="true" aria-label="Aperçu de la photo">
+  <dialog id="photoModal" class="photo-modal" aria-label="Aperçu de la photo">
     <div class="photo-modal-content">
       <div class="photo-modal-top">
-        <button class="photo-close" data-action="close-photo">×</button>
+        <button class="photo-close" type="button" data-action="close-photo" aria-label="Fermer la photo" autofocus>×</button>
       </div>
 
       <div class="photo-zone">
@@ -181,6 +202,7 @@
         <button
           id="downloadPhoto"
           class="download-button"
+          type="button"
           data-action="download"
         >
           Télécharger l’original
@@ -188,8 +210,7 @@
         <button id="sharePhoto" class="download-button" type="button" hidden>Partager</button>
       </div>
     </div>
-  </div>
-
+  </dialog>
 
   <script src="./api-client.js"></script>
   <script src="./photo-queue.js"></script>
