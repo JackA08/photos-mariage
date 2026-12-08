@@ -288,14 +288,20 @@ input::placeholder { opacity: 1; color: var(--muted); }
 .camera-button .icon, .library-button .icon { width: clamp(33px, 5svh, 45px); height: clamp(33px, 5svh, 45px); }
 .source-options strong { font-size: 21px; font-weight: normal; }
 .source-options small { font-size: 15px; color: var(--muted); line-height: 1.22; }
+/* Use the actual native input as the tap target: reliable for iOS Safari camera capture. */
+.source-options > label { position: relative; }
 .file-input {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   opacity: 0;
+  z-index: 1;
+  cursor: pointer;
 }
-.file-input:focus-visible + label { outline: 2px solid var(--wine); outline-offset: 3px; }
+.source-options > label:focus-within { outline: 2px solid var(--wine); outline-offset: 3px; }
 .tracking-link { margin-top: 15px; }
 
 .lock-icon {
