@@ -467,8 +467,18 @@
     }
 
     return {
-      async start() {
+      async start({ resetTests = false } = {}) {
         db = await openDatabase(() => onError("Fermez les autres onglets de l’application, puis réessayez."));
+        if (resetTests) {
+          // Exécuté uniquement après confirmation par l'utilisateur et
+          // rechargement de la page : aucun transfert de l'ancien onglet.
+          await write(db, ["photos", "queueStates", "receipts"], (tx) => {
+            tx.objectStore("photos").clear();
+            tx.objectStore("queueStates").clear();
+            tx.objectStore("receipts").clear();
+          });
+          localWriteCooldown.clear();
+        }
         db.onversionchange = () => {
           db.close();
           db = null;
