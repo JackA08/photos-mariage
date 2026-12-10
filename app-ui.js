@@ -390,6 +390,18 @@ function finishWakeSelection() {
   updateWakeLock(wakeWaiting);
 }
 
+// Le clic explicite sur « Suivi des envois » sert de nouveau geste utilisateur
+// pour Safari et ouvre une fenêtre de maintien d'écran de 5 minutes maximum.
+function openTrackingWithWake() {
+  if (directUploads && uploadWaiting > 0) {
+    wakeLastFailure = 0;
+    wakeStart = Date.now();
+    try { sessionStorage.setItem(WAKE_START_KEY, String(wakeStart)); } catch { /* Facultatif. */ }
+    updateWakeLock(uploadWaiting);
+  }
+  showScreen("suivi");
+}
+
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") releaseWake();
   else if (wakeWanted) updateWakeLock(wakeWaiting);
@@ -424,6 +436,12 @@ const queue = directUploads && window.OGPhotoQueue.create({
       if (state.legacy) details.push(`${state.legacy} photo(s) déjà compressée(s) dans l’ancienne file`);
       document.getElementById("failuresRow").hidden = false;
       document.getElementById("failedUploads").textContent = state.failures;
+      if (state.retryable > 0) {
+        details.push(`${state.retryable} photo(s) en reprise automatique`);
+      }
+      if (state.permanent > 0) {
+        details.push(`${state.permanent} photo(s) refusée(s) : vérifiez le format ou la taille. Fichiers conservés sur ce téléphone.`);
+      }
       if (state.stored) details.push(`${state.stored} original(aux) sécurisé(s)`);
       if (state.processing) details.push(`${state.processing} en cours de traitement`);
       if (state.ready) details.push(`${state.ready} disponible(s)`);
@@ -2198,7 +2216,7 @@ statutConnexion();
 
 const actions = {
   start: commencerAjout, gallery: ouvrirGalerie, home: () => showScreen("accueil"),
-  tracking: () => showScreen("suivi"), addition: afficherApplication,
+  tracking: openTrackingWithWake, addition: afficherApplication,
   "close-gallery": fermerGalerie, all: afficherToutesPhotos, mine: afficherMesPhotos,
   "close-photo": fermerPhoto, download: enregistrerPhotoTelephone
 };

@@ -90,15 +90,19 @@
     }
 
     async function counts() {
-      const [waiting, legacy, failures, secured, stored, processing, ready, rejected] = await Promise.all([
+      const [waiting, legacy, failures, permanent, secured, stored, processing, ready, rejected] = await Promise.all([
         read(db, "photos", (store) => store.count()),
         read(db, "photos", (store) => store.index("legacyCompressed").count(1)),
         read(db, "photos", (store) => store.index("nextAttempt").count(IDBKeyRange.lowerBound(1))),
+        // Une erreur 400/413/415 ne se relance jamais automatiquement.
+        // La distinguer des erreurs temporaires sans lire les blobs des photos.
+        read(db, "photos", (store) => store.index("nextAttempt").count(IDBKeyRange.only(Number.MAX_SAFE_INTEGER))),
         read(db, "receipts", (store) => store.count()),
         ...["stored", "processing", "ready", "rejected"].map((status) =>
           read(db, "receipts", (store) => store.index("status").count(status)))
       ]);
-      onChange({ waiting, legacy, failures, secured, stored, processing, ready, rejected,
+      onChange({ waiting, legacy, failures, retryable: failures - permanent, permanent,
+        secured, stored, processing, ready, rejected,
         transfers: [...inFlight.values()] });
     }
 
