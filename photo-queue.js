@@ -220,6 +220,7 @@
         const invalid = [400, 413, 415].includes(error.status);
         const delay = invalid ? null : retryDelay(entry.attempts, error.status);
         entry.nextAttempt = invalid ? Number.MAX_SAFE_INTEGER : Date.now() + delay;
+        entry.retryPolicyVersion = 2;
         // Diagnostic technique sans nom d'invité, nom de fichier ou empreinte.
         console.warn("O&G upload retry", {
           stage, status: error.status ?? null, code: error.code ?? "NETWORK_OR_UNKNOWN",
