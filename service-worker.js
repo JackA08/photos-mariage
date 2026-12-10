@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "photos-mariage-";
-const CACHE_NAME = `${CACHE_PREFIX}v2-15-wake-lock-five-minutes`;
+const CACHE_NAME = `${CACHE_PREFIX}v2-16-wake-gesture-foreground-resume`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
