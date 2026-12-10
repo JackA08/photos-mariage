@@ -273,7 +273,7 @@
           }
           try {
             step("confirmation");
-            proof = await api.confirmStored(reservation.photoId, confirmation, entry.uploadId);
+            proof = await api.confirmStored(reservation.photoId, confirmation, state.uploadId);
           } catch (error) {
             if (error.code === "UPLOAD_NOT_FOUND" || error.code === "UPLOAD_INTEGRITY_MISMATCH") {
               state.putCompleted = false;
