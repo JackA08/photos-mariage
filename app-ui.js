@@ -278,6 +278,106 @@ function creerNomFichier() {
 // INDEXED DB
 // =====================================================
 
+// Prévenir la veille automatique pendant un envoi (5 minutes maximum par lot).
+// La durée est conservée pendant une actualisation ; elle n'est pas renouvelée
+// tant que la file n'est pas entièrement terminée.
+const WAKE_MAX_MS = 5 * 60 * 1000;
+const WAKE_START_KEY = "og-upload-screen-wake-start";
+let wakeStart = null;
+let wakeHeld = null;
+let wakePending = false;
+let wakeTimeout = null;
+let wakeWanted = false;
+let wakeWaiting = 0;
+let wakeGeneration = 0;
+let wakeLastFailure = 0;
+
+function wakeNotice(message) {
+  for (const id of ["wakeUploadNotice", "wakeTrackingNotice"]) {
+    const element = document.getElementById(id);
+    if (element && element.textContent !== message) element.textContent = message;
+  }
+}
+
+function releaseWake() {
+  const held = wakeHeld;
+  wakeHeld = null;
+  if (held && !held.released) held.release().catch(() => {});
+}
+
+function updateWakeLock(waiting) {
+  if (new URLSearchParams(location.search).get("admin") === "1") return;
+  wakeWaiting = waiting;
+  wakeWanted = waiting > 0;
+  if (!wakeWanted) {
+    wakeGeneration++;
+    wakeStart = null;
+    clearTimeout(wakeTimeout);
+    try { sessionStorage.removeItem(WAKE_START_KEY); } catch { /* Facultatif. */ }
+    releaseWake();
+    wakeNotice("");
+    return;
+  }
+
+  if (wakeStart === null) {
+    let saved = null;
+    try { saved = Number(sessionStorage.getItem(WAKE_START_KEY)); } catch { /* Facultatif. */ }
+    wakeStart = Number.isFinite(saved) && saved > 0 && saved <= Date.now() ? saved : Date.now();
+    try { sessionStorage.setItem(WAKE_START_KEY, String(wakeStart)); } catch { /* Facultatif. */ }
+  }
+
+  const remaining = WAKE_MAX_MS - (Date.now() - wakeStart);
+  clearTimeout(wakeTimeout);
+  if (remaining <= 0) {
+    releaseWake();
+    wakeNotice("5 minutes écoulées : la mise en veille normale du téléphone est réactivée. Les photos restent en attente si l'écran se verrouille.");
+    return;
+  }
+  wakeTimeout = setTimeout(() => updateWakeLock(wakeWaiting), remaining);
+
+  if (document.visibilityState !== "visible") {
+    releaseWake();
+    return;
+  }
+  if (!navigator.wakeLock?.request) {
+    wakeNotice("Maintien de l'écran indisponible sur ce navigateur. Gardez O&G ouvert pour terminer l'envoi.");
+    return;
+  }
+  if (wakeHeld && !wakeHeld.released) {
+    wakeNotice("Écran maintenu actif pendant les envois (5 minutes maximum).");
+    return;
+  }
+  if (wakePending || Date.now() - wakeLastFailure < 15000) return;
+  wakePending = true;
+  const generation = wakeGeneration;
+  navigator.wakeLock.request("screen").then((sentinel) => {
+    wakePending = false;
+    if (generation !== wakeGeneration || !wakeWanted || document.visibilityState !== "visible" ||
+        Date.now() - wakeStart >= WAKE_MAX_MS) {
+      sentinel.release().catch(() => {});
+      return;
+    }
+    wakeHeld = sentinel;
+    sentinel.addEventListener("release", () => {
+      if (wakeHeld === sentinel) {
+        wakeHeld = null;
+        wakeNotice("Le maintien de l'écran a été interrompu par le téléphone. Gardez O&G ouvert pour terminer l'envoi.");
+      }
+    });
+    wakeNotice("Écran maintenu actif pendant les envois (5 minutes maximum).");
+  }).catch(() => {
+    wakePending = false;
+    wakeLastFailure = Date.now();
+    wakeNotice("Le téléphone ne permet pas de maintenir l'écran allumé. Gardez O&G ouvert pour terminer l'envoi.");
+  });
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") releaseWake();
+  else if (wakeWanted) updateWakeLock(wakeWaiting);
+});
+window.addEventListener("pagehide", releaseWake);
+
 const directUploads = API_ADAPTER === "scaleway";
 const queue = directUploads && window.OGPhotoQueue.create({
   api: apiClient,
@@ -290,6 +390,7 @@ const queue = directUploads && window.OGPhotoQueue.create({
   onChange(state) {
     const { transfers } = state;
     if (state.waiting !== undefined) {
+      updateWakeLock(state.waiting);
       document.getElementById("attente").textContent = state.waiting;
       document.getElementById("envoyees").textContent = state.secured;
       const details = [];
