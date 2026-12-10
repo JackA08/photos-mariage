@@ -289,6 +289,7 @@ let wakePending = false;
 let wakeTimeout = null;
 let wakeWanted = false;
 let wakeWaiting = 0;
+let wakeSelecting = false;
 let wakeGeneration = 0;
 let wakeLastFailure = 0;
 
@@ -308,7 +309,9 @@ function releaseWake() {
 function updateWakeLock(waiting) {
   if (new URLSearchParams(location.search).get("admin") === "1") return;
   wakeWaiting = waiting;
-  wakeWanted = waiting > 0;
+  // Une sélection commencée par un geste utilisateur permet de demander
+  // le Wake Lock sans attendre l'écriture asynchrone des fichiers en IndexedDB.
+  wakeWanted = waiting > 0 || wakeSelecting;
   if (!wakeWanted) {
     wakeGeneration++;
     wakeStart = null;
@@ -344,7 +347,7 @@ function updateWakeLock(waiting) {
     return;
   }
   if (wakeHeld && !wakeHeld.released) {
-    wakeNotice("Écran maintenu actif pendant les envois (5 minutes maximum).");
+    wakeNotice("");
     return;
   }
   if (wakePending || Date.now() - wakeLastFailure < 15000) return;
@@ -364,12 +367,25 @@ function updateWakeLock(waiting) {
         wakeNotice("Le maintien de l'écran a été interrompu par le téléphone. Gardez O&G ouvert pour terminer l'envoi.");
       }
     });
-    wakeNotice("Écran maintenu actif pendant les envois (5 minutes maximum).");
+    wakeNotice("");
   }).catch(() => {
     wakePending = false;
     wakeLastFailure = Date.now();
     wakeNotice("Le téléphone ne permet pas de maintenir l'écran allumé. Gardez O&G ouvert pour terminer l'envoi.");
   });
+}
+
+// Appelé directement dans le gestionnaire du clic utilisateur, avant l'ouverture
+// de la photothèque ou de l'appareil photo. Aucun bouton supplémentaire.
+function prepareWakeForSelection() {
+  if (!directUploads) return;
+  wakeSelecting = true;
+  updateWakeLock(wakeWaiting);
+}
+
+function finishWakeSelection() {
+  wakeSelecting = false;
+  updateWakeLock(wakeWaiting);
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -700,6 +716,13 @@ function sauvegarderPhoto(photo) {
 }
 
 
+// La requête Wake Lock doit commencer dans l'interaction utilisateur ;
+// la demander seulement après la mise en file perd ce contexte sur Safari.
+for (const input of [camera, phototheque]) {
+  input.addEventListener("click", prepareWakeForSelection);
+  input.addEventListener("cancel", finishWakeSelection);
+}
+
 // =====================================================
 // CAMERA
 // =====================================================
@@ -712,12 +735,14 @@ camera.addEventListener(
       this.files[0];
 
 
-    if (!fichier)
+    if (!fichier) {
+      if (directUploads) finishWakeSelection();
       return;
+    }
 
     if (directUploads) {
-      await ajouterOriginaux([fichier]);
-      this.value = "";
+      try { await ajouterOriginaux([fichier]); }
+      finally { finishWakeSelection(); this.value = ""; }
       return;
     }
 
@@ -798,13 +823,15 @@ phototheque.addEventListener(
 
     if (
       fichiers.length === 0
-    )
+    ) {
+      if (directUploads) finishWakeSelection();
       return;
+    }
 
 
     if (directUploads) {
-      await ajouterOriginaux(fichiers);
-      this.value = "";
+      try { await ajouterOriginaux(fichiers); }
+      finally { finishWakeSelection(); this.value = ""; }
       return;
     }
 
