@@ -117,6 +117,7 @@
     async function upload(entry) {
       inFlight.set(entry.id, { bytes: 0, total: 0 });
       report();
+      let stage = "preparation";
       try {
         const legacy = Boolean(entry.legacyCompressed || entry.photo);
         const blob = entry.blob || await (await fetch(entry.photo)).blob();
@@ -124,6 +125,13 @@
         const original = entry.original || {
           fileName: entry.nom, sizeBytes: blob.size, contentType: type, sha256: await digest(blob)
         };
+        // Mémoriser l'empreinte dès son calcul : une reprise ne doit pas relire
+        // inutilement un fichier volumineux si la réservation ou le PUT échoue.
+        if (!entry.original) {
+          entry.original = original;
+          await updatePhotos((photos) => photos.put(entry));
+        }
+        stage = "reservation";
         const reservation = await api.reserveUpload({
           idempotencyKey: entry.uploadId,
           guest: { firstName: entry.prenom, lastName: entry.nomUtilisateur },
@@ -138,6 +146,7 @@
             entry.uploadGrantId = reservation.uploadGrantId;
           }
           if (!entry.putCompleted) {
+            stage = "transfert";
             await putOriginal(reservation, blob, (bytes, total) => {
               inFlight.set(entry.id, { bytes, total });
               onChange({ transfers: [...inFlight.values()] });
@@ -147,6 +156,7 @@
             await updatePhotos((photos) => photos.put(entry));
           }
           try {
+            stage = "confirmation";
             proof = await api.confirmStored(reservation.photoId, confirmation, entry.uploadId);
           } catch (error) {
             if (error.code === "UPLOAD_NOT_FOUND" || error.code === "UPLOAD_INTEGRITY_MISMATCH") {
@@ -162,6 +172,7 @@
           throw new Error("La preuve de stockage est incomplète. La photo reste sur cet appareil.");
         }
 
+        stage = "recu";
         await write(db, ["photos", "receipts"], (tx) => {
           tx.objectStore("receipts").put({
             photoId: proof.photoId, uploadId: entry.uploadId, status: proof.status,
@@ -173,7 +184,13 @@
       } catch (error) {
         entry.attempts = (entry.attempts || 0) + 1;
         const invalid = [400, 413, 415].includes(error.status);
-        entry.nextAttempt = invalid ? Number.MAX_SAFE_INTEGER : Date.now() + pause(entry.attempts);
+        const delay = invalid ? null : pause(entry.attempts);
+        entry.nextAttempt = invalid ? Number.MAX_SAFE_INTEGER : Date.now() + delay;
+        // Diagnostic technique sans nom d'invité, nom de fichier ou empreinte.
+        console.warn("O&G upload retry", {
+          stage, status: error.status ?? null, code: error.code ?? "NETWORK_OR_UNKNOWN",
+          attempt: entry.attempts, retryDelayMs: delay
+        });
         await updatePhotos((photos) => photos.put(entry));
         onError(invalid
           ? `Photo conservée sur cet appareil. ${error.message}`
@@ -197,6 +214,16 @@
       }
     }
 
+    async function scheduleNext() {
+      // Programmer la prochaine reprise au bon moment, sans ajouter
+      // systématiquement jusqu'à quatre secondes à la temporisation.
+      clearTimeout(timer);
+      const cursor = await read(db, "photos", (store) => store.index("nextAttempt").openCursor());
+      if (!cursor || cursor.value.nextAttempt === Number.MAX_SAFE_INTEGER) return;
+      const delay = Math.min(120_000, Math.max(1000, cursor.value.nextAttempt - Date.now()));
+      timer = setTimeout(trigger, delay);
+    }
+
     function trigger() {
       if (!db || active || !navigator.onLine || document.visibilityState === "hidden") return;
       clearTimeout(timer);
@@ -206,7 +233,7 @@
         : drain();
       run.catch(() => onError("La file d’envoi est momentanément indisponible.")).finally(() => {
         active = false;
-        timer = setTimeout(trigger, 4000);
+        scheduleNext().catch(() => { timer = setTimeout(trigger, 4000); });
       });
     }
 
