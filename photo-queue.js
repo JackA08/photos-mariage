@@ -331,6 +331,10 @@
         window.addEventListener("online", refreshReceipts);
         document.addEventListener("visibilitychange", trigger);
         document.addEventListener("visibilitychange", refreshReceipts);
+        // Safari peut restaurer une page après verrouillage sans nouvel événement online.
+        window.addEventListener("pageshow", trigger);
+        window.addEventListener("focus", trigger);
+        window.addEventListener("pageshow", refreshReceipts);
       },
       enqueue
     };
