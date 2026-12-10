@@ -379,6 +379,8 @@ function updateWakeLock(waiting) {
 // de la photothèque ou de l'appareil photo. Aucun bouton supplémentaire.
 function prepareWakeForSelection() {
   if (!directUploads) return;
+  // Un nouveau geste explicite peut débloquer un refus précédent de Safari.
+  wakeLastFailure = 0;
   wakeSelecting = true;
   updateWakeLock(wakeWaiting);
 }
@@ -395,6 +397,14 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", releaseWake);
 
 const directUploads = API_ADAPTER === "scaleway";
+let uploadWaiting = 0;
+const uploadStageLabels = {
+  preparation: "Préparation de la photo",
+  reservation: "Préparation du transfert",
+  transfert: "Transfert de la photo",
+  confirmation: "Vérification et sécurisation de la photo",
+  recu: "Enregistrement du reçu de stockage"
+};
 const queue = directUploads && window.OGPhotoQueue.create({
   api: apiClient,
   concurrency: Math.min(6, Math.max(1,
@@ -406,6 +416,7 @@ const queue = directUploads && window.OGPhotoQueue.create({
   onChange(state) {
     const { transfers } = state;
     if (state.waiting !== undefined) {
+      uploadWaiting = state.waiting;
       updateWakeLock(state.waiting);
       document.getElementById("attente").textContent = state.waiting;
       document.getElementById("envoyees").textContent = state.secured;
@@ -427,7 +438,9 @@ const queue = directUploads && window.OGPhotoQueue.create({
       progress.value = measured.reduce((sum, item) => sum + item.bytes, 0);
       document.getElementById("uploadPercent").textContent = Math.floor(progress.position * 100) + " %";
     }
-    uploadStatus.textContent = transfers.length ? `${transfers.length} en cours d’envoi` : "";
+    uploadStatus.textContent = transfers.length
+      ? (uploadStageLabels[transfers[0].stage] || `${transfers.length} en cours d’envoi`)
+      : (uploadWaiting ? "En attente de la prochaine étape ou tentative d’envoi" : "");
   }
 });
 
