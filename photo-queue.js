@@ -96,6 +96,57 @@
     let hashTurn = Promise.resolve();
     let waitingForLock = null;
     const inFlight = new Map();
+    // Une photo dont l'écriture locale a échoué est mise en repos en mémoire :
+    // on peut traiter les autres sans la relire en boucle ni modifier son blob.
+    const localWriteCooldown = new Map();
+    const LOCAL_WRITE_RETRY_MS = 15_000;
+
+    function localWriteFailure(error, stage, id) {
+      localWriteCooldown.set(id, Date.now() + LOCAL_WRITE_RETRY_MS);
+      const kind = typeof error?.name === "string" && /^[A-Za-z]+Error$/.test(error.name)
+        ? error.name : "Erreur inconnue";
+      console.warn("O&G local write failed", { stage, errorName: kind });
+      onError(`Stockage local : ${kind} pendant ${stage}. La photo reste sur l'appareil ; nouvelle tentative automatique.`);
+    }
+
+    // Conserve uniquement les identifiants en mémoire pendant la recherche.
+    // Les fichiers volumineux ne sont chargés qu'au moment du transfert.
+    function scanQueue(now = Date.now()) {
+      return new Promise((resolve, reject) => {
+        let earliest = Infinity;
+        let settled = false;
+        const tx = db.transaction("photos", "readonly");
+        const request = tx.objectStore("photos").index("nextAttempt").openKeyCursor();
+        const fail = () => {
+          if (!settled) { settled = true; reject(tx.error || request.error || new Error("Lecture de la file interrompue.")); }
+        };
+        tx.onabort = fail;
+        request.onerror = fail;
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) {
+            settled = true;
+            resolve({ id: null, due: earliest });
+            return;
+          }
+          if (cursor.key === Number.MAX_SAFE_INTEGER) {
+            settled = true;
+            resolve({ id: null, due: earliest });
+            return;
+          }
+          const until = localWriteCooldown.get(cursor.primaryKey) || 0;
+          if (until && until <= now) localWriteCooldown.delete(cursor.primaryKey);
+          const due = Math.max(cursor.key, until);
+          if (due <= now) {
+            settled = true;
+            resolve({ id: cursor.primaryKey, due: now });
+            return;
+          }
+          earliest = Math.min(earliest, due);
+          cursor.continue();
+        };
+      });
+    }
 
     function updatePhotos(operation) {
       return write(db, ["photos"], (tx) => operation(tx.objectStore("photos")));
@@ -160,7 +211,13 @@
         // inutilement un fichier volumineux si la réservation ou le PUT échoue.
         if (!entry.original) {
           entry.original = original;
-          await updatePhotos((photos) => photos.put(entry));
+          // L'empreinte est une optimisation de reprise : la preuve finale,
+          // elle, restera obligatoirement enregistrée en transaction atomique.
+          try {
+            await updatePhotos((photos) => photos.put(entry));
+          } catch (error) {
+            localWriteFailure(error, "mémorisation de l'empreinte", entry.id);
+          }
         }
         step("reservation");
         const reservation = await api.reserveUpload({
@@ -184,7 +241,13 @@
             });
             entry.putCompleted = true;
             entry.original = original;
-            await updatePhotos((photos) => photos.put(entry));
+            // Un échec du checkpoint ne doit pas annuler un PUT réussi.
+            // La réservation idempotente permet la récupération au redémarrage.
+            try {
+              await updatePhotos((photos) => photos.put(entry));
+            } catch (error) {
+              localWriteFailure(error, "mémorisation du transfert", entry.id);
+            }
           }
           try {
             step("confirmation");
@@ -211,6 +274,7 @@
           });
           tx.objectStore("photos").delete(entry.id);
         });
+        localWriteCooldown.delete(entry.id);
         schedulePoll();
         stages[stage] = Math.round(performance.now() - stageSince);
         console.info("O&G upload timings (ms)", stages);
@@ -226,10 +290,17 @@
           stage, status: error.status ?? null, code: error.code ?? "NETWORK_OR_UNKNOWN",
           attempt: entry.attempts, retryDelayMs: delay, timingsMs: stages
         });
-        await updatePhotos((photos) => photos.put(entry));
-        onError(invalid
-          ? `Photo conservée sur cet appareil. ${error.message}`
-          : "Un envoi a été interrompu. La photo est conservée et l’envoi reprendra.");
+        try {
+          await updatePhotos((photos) => photos.put(entry));
+          localWriteCooldown.delete(entry.id);
+          onError(invalid
+            ? `Photo conservée sur cet appareil. ${error.message}`
+            : "Un envoi a été interrompu. La photo est conservée et l’envoi reprendra.");
+        } catch (writeError) {
+          localWriteFailure(writeError, stage, entry.id);
+          // La date de reprise en mémoire protège les autres photos de la file.
+          // L'entrée originale est toujours présente dans IndexedDB.
+        }
       } finally {
         inFlight.delete(entry.id);
         report();
@@ -237,27 +308,23 @@
     }
 
     async function drain() {
-      while (navigator.onLine && document.visibilityState !== "hidden") {
-        const entries = await read(db, "photos", (store) =>
-          store.index("nextAttempt").getAll(IDBKeyRange.upperBound(Date.now()), concurrency));
-        if (!entries.length) return;
-        const results = await Promise.allSettled(entries.map(upload));
-        if (results.some((result) => result.status === "rejected")) {
-          onError("Écriture locale impossible. Les photos en attente sont conservées.");
-          return;
-        }
+      while (db && navigator.onLine && document.visibilityState !== "hidden") {
+        const candidate = await scanQueue();
+        if (candidate.id === null) return;
+        const entry = await read(db, "photos", (store) => store.get(candidate.id));
+        if (!entry) continue;
+        // La mise en échec d'une photo ne doit pas arrêter les autres :
+        // upload() prend en charge ses erreurs locales et son repos en mémoire.
+        await upload(entry);
       }
     }
 
     async function scheduleNext() {
-      // Programmer la prochaine reprise au bon moment, sans ajouter
-      // systématiquement jusqu'à quatre secondes à la temporisation.
       clearTimeout(timer);
-      const cursor = await read(db, "photos", (store) => store.index("nextAttempt").openCursor());
-      // Les erreurs non récupérables (400/413/415) restent conservées en base.
-      // Elles ne doivent pas empêcher la planification des autres photos.
-      if (!cursor || cursor.value.nextAttempt === Number.MAX_SAFE_INTEGER) return;
-      const delay = Math.min(120_000, Math.max(1000, cursor.value.nextAttempt - Date.now()));
+      if (!db) return;
+      const candidate = await scanQueue();
+      if (!Number.isFinite(candidate.due)) return;
+      const delay = Math.min(120_000, Math.max(1000, candidate.due - Date.now()));
       timer = setTimeout(trigger, delay);
     }
 

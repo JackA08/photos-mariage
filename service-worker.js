@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "photos-mariage-";
-const CACHE_NAME = `${CACHE_PREFIX}v2-19-fast-upload-retry-policy`;
+const CACHE_NAME = `${CACHE_PREFIX}v2-20-local-write-resilience`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
