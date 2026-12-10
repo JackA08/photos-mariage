@@ -290,7 +290,7 @@ let wakeTimeout = null;
 let wakeWanted = false;
 let wakeWaiting = 0;
 let wakeGeneration = 0;
-let wakeLastAttempt = 0;
+let wakeLastFailure = 0;
 
 function wakeNotice(message) {
   for (const id of ["wakeUploadNotice", "wakeTrackingNotice"]) {
@@ -347,9 +347,8 @@ function updateWakeLock(waiting) {
     wakeNotice("Écran maintenu actif pendant les envois (5 minutes maximum).");
     return;
   }
-  if (wakePending || Date.now() - wakeLastAttempt < 15000) return;
+  if (wakePending || Date.now() - wakeLastFailure < 15000) return;
   wakePending = true;
-  wakeLastAttempt = Date.now();
   const generation = wakeGeneration;
   navigator.wakeLock.request("screen").then((sentinel) => {
     wakePending = false;
@@ -368,6 +367,7 @@ function updateWakeLock(waiting) {
     wakeNotice("Écran maintenu actif pendant les envois (5 minutes maximum).");
   }).catch(() => {
     wakePending = false;
+    wakeLastFailure = Date.now();
     wakeNotice("Le téléphone ne permet pas de maintenir l'écran allumé. Gardez O&G ouvert pour terminer l'envoi.");
   });
 }
