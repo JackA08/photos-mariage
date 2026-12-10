@@ -135,13 +135,38 @@ function chargerIdentite() {
 }
 
 
+const LAST_SCREEN_KEY = "og-last-guest-screen";
+const GUEST_SCREENS = new Set([
+  "accueil", "identification", "application", "suivi", "galerie", "galerieVerrouillee"
+]);
+
 function showScreen(id) {
+  if (!GUEST_SCREENS.has(id) && id !== "administration") return;
   const active = document.getElementById(id);
+  if (!active) return;
   document.querySelectorAll("main > .container").forEach((screen) => {
     screen.hidden = screen !== active;
   });
+  if (GUEST_SCREENS.has(id)) {
+    try { sessionStorage.setItem(LAST_SCREEN_KEY, id); } catch { /* Stockage facultatif. */ }
+  }
   active.querySelector("h1").focus({ preventScroll: true });
   window.scrollTo(0, 0);
+}
+
+function restaurerEcranInvite() {
+  if (new URLSearchParams(location.search).get("admin") === "1") return;
+  let previous;
+  try { previous = sessionStorage.getItem(LAST_SCREEN_KEY); } catch { return; }
+  if (!GUEST_SCREENS.has(previous) || previous === "accueil") return;
+  if (previous === "galerie" || previous === "galerieVerrouillee") {
+    // Ne jamais contourner le contrôle d'ouverture de la galerie.
+    ouvrirGalerie();
+  } else if (previous === "application" || previous === "suivi") {
+    showScreen(utilisateur ? previous : "identification");
+  } else {
+    showScreen(previous);
+  }
 }
 
 function afficherApplication() {
@@ -2049,4 +2074,6 @@ document.getElementById("rechercheGalerie").addEventListener("input", rechercher
 if (directUploads && new URLSearchParams(location.search).get("admin") === "1") {
   window.OGAdmin.create(apiClient);
   showScreen("administration");
+} else {
+  restaurerEcranInvite();
 }
