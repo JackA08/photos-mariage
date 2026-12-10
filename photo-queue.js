@@ -82,6 +82,7 @@
     let pollTimer;
     let polling = false;
     let hashTurn = Promise.resolve();
+    let waitingForLock = null;
     const inFlight = new Map();
 
     function updatePhotos(operation) {
@@ -243,17 +244,52 @@
       timer = setTimeout(trigger, delay);
     }
 
+    async function runWithUploadLock() {
+      if (!navigator.locks?.request) return drain();
+      // Sans ifAvailable : Safari peut garder brièvement le verrou après un
+      // rafraîchissement. Ne jamais abandonner silencieusement l'envoi.
+      const controller = new AbortController();
+      waitingForLock = controller;
+      let acquired = false;
+      const deadline = setTimeout(() => {
+        if (!acquired) controller.abort();
+      }, 10_000);
+      try {
+        await navigator.locks.request("og-uploads", { signal: controller.signal }, async () => {
+          acquired = true;
+          clearTimeout(deadline);
+          waitingForLock = null;
+          if (!db || !navigator.onLine || document.visibilityState === "hidden") return;
+          await drain();
+        });
+      } catch (error) {
+        if (error?.name === "AbortError") {
+          if (document.visibilityState !== "hidden" && navigator.onLine) {
+            console.warn("O&G upload lock wait timed out; retry scheduled");
+          }
+          return;
+        }
+        throw error;
+      } finally {
+        clearTimeout(deadline);
+        if (waitingForLock === controller) waitingForLock = null;
+      }
+    }
+
     function trigger() {
       if (!db || active || !navigator.onLine || document.visibilityState === "hidden") return;
       clearTimeout(timer);
       active = true;
-      const run = navigator.locks
-        ? navigator.locks.request("og-uploads", { ifAvailable: true }, (lock) => lock && drain())
-        : drain();
-      run.catch(() => onError("La file d’envoi est momentanément indisponible.")).finally(() => {
+      runWithUploadLock().catch(() => {
+        onError("La file d’envoi est momentanément indisponible. Une reprise est prévue.");
+      }).finally(() => {
         active = false;
         scheduleNext().catch(() => { timer = setTimeout(trigger, 4000); });
       });
+    }
+
+    function suspendLockWait() {
+      if (waitingForLock) waitingForLock.abort();
     }
 
     async function refreshReceipts() {
@@ -329,8 +365,12 @@
         refreshReceipts();
         window.addEventListener("online", trigger);
         window.addEventListener("online", refreshReceipts);
-        document.addEventListener("visibilitychange", trigger);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") suspendLockWait();
+          else trigger();
+        });
         document.addEventListener("visibilitychange", refreshReceipts);
+        window.addEventListener("pagehide", suspendLockWait);
         // Safari peut restaurer une page après verrouillage sans nouvel événement online.
         window.addEventListener("pageshow", trigger);
         window.addEventListener("focus", trigger);
