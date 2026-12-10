@@ -5,7 +5,19 @@
   const supported = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
   const extensions = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png",
     webp: "image/webp", heic: "image/heic", heif: "image/heif" };
-  const pause = (attempt) => Math.min(120_000, 1500 * 2 ** Math.min(attempt, 7)) + Math.random() * 1000;
+  // Délais validés pour les interruptions ordinaires : 0 ; 1-2 ; 4-5 ;
+  // 6-7 ; 8-9 ; 10-11 ; environ 15 secondes à partir du 7e échec.
+  const quickRetryBase = [0, 0, 1000, 4000, 6000, 8000, 10000, 15000];
+  const quickPause = (attempt) => {
+    if (attempt <= 1) return 0;
+    return quickRetryBase[Math.min(attempt, 7)] + Math.random() * 1000;
+  };
+  // En cas de surcharge/indisponibilité serveur, conserver un recul
+  // progressif pour ne pas saturer Scaleway lors d'une panne collective.
+  const serverPause = (attempt) =>
+    Math.min(120_000, 1500 * 2 ** Math.min(attempt, 7)) + Math.random() * 1000;
+  const retryDelay = (attempt, status) =>
+    [429, 503].includes(status) ? serverPause(attempt) : quickPause(attempt);
 
   function openDatabase(onBlocked) {
     return new Promise((resolve, reject) => {
@@ -206,7 +218,7 @@
         stages[stage] = Math.round(performance.now() - stageSince);
         entry.attempts = (entry.attempts || 0) + 1;
         const invalid = [400, 413, 415].includes(error.status);
-        const delay = invalid ? null : pause(entry.attempts);
+        const delay = invalid ? null : retryDelay(entry.attempts, error.status);
         entry.nextAttempt = invalid ? Number.MAX_SAFE_INTEGER : Date.now() + delay;
         // Diagnostic technique sans nom d'invité, nom de fichier ou empreinte.
         console.warn("O&G upload retry", {
@@ -358,9 +370,22 @@
           cursor.onsuccess = () => {
             const entry = cursor.result;
             if (!entry) return;
-            if (!entry.value.uploadId && typeof entry.value.photo === "string") {
-              entry.update({ ...entry.value, uploadId: crypto.randomUUID(), nextAttempt: 0, legacyCompressed: 1 });
+            const photo = entry.value;
+            let revised = photo;
+            if (!photo.uploadId && typeof photo.photo === "string") {
+              revised = { ...revised, uploadId: crypto.randomUUID(), nextAttempt: 0, legacyCompressed: 1 };
             }
+            // Les photos mises en attente sous l'ancienne politique pouvaient
+            // encore patienter jusqu'à 120 secondes. Recaler UNE SEULE FOIS
+            // leur prochaine échéance sans supprimer le fichier ni réinitialiser
+            // le nombre de tentatives ou la clé d'idempotence.
+            if (photo.attempts > 0 && photo.retryPolicyVersion !== 2 &&
+                Number.isFinite(photo.nextAttempt) &&
+                photo.nextAttempt > 0 && photo.nextAttempt !== Number.MAX_SAFE_INTEGER) {
+              const cap = Date.now() + quickPause(photo.attempts);
+              revised = { ...revised, nextAttempt: Math.min(photo.nextAttempt, cap), retryPolicyVersion: 2 };
+            }
+            if (revised !== photo) entry.update(revised);
             entry.continue();
           };
         });
