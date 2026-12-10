@@ -289,6 +289,7 @@ let wakePending = false;
 let wakeTimeout = null;
 let wakeWanted = false;
 let wakeWaiting = 0;
+let wakeSelecting = false;
 let wakeGeneration = 0;
 let wakeLastFailure = 0;
 
@@ -308,7 +309,9 @@ function releaseWake() {
 function updateWakeLock(waiting) {
   if (new URLSearchParams(location.search).get("admin") === "1") return;
   wakeWaiting = waiting;
-  wakeWanted = waiting > 0;
+  // Une sélection commencée par un geste utilisateur permet de demander
+  // le Wake Lock sans attendre l'écriture asynchrone des fichiers en IndexedDB.
+  wakeWanted = waiting > 0 || wakeSelecting;
   if (!wakeWanted) {
     wakeGeneration++;
     wakeStart = null;
@@ -344,7 +347,7 @@ function updateWakeLock(waiting) {
     return;
   }
   if (wakeHeld && !wakeHeld.released) {
-    wakeNotice("Écran maintenu actif pendant les envois (5 minutes maximum).");
+    wakeNotice("");
     return;
   }
   if (wakePending || Date.now() - wakeLastFailure < 15000) return;
@@ -364,12 +367,27 @@ function updateWakeLock(waiting) {
         wakeNotice("Le maintien de l'écran a été interrompu par le téléphone. Gardez O&G ouvert pour terminer l'envoi.");
       }
     });
-    wakeNotice("Écran maintenu actif pendant les envois (5 minutes maximum).");
+    wakeNotice("");
   }).catch(() => {
     wakePending = false;
     wakeLastFailure = Date.now();
     wakeNotice("Le téléphone ne permet pas de maintenir l'écran allumé. Gardez O&G ouvert pour terminer l'envoi.");
   });
+}
+
+// Appelé directement dans le gestionnaire du clic utilisateur, avant l'ouverture
+// de la photothèque ou de l'appareil photo. Aucun bouton supplémentaire.
+function prepareWakeForSelection() {
+  if (!directUploads) return;
+  // Un nouveau geste explicite peut débloquer un refus précédent de Safari.
+  wakeLastFailure = 0;
+  wakeSelecting = true;
+  updateWakeLock(wakeWaiting);
+}
+
+function finishWakeSelection() {
+  wakeSelecting = false;
+  updateWakeLock(wakeWaiting);
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -379,6 +397,14 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", releaseWake);
 
 const directUploads = API_ADAPTER === "scaleway";
+let uploadWaiting = 0;
+const uploadStageLabels = {
+  preparation: "Préparation de la photo",
+  reservation: "Préparation du transfert",
+  transfert: "Transfert de la photo",
+  confirmation: "Vérification et sécurisation de la photo",
+  recu: "Enregistrement du reçu de stockage"
+};
 const queue = directUploads && window.OGPhotoQueue.create({
   api: apiClient,
   concurrency: Math.min(6, Math.max(1,
@@ -390,6 +416,7 @@ const queue = directUploads && window.OGPhotoQueue.create({
   onChange(state) {
     const { transfers } = state;
     if (state.waiting !== undefined) {
+      uploadWaiting = state.waiting;
       updateWakeLock(state.waiting);
       document.getElementById("attente").textContent = state.waiting;
       document.getElementById("envoyees").textContent = state.secured;
@@ -411,7 +438,9 @@ const queue = directUploads && window.OGPhotoQueue.create({
       progress.value = measured.reduce((sum, item) => sum + item.bytes, 0);
       document.getElementById("uploadPercent").textContent = Math.floor(progress.position * 100) + " %";
     }
-    uploadStatus.textContent = transfers.length ? `${transfers.length} en cours d’envoi` : "";
+    uploadStatus.textContent = transfers.length
+      ? (uploadStageLabels[transfers[0].stage] || `${transfers.length} en cours d’envoi`)
+      : (uploadWaiting ? "En attente de la prochaine étape ou tentative d’envoi" : "");
   }
 });
 
@@ -700,6 +729,13 @@ function sauvegarderPhoto(photo) {
 }
 
 
+// La requête Wake Lock doit commencer dans l'interaction utilisateur ;
+// la demander seulement après la mise en file perd ce contexte sur Safari.
+for (const input of [camera, phototheque]) {
+  input.addEventListener("click", prepareWakeForSelection);
+  input.addEventListener("cancel", finishWakeSelection);
+}
+
 // =====================================================
 // CAMERA
 // =====================================================
@@ -712,12 +748,14 @@ camera.addEventListener(
       this.files[0];
 
 
-    if (!fichier)
+    if (!fichier) {
+      if (directUploads) finishWakeSelection();
       return;
+    }
 
     if (directUploads) {
-      await ajouterOriginaux([fichier]);
-      this.value = "";
+      try { await ajouterOriginaux([fichier]); }
+      finally { finishWakeSelection(); this.value = ""; }
       return;
     }
 
@@ -798,13 +836,15 @@ phototheque.addEventListener(
 
     if (
       fichiers.length === 0
-    )
+    ) {
+      if (directUploads) finishWakeSelection();
       return;
+    }
 
 
     if (directUploads) {
-      await ajouterOriginaux(fichiers);
-      this.value = "";
+      try { await ajouterOriginaux(fichiers); }
+      finally { finishWakeSelection(); this.value = ""; }
       return;
     }
 

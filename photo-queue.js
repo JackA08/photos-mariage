@@ -118,6 +118,20 @@
       inFlight.set(entry.id, { bytes: 0, total: 0 });
       report();
       let stage = "preparation";
+      let stageSince = performance.now();
+      const stages = {};
+      function step(next) {
+        stages[stage] = Math.round(performance.now() - stageSince);
+        stage = next;
+        stageSince = performance.now();
+        const transfer = inFlight.get(entry.id);
+        if (transfer) {
+          inFlight.set(entry.id, { ...transfer, stage });
+          onChange({ transfers: [...inFlight.values()] });
+        }
+      }
+      inFlight.set(entry.id, { bytes: 0, total: 0, stage });
+      onChange({ transfers: [...inFlight.values()] });
       try {
         const legacy = Boolean(entry.legacyCompressed || entry.photo);
         const blob = entry.blob || await (await fetch(entry.photo)).blob();
@@ -131,7 +145,7 @@
           entry.original = original;
           await updatePhotos((photos) => photos.put(entry));
         }
-        stage = "reservation";
+        step("reservation");
         const reservation = await api.reserveUpload({
           idempotencyKey: entry.uploadId,
           guest: { firstName: entry.prenom, lastName: entry.nomUtilisateur },
@@ -146,9 +160,9 @@
             entry.uploadGrantId = reservation.uploadGrantId;
           }
           if (!entry.putCompleted) {
-            stage = "transfert";
+            step("transfert");
             await putOriginal(reservation, blob, (bytes, total) => {
-              inFlight.set(entry.id, { bytes, total });
+              inFlight.set(entry.id, { bytes, total, stage });
               onChange({ transfers: [...inFlight.values()] });
             });
             entry.putCompleted = true;
@@ -156,7 +170,7 @@
             await updatePhotos((photos) => photos.put(entry));
           }
           try {
-            stage = "confirmation";
+            step("confirmation");
             proof = await api.confirmStored(reservation.photoId, confirmation, entry.uploadId);
           } catch (error) {
             if (error.code === "UPLOAD_NOT_FOUND" || error.code === "UPLOAD_INTEGRITY_MISMATCH") {
@@ -172,7 +186,7 @@
           throw new Error("La preuve de stockage est incomplète. La photo reste sur cet appareil.");
         }
 
-        stage = "recu";
+        step("recu");
         await write(db, ["photos", "receipts"], (tx) => {
           tx.objectStore("receipts").put({
             photoId: proof.photoId, uploadId: entry.uploadId, status: proof.status,
@@ -181,7 +195,10 @@
           tx.objectStore("photos").delete(entry.id);
         });
         schedulePoll();
+        stages[stage] = Math.round(performance.now() - stageSince);
+        console.info("O&G upload timings (ms)", stages);
       } catch (error) {
+        stages[stage] = Math.round(performance.now() - stageSince);
         entry.attempts = (entry.attempts || 0) + 1;
         const invalid = [400, 413, 415].includes(error.status);
         const delay = invalid ? null : pause(entry.attempts);
@@ -189,7 +206,7 @@
         // Diagnostic technique sans nom d'invité, nom de fichier ou empreinte.
         console.warn("O&G upload retry", {
           stage, status: error.status ?? null, code: error.code ?? "NETWORK_OR_UNKNOWN",
-          attempt: entry.attempts, retryDelayMs: delay
+          attempt: entry.attempts, retryDelayMs: delay, timingsMs: stages
         });
         await updatePhotos((photos) => photos.put(entry));
         onError(invalid
@@ -219,6 +236,8 @@
       // systématiquement jusqu'à quatre secondes à la temporisation.
       clearTimeout(timer);
       const cursor = await read(db, "photos", (store) => store.index("nextAttempt").openCursor());
+      // Les erreurs non récupérables (400/413/415) restent conservées en base.
+      // Elles ne doivent pas empêcher la planification des autres photos.
       if (!cursor || cursor.value.nextAttempt === Number.MAX_SAFE_INTEGER) return;
       const delay = Math.min(120_000, Math.max(1000, cursor.value.nextAttempt - Date.now()));
       timer = setTimeout(trigger, delay);
@@ -312,6 +331,10 @@
         window.addEventListener("online", refreshReceipts);
         document.addEventListener("visibilitychange", trigger);
         document.addEventListener("visibilitychange", refreshReceipts);
+        // Safari peut restaurer une page après verrouillage sans nouvel événement online.
+        window.addEventListener("pageshow", trigger);
+        window.addEventListener("focus", trigger);
+        window.addEventListener("pageshow", refreshReceipts);
       },
       enqueue
     };
