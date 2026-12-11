@@ -2245,6 +2245,11 @@ const actions = {
   "close-photo": fermerPhoto, download: enregistrerPhotoTelephone
 };
 
+const resetTestsButton = document.querySelector('[data-action="reset-tests"]');
+// Un outil de recette destructif ne doit jamais être visible aux invités.
+// Ouvrir explicitement le site avec ?test=1 pour l'afficher dans le suivi.
+if (resetTestsButton) resetTestsButton.hidden = new URLSearchParams(location.search).get("test") !== "1";
+
 document.querySelectorAll("[data-action]").forEach((button) => {
   button.addEventListener("click", actions[button.dataset.action]);
 });
