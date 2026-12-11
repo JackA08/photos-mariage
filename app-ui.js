@@ -463,8 +463,19 @@ const queue = directUploads && window.OGPhotoQueue.create({
 });
 
 if (directUploads) {
-  queue.start().catch(() => {
-    info.textContent = "Le stockage local n’est pas disponible. Réessayez après avoir rouvert l’application.";
+  let resetTests = false;
+  try { resetTests = sessionStorage.getItem("og-confirmed-reset-tests") === "1"; }
+  catch { /* SessionStorage facultatif. */ }
+  queue.start({ resetTests }).then(() => {
+    if (resetTests) {
+      try { sessionStorage.removeItem("og-confirmed-reset-tests"); } catch { /* Facultatif. */ }
+      info.textContent = "Photos de test locales réinitialisées.";
+      document.getElementById("trackingNotice").textContent = info.textContent;
+    }
+  }).catch((error) => {
+    const kind = typeof error?.name === "string" ? error.name : "Erreur inconnue";
+    info.textContent = `Stockage local indisponible (${kind}). Les données existantes ne sont pas effacées.`;
+    document.getElementById("trackingNotice").textContent = info.textContent;
   });
 } else {
   // Opening without a version keeps GAS usable following a Scaleway rollback.
@@ -2217,9 +2228,27 @@ statutConnexion();
 const actions = {
   start: commencerAjout, gallery: ouvrirGalerie, home: () => showScreen("accueil"),
   tracking: openTrackingWithWake, addition: afficherApplication,
+  "reset-tests": () => {
+    if (!directUploads) return;
+    if (!window.confirm("Supprimer définitivement toutes les photos en attente et les reçus de test sur cet appareil ? Cette opération ne supprime RIEN sur Scaleway.")) return;
+    try {
+      sessionStorage.setItem("og-confirmed-reset-tests", "1");
+      // La nouvelle page efface les données avant de démarrer la file :
+      // aucun envoi actif ne peut réécrire la file après la remise à zéro.
+      location.reload();
+    } catch {
+      document.getElementById("trackingNotice").textContent =
+        "Réinitialisation indisponible : la session Safari n'autorise pas cette opération.";
+    }
+  },
   "close-gallery": fermerGalerie, all: afficherToutesPhotos, mine: afficherMesPhotos,
   "close-photo": fermerPhoto, download: enregistrerPhotoTelephone
 };
+
+const resetTestsButton = document.querySelector('[data-action="reset-tests"]');
+// Un outil de recette destructif ne doit jamais être visible aux invités.
+// Ouvrir explicitement le site avec ?test=1 pour l'afficher dans le suivi.
+if (resetTestsButton) resetTestsButton.hidden = new URLSearchParams(location.search).get("test") !== "1";
 
 document.querySelectorAll("[data-action]").forEach((button) => {
   button.addEventListener("click", actions[button.dataset.action]);

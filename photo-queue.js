@@ -21,27 +21,52 @@
 
   function openDatabase(onBlocked) {
     return new Promise((resolve, reject) => {
-      const open = indexedDB.open("PhotosInvitesDB", 2);
+      const open = indexedDB.open("PhotosInvitesDB", 3);
       open.onblocked = onBlocked;
       open.onerror = () => reject(open.error);
-      open.onupgradeneeded = () => {
+      open.onupgradeneeded = (event) => {
         const db = open.result;
+        const tx = open.transaction;
         const photos = db.objectStoreNames.contains("photos")
-          ? open.transaction.objectStore("photos")
+          ? tx.objectStore("photos")
           : db.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
 
-        photos.createIndex("nextAttempt", "nextAttempt");
-        photos.createIndex("legacyCompressed", "legacyCompressed");
-        const receipts = db.createObjectStore("receipts", { keyPath: "photoId" });
-        receipts.createIndex("status", "status");
+        if (event.oldVersion < 2) {
+          if (!photos.indexNames.contains("nextAttempt")) photos.createIndex("nextAttempt", "nextAttempt");
+          if (!photos.indexNames.contains("legacyCompressed")) photos.createIndex("legacyCompressed", "legacyCompressed");
+          const receipts = db.objectStoreNames.contains("receipts")
+            ? tx.objectStore("receipts")
+            : db.createObjectStore("receipts", { keyPath: "photoId" });
+          if (!receipts.indexNames.contains("status")) receipts.createIndex("status", "status");
+        }
 
+        // Les fichiers restent dans 'photos'. Les relances et checkpoints
+        // vivent dans une seconde table : plus aucune réécriture du Blob.
+        const states = db.objectStoreNames.contains("queueStates")
+          ? tx.objectStore("queueStates")
+          : db.createObjectStore("queueStates", { keyPath: "id" });
+        if (!states.indexNames.contains("nextAttempt")) states.createIndex("nextAttempt", "nextAttempt");
+        if (!states.indexNames.contains("legacyCompressed")) states.createIndex("legacyCompressed", "legacyCompressed");
+
+        // Migration des photos existantes sans modifier leur Blob.
         const cursor = photos.openCursor();
         cursor.onsuccess = () => {
-          const entry = cursor.result;
-          if (!entry) return;
-          const photo = entry.value;
-          entry.update({ ...photo, legacyCompressed: 1, uploadId: crypto.randomUUID(), nextAttempt: 0 });
-          entry.continue();
+          const current = cursor.result;
+          if (!current) return;
+          const photo = current.value;
+          const legacy = Boolean(photo.legacyCompressed || typeof photo.photo === "string");
+          states.put({
+            id: photo.id,
+            uploadId: photo.uploadId || crypto.randomUUID(),
+            attempts: photo.attempts || 0,
+            nextAttempt: Number.isFinite(photo.nextAttempt) ? photo.nextAttempt : 0,
+            retryPolicyVersion: photo.retryPolicyVersion ?? 2,
+            legacyCompressed: legacy ? 1 : 0,
+            ...(photo.original && { original: photo.original }),
+            ...(photo.uploadGrantId && { uploadGrantId: photo.uploadGrantId }),
+            putCompleted: Boolean(photo.putCompleted)
+          });
+          current.continue();
         };
       };
       open.onsuccess = () => resolve(open.result);
@@ -115,8 +140,8 @@
       return new Promise((resolve, reject) => {
         let earliest = Infinity;
         let settled = false;
-        const tx = db.transaction("photos", "readonly");
-        const request = tx.objectStore("photos").index("nextAttempt").openKeyCursor();
+        const tx = db.transaction("queueStates", "readonly");
+        const request = tx.objectStore("queueStates").index("nextAttempt").openKeyCursor();
         const fail = () => {
           if (!settled) { settled = true; reject(tx.error || request.error || new Error("Lecture de la file interrompue.")); }
         };
@@ -148,18 +173,18 @@
       });
     }
 
-    function updatePhotos(operation) {
-      return write(db, ["photos"], (tx) => operation(tx.objectStore("photos")));
+    function updateState(state) {
+      return write(db, ["queueStates"], (tx) => tx.objectStore("queueStates").put(state));
     }
 
     async function counts() {
       const [waiting, legacy, failures, permanent, secured, stored, processing, ready, rejected] = await Promise.all([
-        read(db, "photos", (store) => store.count()),
-        read(db, "photos", (store) => store.index("legacyCompressed").count(1)),
-        read(db, "photos", (store) => store.index("nextAttempt").count(IDBKeyRange.lowerBound(1))),
+        read(db, "queueStates", (store) => store.count()),
+        read(db, "queueStates", (store) => store.index("legacyCompressed").count(1)),
+        read(db, "queueStates", (store) => store.index("nextAttempt").count(IDBKeyRange.lowerBound(1))),
         // Une erreur 400/413/415 ne se relance jamais automatiquement.
         // La distinguer des erreurs temporaires sans lire les blobs des photos.
-        read(db, "photos", (store) => store.index("nextAttempt").count(IDBKeyRange.only(Number.MAX_SAFE_INTEGER))),
+        read(db, "queueStates", (store) => store.index("nextAttempt").count(IDBKeyRange.only(Number.MAX_SAFE_INTEGER))),
         read(db, "receipts", (store) => store.count()),
         ...["stored", "processing", "ready", "rejected"].map((status) =>
           read(db, "receipts", (store) => store.index("status").count(status)))
@@ -182,7 +207,7 @@
       return task;
     }
 
-    async function upload(entry) {
+    async function upload(entry, state) {
       inFlight.set(entry.id, { bytes: 0, total: 0 });
       report();
       let stage = "preparation";
@@ -201,27 +226,25 @@
       inFlight.set(entry.id, { bytes: 0, total: 0, stage });
       onChange({ transfers: [...inFlight.values()] });
       try {
-        const legacy = Boolean(entry.legacyCompressed || entry.photo);
+        const legacy = Boolean(state.legacyCompressed || entry.photo);
         const blob = entry.blob || await (await fetch(entry.photo)).blob();
         const type = entry.contentType || blob.type;
-        const original = entry.original || {
+        const original = state.original || {
           fileName: entry.nom, sizeBytes: blob.size, contentType: type, sha256: await digest(blob)
         };
         // Mémoriser l'empreinte dès son calcul : une reprise ne doit pas relire
         // inutilement un fichier volumineux si la réservation ou le PUT échoue.
-        if (!entry.original) {
-          entry.original = original;
-          // L'empreinte est une optimisation de reprise : la preuve finale,
-          // elle, restera obligatoirement enregistrée en transaction atomique.
+        if (!state.original) {
+          state.original = original;
           try {
-            await updatePhotos((photos) => photos.put(entry));
+            await updateState(state);
           } catch (error) {
             localWriteFailure(error, "mémorisation de l'empreinte", entry.id);
           }
         }
         step("reservation");
         const reservation = await api.reserveUpload({
-          idempotencyKey: entry.uploadId,
+          idempotencyKey: state.uploadId,
           guest: { firstName: entry.prenom, lastName: entry.nomUtilisateur },
           original,
           legacyCompressed: legacy
@@ -229,32 +252,31 @@
         const confirmation = { sizeBytes: original.sizeBytes, sha256: original.sha256 };
         let proof = reservation;
         if (!reservation.durable) {
-          if (reservation.uploadGrantId && reservation.uploadGrantId !== entry.uploadGrantId) {
-            entry.putCompleted = false;
-            entry.uploadGrantId = reservation.uploadGrantId;
+          if (reservation.uploadGrantId && reservation.uploadGrantId !== state.uploadGrantId) {
+            state.putCompleted = false;
+            state.uploadGrantId = reservation.uploadGrantId;
           }
-          if (!entry.putCompleted) {
+          if (!state.putCompleted) {
             step("transfert");
             await putOriginal(reservation, blob, (bytes, total) => {
               inFlight.set(entry.id, { bytes, total, stage });
               onChange({ transfers: [...inFlight.values()] });
             });
-            entry.putCompleted = true;
-            entry.original = original;
-            // Un échec du checkpoint ne doit pas annuler un PUT réussi.
-            // La réservation idempotente permet la récupération au redémarrage.
+            state.putCompleted = true;
+            state.original = original;
+            // Le checkpoint léger ne réécrit plus le fichier photo.
             try {
-              await updatePhotos((photos) => photos.put(entry));
+              await updateState(state);
             } catch (error) {
               localWriteFailure(error, "mémorisation du transfert", entry.id);
             }
           }
           try {
             step("confirmation");
-            proof = await api.confirmStored(reservation.photoId, confirmation, entry.uploadId);
+            proof = await api.confirmStored(reservation.photoId, confirmation, state.uploadId);
           } catch (error) {
             if (error.code === "UPLOAD_NOT_FOUND" || error.code === "UPLOAD_INTEGRITY_MISMATCH") {
-              entry.putCompleted = false;
+              state.putCompleted = false;
             }
             throw error;
           }
@@ -267,12 +289,13 @@
         }
 
         step("recu");
-        await write(db, ["photos", "receipts"], (tx) => {
+        await write(db, ["photos", "queueStates", "receipts"], (tx) => {
           tx.objectStore("receipts").put({
-            photoId: proof.photoId, uploadId: entry.uploadId, status: proof.status,
+            photoId: proof.photoId, uploadId: state.uploadId, status: proof.status,
             fileName: entry.nom, legacyCompressed: legacy, securedAt: Date.now()
           });
           tx.objectStore("photos").delete(entry.id);
+          tx.objectStore("queueStates").delete(entry.id);
         });
         localWriteCooldown.delete(entry.id);
         schedulePoll();
@@ -280,18 +303,18 @@
         console.info("O&G upload timings (ms)", stages);
       } catch (error) {
         stages[stage] = Math.round(performance.now() - stageSince);
-        entry.attempts = (entry.attempts || 0) + 1;
+        state.attempts = (state.attempts || 0) + 1;
         const invalid = [400, 413, 415].includes(error.status);
-        const delay = invalid ? null : retryDelay(entry.attempts, error.status);
-        entry.nextAttempt = invalid ? Number.MAX_SAFE_INTEGER : Date.now() + delay;
-        entry.retryPolicyVersion = 2;
+        const delay = invalid ? null : retryDelay(state.attempts, error.status);
+        state.nextAttempt = invalid ? Number.MAX_SAFE_INTEGER : Date.now() + delay;
+        state.retryPolicyVersion = 2;
         // Diagnostic technique sans nom d'invité, nom de fichier ou empreinte.
         console.warn("O&G upload retry", {
           stage, status: error.status ?? null, code: error.code ?? "NETWORK_OR_UNKNOWN",
-          attempt: entry.attempts, retryDelayMs: delay, timingsMs: stages
+          attempt: state.attempts, retryDelayMs: delay, timingsMs: stages
         });
         try {
-          await updatePhotos((photos) => photos.put(entry));
+          await updateState(state);
           localWriteCooldown.delete(entry.id);
           onError(invalid
             ? `Photo conservée sur cet appareil. ${error.message}`
@@ -311,11 +334,21 @@
       while (db && navigator.onLine && document.visibilityState !== "hidden") {
         const candidate = await scanQueue();
         if (candidate.id === null) return;
-        const entry = await read(db, "photos", (store) => store.get(candidate.id));
-        if (!entry) continue;
-        // La mise en échec d'une photo ne doit pas arrêter les autres :
-        // upload() prend en charge ses erreurs locales et son repos en mémoire.
-        await upload(entry);
+        const [entry, state] = await Promise.all([
+          read(db, "photos", (store) => store.get(candidate.id)),
+          read(db, "queueStates", (store) => store.get(candidate.id))
+        ]);
+        if (!state) continue;
+        if (!entry) {
+          // Réparation d'une éventuelle métadonnée orpheline.
+          try {
+            await write(db, ["queueStates"], (tx) => tx.objectStore("queueStates").delete(candidate.id));
+          } catch (error) {
+            localWriteFailure(error, "nettoyage d'un état orphelin", candidate.id);
+          }
+          continue;
+        }
+        await upload(entry, state);
       }
     }
 
@@ -410,10 +443,19 @@
         throw new Error("Choisissez une photo JPEG, PNG, WebP, HEIC ou HEIF de 50 Mio maximum.");
       }
       try {
-        await updatePhotos((photos) => photos.add({
-          blob: file, nom: file.name, prenom: guest.prenom, nomUtilisateur: guest.nom,
-          uploadId: crypto.randomUUID(), date: Date.now(), nextAttempt: 0, contentType
-        }));
+        const uploadId = crypto.randomUUID();
+        await write(db, ["photos", "queueStates"], (tx) => {
+          const request = tx.objectStore("photos").add({
+            blob: file, nom: file.name, prenom: guest.prenom, nomUtilisateur: guest.nom,
+            date: Date.now(), contentType
+          });
+          request.onsuccess = () => {
+            tx.objectStore("queueStates").add({
+              id: request.result, uploadId, attempts: 0, nextAttempt: 0,
+              retryPolicyVersion: 2, putCompleted: false, legacyCompressed: 0
+            });
+          };
+        });
       } catch (error) {
         if (error.name === "QuotaExceededError") {
           throw new Error("Stockage local saturé. Libérez de l’espace ou laissez les envois en attente se terminer.");
@@ -425,38 +467,25 @@
     }
 
     return {
-      async start() {
+      async start({ resetTests = false } = {}) {
         db = await openDatabase(() => onError("Fermez les autres onglets de l’application, puis réessayez."));
+        if (resetTests) {
+          // Exécuté uniquement après confirmation par l'utilisateur et
+          // rechargement de la page : aucun transfert de l'ancien onglet.
+          await write(db, ["photos", "queueStates", "receipts"], (tx) => {
+            tx.objectStore("photos").clear();
+            tx.objectStore("queueStates").clear();
+            tx.objectStore("receipts").clear();
+          });
+          localWriteCooldown.clear();
+        }
         db.onversionchange = () => {
           db.close();
           db = null;
           onError("Rechargez la page pour terminer la mise à jour.");
         };
-        // GAS may have queued legacy rows after this database was upgraded.
-        await write(db, ["photos"], (tx) => {
-          const cursor = tx.objectStore("photos").openCursor();
-          cursor.onsuccess = () => {
-            const entry = cursor.result;
-            if (!entry) return;
-            const photo = entry.value;
-            let revised = photo;
-            if (!photo.uploadId && typeof photo.photo === "string") {
-              revised = { ...revised, uploadId: crypto.randomUUID(), nextAttempt: 0, legacyCompressed: 1 };
-            }
-            // Les photos mises en attente sous l'ancienne politique pouvaient
-            // encore patienter jusqu'à 120 secondes. Recaler UNE SEULE FOIS
-            // leur prochaine échéance sans supprimer le fichier ni réinitialiser
-            // le nombre de tentatives ou la clé d'idempotence.
-            if (photo.attempts > 0 && photo.retryPolicyVersion !== 2 &&
-                Number.isFinite(photo.nextAttempt) &&
-                photo.nextAttempt > 0 && photo.nextAttempt !== Number.MAX_SAFE_INTEGER) {
-              const cap = Date.now() + quickPause(photo.attempts);
-              revised = { ...revised, nextAttempt: Math.min(photo.nextAttempt, cap), retryPolicyVersion: 2 };
-            }
-            if (revised !== photo) entry.update(revised);
-            entry.continue();
-          };
-        });
+        // La migration v2->v3 est atomique lors de l'ouverture. Ici,
+        // seules les métadonnées peuvent être actualisées, jamais les Blobs.
         report();
         trigger();
         refreshReceipts();
