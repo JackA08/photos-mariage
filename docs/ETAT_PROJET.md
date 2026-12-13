@@ -572,3 +572,15 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - L'existence des deux secrets est **confirmée verbalement**, mais la région, les noms effectifs et le rattachement au futur Job ne sont **pas encore vérifiés par la liste Scaleway**. Aucune sauvegarde automatique n'est encore mise en service.
 - **Prochaine vérification non sensible :** afficher la liste des secrets de Secret Manager en région PAR, ne montrer que leurs noms (jamais les valeurs), vérifier leur présence et leur éventuelle politique d'accès. Ensuite préparer l'injection des références dans le nouveau Serverless Job de sauvegarde, en tenant compte des coûts et des permissions Secret Manager.
 - Ne pas modifier le bucket principal ni appliquer la migration SQL 009 en production avant recette et validation explicite. Object Lock Compliance 30 jours reste désactivé pour préserver l'exigence zéro photo de test au mariage.
+
+## 48. Journal — Deux secrets S3 du Job de sauvegarde confirmés dans Secret Manager (13 décembre 2026)
+
+**Source : capture Scaleway Secret Manager > Root (/), tableau des secrets envoyée par l'utilisateur.**
+
+- Secrets visibles et confirmés par la console : **`og-mariage-backup-access-key-id`** et **`og-mariage-backup-secret-access-key`**.
+- Pour chaque secret : **type Opaque**, **1 version**, date de création et dernière mise à jour **13 décembre 2026**, politique éphémère affichée **Never expires**.
+- Les secrets figurent dans **Root (/)**. La liste montre également un dossier **`/og-mariage`** préexistant daté du 7 décembre, dont le contenu n'a pas été consulté.
+- **Aucune valeur secrète n'a été exposée au modèle ni publiée sur GitHub.** La région n'est pas visible sur ce recadrage ; la création avait été guidée en région Paris, à confirmer lors de la configuration du Job.
+- **Portée du constat :** les deux conteneurs de secret existent avec une version chacun. La validité des valeurs, la possibilité de les référencer depuis Serverless Jobs, l'identité autorisée à les lire et les coûts réels ne sont **pas encore vérifiés**.
+- **Prochaine priorité :** vérifier l'image de backend réellement disponible sur Scaleway et y intégrer la version de PR #23 **en environnement isolé**, ainsi que la migration SQL `009_s3_backup.sql` sur une base de recette avant toute action en production. Le fichier `backend/src/archive.js` et les tables de 009 sont nécessaires au Job de sauvegarde.
+- Ne pas lancer le Job avec une image ancienne ; ne pas appliquer la migration 009 en production sans recette et autorisation spécifiques ; ne pas activer Object Lock Compliance 30 jours sur le bucket final avant purge des données de test.
