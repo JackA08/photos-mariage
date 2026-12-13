@@ -1333,3 +1333,9 @@ Prochaine étape dans le formulaire du Job sans déclencheur : associer les réf
 | BACKUP_SECRET_ACCESS_KEY | og-mariage-backup-secret-access-key |
 
 Vérifier les dates et les migrations 008 et 009 avant exécution. En cas d’erreur de connexion, contrôler la référence et l’identité IAM sans exposer la valeur. Aucune création ni exécution du Job confirmée. Aucun changement de code ou de PR. Coût TTC supplémentaire inconnu.
+
+## 93. Trois références de secrets dans le formulaire du Job (14/12/2026 à 00 h 24 Europe/Paris)
+
+La capture du propriétaire montre le passage de 0 à 3 références sur 20, toutes en version 1 et de type Environment Variable. DATABASE_URL est lisible. Les noms S3 sont tronqués. Vérifier les trois associations de la section 92 au crayon, sans afficher les valeurs. La capture indique 0,03 € pour 10 000 appels, coût TTC réel inconnu.
+
+Proposition pour les essais manuels selon backend/src/archive.js au commit 4d21be2 : début le 13/12/2026 à minuit et fin provisoire le 04/01/2027 à midi, heure de Paris. Ces bornes ne programment aucun lancement. Retirer BACKUP_START_AT avant le mariage et réévaluer la fin selon les copies restantes. Aucune validation des dates définitives, création ou exécution attestée. Contrôler TLS et migrations 008/009 avant exécution. Aucun changement de code ni de PR.
