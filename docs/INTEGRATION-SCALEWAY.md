@@ -65,7 +65,7 @@ reste l’administration authentifiée de l’application.
 
 ## Publication et déploiement
 
-Pour la sauvegarde sur la branche de la PR #23, utiliser exclusivement le [guide de construction de recette](IMAGE-RECETTE-PR23.md). La procédure historique ci-dessous concerne l’image API.
+Pour la sauvegarde après fusion autorisée de la PR #23, utiliser exclusivement le [guide de construction de recette](IMAGE-RECETTE-PR23.md). La procédure historique ci-dessous concerne l’image API.
 
 1. Vérifier les tests, signer la validation de la branche et autoriser son intégration
    selon le processus du dépôt. Enregistrer le SHA de l’application et celui du

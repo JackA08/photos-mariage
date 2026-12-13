@@ -1,8 +1,10 @@
 # O&G — Sauvegarde des originaux et ouverture du 1er janvier
 
+[Plan de mise en service, retour arrière et résultats](MISE-EN-SERVICE-23.md)
+
 [Décision fonctionnelle, section 10](../CAHIER_DES_CHARGES.md) · [Guide de configuration et recette](GUIDE-SAUVEGARDE-SCALEWAY.md) · [Budget](BUDGET-SCALEWAY.md)
 
-La PR ne crée aucune ressource. L'application conserve son stockage principal. Un seul Job distinct, lancé depuis la même image avec la commande `node src/archive.js`, utilise une identité privée pour copier les originaux confirmés vers un second bucket. Aucun disque personnel, appel du Job depuis l'API ou secret de sauvegarde côté invités.
+La PR ne crée aucune ressource. L'application conserve son stockage principal. Un seul Job distinct, lancé depuis son image dédiée avec la commande `node src/archive.js`, utilise une identité privée pour copier les originaux confirmés vers un second bucket. Aucun disque personnel, appel du Job depuis l'API ou secret de sauvegarde côté invités.
 
 ## Publication en heure de Paris
 
