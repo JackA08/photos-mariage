@@ -813,3 +813,13 @@ Consulter **GitHub Settings > Environments**, sans encore créer de secret ni pu
 - **Prochaine action en interface :** cocher **Required reviewers** et examiner les utilisateurs/équipes sélectionnables **sans enregistrer immédiatement**. Vérifier si une revue indépendante est réalisable : l'auteur d'un déploiement ne peut pas forcément approuver sa propre exécution, selon les paramètres GitHub et le compte. Ne pas présumer que l'administrateur peut approuver lui-même. Examiner ensuite la désactivation du contournement administrateur et la restriction à `feature/22-protection-galerie`, puis enregistrer les règles validées.
 - **Important :** le nom de l'environnement existe, **pas encore ses protections ni son secret**. Ne pas lancer le workflow avec `publish=true` ni créer de clé GitHub/Scaleway supplémentaire avant revue des permissions de publication.
 - **Protéger l'API en service :** ne pas modifier `scaleway-registry-publish`, `github-pages`, les tags existants ou le conteneur `og-mariage-backend`.
+
+## 61. Journal — Required reviewers activé dans le formulaire GitHub recette (13/12/2026)
+
+**Source : capture GitHub `Settings → Environments → scaleway-backup-test → Deployment protection rules`.**
+
+- **Required reviewers** a été **coché dans le formulaire** ; la liste `Search for people or teams...` est encore vide sur la capture. **Aucun approbateur n'est confirmé comme sélectionné ni règle enregistrée à cet instant.**
+- L'option **Prevent self-review** est actuellement **décochée**, ce qui pourrait permettre au seul utilisateur de lancer et d'approuver son propre workflow selon les règles de GitHub. Si une validation réellement indépendante est exigée, il faudra un deuxième approbateur et cocher cette case ; ne pas présenter l'auto-approbation comme une séparation des tâches.
+- **Wait timer** apparaît décoché. L'option « Allow administrators to bypass configured protection rules » était cochée sur l'écran précédent, son état actuel n'étant pas visible entièrement sur cette nouvelle capture.
+- **Étape suivante :** rechercher et sélectionner le compte GitHub `JackA08` comme reviewer si l'utilisateur gère seul la publication, vérifier qu'il apparaît dans la sélection ; puis examiner la case de contournement administrateur et la restriction aux seuls déploiements de la branche `feature/22-protection-galerie`, avant de sauvegarder.
+- **Aucun secret GitHub ajouté et aucune image publiée à ce stade.** La protection doit être effectivement enregistrée et vérifiée avant tout lancement de `publish=true`.
