@@ -483,3 +483,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - La Bucket policy précédemment créée reste à tester avec de **vraies requêtes S3** : refus des identités du backend et du worker, écriture/lecture autorisées par le Job, tentative de suppression refusée, et lecture via identité de secours.
 - **Aucune photo n'a été envoyée pendant ce contrôle** ; Object Lock Compliance 30 jours reste non activé avant la purge finale, conformément à l'exigence zéro photo de test au mariage.
 - **Prochaine étape :** revoir la politique effective enregistrée puis préparer une recette d'accès S3 avec des identités distinctes. Ne jamais partager de secret dans ChatGPT et ne pas modifier la production existante à l'aveugle.
+
+## 39. Journal — Politique S3 sauvegarde confirmée sur sa page de détail (13 décembre 2026)
+
+**Source : capture Scaleway « og-mariage-backup-policy » / Bucket policy information.**
+
+- **Politique existante :** `og-mariage-backup-policy`, **Version `2023-04-17`**, appliquée à `og-mariage-backup-2026`, interface indiquant **Modified on 13 Dec 2026**.
+- L'écran affiche **JSON policy document**, mais son contenu est **replié** derrière « Show ». Le JSON effectif complet n'est **pas encore relu après création** ; ne pas assimiler cette capture au contrôle de chaque règle/action/ressource/principal.
+- **Prochaine action de lecture seule :** cliquer « Show » et confronter le JSON à l'aperçu précréation du §36. Ne pas employer « Edit policy », « Apply to another bucket », ni « Delete bucket policy » lors de la vérification.
+- **État :** policy créée et affectée ; efficacité des refus S3 backend, autorisations Job et accès de secours à une version réelle **pas encore testée**. Aucun Object Lock activé.
