@@ -504,3 +504,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Limites de la preuve :** validité syntaxique et enregistrement de la policy vérifiés en console ; **les refus/permissions S3 réels ne sont pas encore testés** avec les identités IAM : refus d'accès depuis backend, lecture/copie/version/retention par le futur Job, tentative de suppression refusée, et restauration par une identité de secours. L'absence d'une permission explicite dans la bucket policy ne suffit pas à démontrer toute la sécurité sans une recette d'accès.
 - **Configuration restant à réaliser :** clés et secrets de l'identité backup dans un gestionnaire sécurisé, connexion PostgreSQL Serverless, migration `009` de la PR #23 en environnement de recette, définition et déclenchement du Job de sauvegarde. **Object Lock Compliance 30 jours n'est pas activé** ; attendre la purge finale des objets test et la validation de la recette isolée.
 - **Prochaine opération recommandée :** préparer un test d'autorisation S3 non destructif sur un objet artificiel exclusivement dans un environnement de recette. Ne pas modifier le bucket principal en production pour conduire ce test.
+
+## 41. Journal — Identité backup sans clé API avant génération (13 décembre 2026)
+
+**Source : capture Scaleway IAM → Applications → `og-mariage-backup` → API keys.**
+
+- La liste de clés API de l'application **`og-mariage-backup` apparaît vide** ; le bouton « Generate an API key » est disponible. Aucune clé propre au Job de sauvegarde n'est confirmée comme créée à ce stade.
+- **Prochaine action :** ouvrir le formulaire « Generate an API key » sans le valider, et vérifier nom, portée/projet préféré, date d'expiration et éventuelles limitations disponibles. Les secrets ne doivent jamais être transmis dans ChatGPT, ni placés dans le dépôt GitHub.
+- **Utilisation prévue après vérification :** stocker Access Key ID et Secret Access Key dans des secrets Scaleway dédiés et les injecter uniquement dans le Job `og-mariage-backup`. La Bucket policy a été relue et enregistrée, mais **les refus et accès réels ne sont pas encore prouvés**.
+- **Prudence :** les identifiants IAM ne constituent ni une autorisation de modifier la production existante ni la preuve d'une sauvegarde effective. Object Lock Compliance 30 jours reste désactivé jusqu'à la purge finale.
