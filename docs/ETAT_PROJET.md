@@ -645,3 +645,36 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Ne pas remplacer ni redéployer cette image** : les envois fonctionnent actuellement. Le nouveau code de la PR #23 (commit `79e32ea`) doit être construit dans une image de test **séparément taguée**, sans écraser le tag existant. Un Job de sauvegarde pourra ensuite utiliser cette nouvelle image à condition que l'entrée `node src/archive.js`, les secrets, les droits IAM et la migration `009_s3_backup.sql` soient préparés et testés en recette isolée.
 - **Action suivante proposée :** déterminer comment GitHub Actions publie aujourd'hui les images et s'il est possible de construire/pousser automatiquement une image de recette à partir de la branche PR #23, sans déployer l'API ou le worker actuels ni exposer de secrets.
 - **Aucune modification de conteneur ou registre n'a été effectuée pendant cet inventaire.**
+
+## 55. Journal — Codex prépare l'image de recette PR #23 ; plan de suite (13 décembre 2026)
+
+**Source : déclaration explicite de l'utilisateur « CODEX travaille » après transmission du prompt de préparation d'une image Docker de recette et de GitHub Actions pour la PR #23.** Ne pas présenter la tâche comme terminée tant que ses résultats ne sont pas examinés sur GitHub.
+
+### Travail demandé à Codex, en cours et non validé
+
+- Auditer les workflows GitHub Actions existants et le Dockerfile `backend/Dockerfile`, en particulier tout déclencheur qui pourrait déployer sur `push`, PR, merge ou tag.
+- Préparer **uniquement sur la branche `feature/22-protection-galerie`** un workflow manuel `workflow_dispatch` de **construction d'image Docker de recette** contenant le code du Job `node src/archive.js`, la migration `009_s3_backup.sql` et les dépendances Node.js 22.
+- Utiliser une image/référence et un tag **distincts de ceux de production** ; exemple de convention `og-mariage-backup-test:pr23-79e32ea` à confirmer par Codex.
+- Prévoir contrôles et tests, documentation et procédure accessible à un non-développeur, sans installation locale de Docker.
+- **Interdictions explicites à Codex :** ne pas publier l'image dans Scaleway avant accord ; ne pas fusionner PR #23 ; ne pas modifier `main` ; ne pas déployer Container/Job ; ne pas modifier l'API/worker existants ; ne pas appliquer la migration SQL 009 ; ne pas toucher à Object Lock ni aux photos/secrets de production.
+
+### Plan de reprise précis lorsque Codex répond
+
+1. **Lire son rapport et vérifier sur GitHub** le commit, la PR #23, les fichiers de workflow/Docker et les tests. Identifier toute permission requise pour le registre et tout risque de déclenchement automatique. **Ne pas confondre code committé, workflow exécutable et image publiée**.
+2. **Recueillir l'accord utilisateur avant de lancer** la construction/publication de l'image de test vers Container Registry. Confirmer le registre, le nom, le tag immuable et l'absence de remplacement de l'API `og-mariage-backend` ou du worker `og-mariage-photo-worker`. Vérifier le digest et l'absence de déploiement automatique après publication.
+3. **Organiser une recette réellement isolée**, adaptée au plafond global **20 € TTC tests inclus** : prévoir une base PostgreSQL Serverless de test et la migration `009_s3_backup.sql` sur celle-ci (pas en production), objets synthétiques, compartiments/buckets de recette séparés en cas de test Compliance, et un Job de sauvegarde avec la nouvelle image, secrets référencés sans les exposer.
+4. **Tester les accès réels** : S3 source → destination via `CopyObject`, HEAD et lecture exacte versionnée, SHA-256, reprise après interruption, absence de doublons, refus API backend/worker sur le bucket de sauvegarde, refus de suppression par le Job, accès opérateur secours, et connexion SQL Serverless en TLS. Vérifier les permissions exactes sans élargir aveuglément le périmètre du backend.
+5. **Tester les règles fonctionnelles** du CDC §10 : contrôle 07:00, ouverture globale 08:00 malgré incident, photo `ready` non sauvegardée invisible à 08:30 puis visible à 09:00, poursuite de sauvegarde, photos tardives, retrait avec reçu de navigateur, restauration admin et protection des URL signées. Distinguer simulation horaire et preuve sur Scaleway réel.
+6. **Mesurer coûts et charge** sur l'environnement de recette, vérifier les 750 Go gratuits annoncés jusqu'au **6 mars 2027** et les frais non couverts (requêtes, réseau, Serverless Jobs, Secret Manager, SQL, registre). Décider de la fin des envois et du Job en préservant les retries hors ligne.
+7. **Avant production :** obtenir un nouvel accord explicite pour migration SQL, déploiement de la PR et mise en service des Jobs ; procéder à la purge contrôlée des données de test : **zéro photo test et zéro ancienne version dans les deux buckets définitifs, zéro ligne de test dans PostgreSQL**. Ensuite seulement activer Object Lock **COMPLIANCE 30 jours** sur le bucket définitif (durée déjà approuvée), vérifier la politique effective sans déposer d'objet de test sous verrou 30 jours.
+8. **Réactiver le worker de dérivés le 30/12/2026 à 18:00** : CRON `0 3 1 * *` → `*/5 * * * *`, rappel ChatGPT préexistant. Le Job de sauvegarde aura sa **propre** programmation, durée de service et alerte ; ne pas les confondre.
+9. Après recette et déploiement autorisé : test final de la galerie et de l'administration ; QR code et consignes invités ; surveillance pendant le mariage ; récupération et contrôle des originaux sur deux supports personnels après l'événement.
+
+### Travaux parallèles possibles sans dépendre de Codex
+
+- **Vérifier la facturation réelle Scaleway à date**, la franchise Object Storage et les dépenses de Secret Manager / SQL / Registry, sans modifier la configuration.
+- **Décider de la fenêtre d'envoi et de rattrapage** après minuit le 01/01 : une photo envoyée hors ligne peut arriver tard ; ne pas stopper les Jobs automatiquement avant la fin souhaitée.
+- Préparer le **plan de recette** avec photos synthétiques, critères de réussite et budget maximum de tests, mais **ne pas créer de ressources payantes sans accord**.
+- Préparer QR code, consignes invités, tests visuels et procédure de support sans toucher à l'API en production.
+
+**État au moment de ce relevé :** Codex travaille ; son résultat n'est pas encore connu. La bucket policy S3 et les deux secrets de l'identité `og-mariage-backup` ont été préparés et vérifiés sur captures ; image de recette, Job de backup et migration SQL en recette restent à réaliser. Aucune sauvegarde secondaire réelle n'est confirmée.
