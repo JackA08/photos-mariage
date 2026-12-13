@@ -75,13 +75,13 @@ sur le plafond indicatif.
 
 Simulation du 13 décembre 2026. La sauvegarde en ligne remplace le disque connecté pendant l'événement. Prévoir toujours un rapatriement final. Une seule version par original, hors éventuelles réparations, autres projets et objets temporaires.
 
-| Scénario | Copie supplémentaire | Principal et copie | Première relecture SHA | Stockage supplémentaire sur 30 jours hypothétiques, mois de 730 h |
+| Scénario | Copie supplémentaire | Principal et copie | Première relecture SHA | Stockage supplémentaire sur 30 jours, mois de 730 h |
 | --- | ---: | ---: | ---: | ---: |
 | 4 000 × 4 Mo | 16 Go | 34,68 Go | 16 Go | 15,78 Go·mois |
 | 20 000 × 4 Mo | 80 Go | 173,40 Go | 80 Go | 78,90 Go·mois |
 | 20 000 × 8 Mo | 160 Go | 333,40 Go | 160 Go | 157,81 Go·mois |
 
-La [FAQ Object Storage](https://www.scaleway.com/en/docs/object-storage/faq/) décrit 750 Go sur 90 jours. Seul le solde effectif et l'éligibilité des deux buckets permettront de compter 0 € de stockage additionnel. La rétention de 30 jours n'est pas approuvée et son expiration ne supprime pas les données. Compter la durée réelle et toutes les versions.
+La [FAQ Object Storage](https://www.scaleway.com/en/docs/object-storage/faq/) décrit 750 Go sur 90 jours. Seul le solde effectif et l'éligibilité des deux buckets permettront de compter 0 € de stockage additionnel. La rétention approuvée de 30 jours est réservée à la phase définitive. Son expiration ne supprime pas les données. Compter la durée réelle et toutes les versions.
 
 À 500 mVCPU et 1 Go, les exemples de la [FAQ Jobs](https://www.scaleway.com/en/docs/serverless-jobs/faq/) donnent 0,000010 € par vCPU·s et 0,000002 € par Go·s. Avec TVA supposée de 20 %, hors franchise, cela représente 0,03024 € TTC par heure cumulée, soit 0,15 € pour 5 h ou 1,03 € pour 34 h. Deux jours entiers à 5 minutes donnent 576 démarrages, 1 728 accès à trois secrets et environ 0,15 € de calcul à 30 secondes facturées par passage, ou 1,45 € à 5 minutes. Ajouter le rattrapage et les essais. Comparer aux franchises mensuelles réellement disponibles, y compris lors du changement de mois.
 
