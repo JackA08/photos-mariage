@@ -1098,3 +1098,14 @@ Parcours idéal à tester :
 - Correspond exactement à la référence API de secours identifiée par Codex dans `docs/MISE-EN-SERVICE-23.md`. **Digest connu antérieurement via registre :** `sha256:77ce70430acd572933540519149baed4bef7952fbcac53364fff3016ec218aea`. Sa disponibilité actuelle dans Registry et sa concordance exacte tag→digest sont **à revérifier avant bascule** ; une image configurée ne prouve pas qu'on puisse la retélécharger pour un rollback.
 - Port 3000 confirmé par capture précédente. Ancienne image **à ne pas supprimer/purger**.
 - **Prochaine action en lecture seule :** relever l'image, le tag et les paramètres (ressources, timeout, commande/arguments, secrets référencés, trigger et fuseau) du Job actuel `og-mariage-photo-worker`. Ne pas déployer, fusionner PR23, créer le Job de sauvegarde ni toucher aux configurations sans accord.
+
+## 76. Capture Scaleway — image et dimensionnement du worker photo actuel (13/12/2026)
+
+**Source : capture utilisateur Scaleway Serverless Jobs > `og-mariage-photo-worker` > Settings, haut de page.**
+
+- Le Job de traitement d'images existant **`og-mariage-photo-worker`** utilise la même image que l'API de secours, tag **entièrement visible** sur la capture : `rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api:04995f051414aa05154d6c4601cc4a9f2625312d-47884080807-1`.
+- Ressources du Job : **1 120 mVCPU**, **2 048 MB RAM**.
+- Onglet **Triggers (1)** visible, confirmant l'existence d'un déclencheur mais **ne prouvant pas la valeur de son CRON** ; la dernière valeur déclarée par l'utilisateur reste `0 3 1 * *` et doit être remise à `*/5 * * * *` le 30/12 à 18:00 selon le rappel déjà programmé.
+- **Autres paramètres non visibles** : timeout, commande/arguments, variables et références de secrets, fuseau, rétention des logs et détails d'exécution. Ne jamais exposer les valeurs de secrets. L'utilisateur doit faire défiler la page Settings et envoyer une capture de timeout et commande/arguments (en masquant toute valeur sensible).
+- **Attention** : le nom de l'image actuellement configurée est confirmé pour API et worker, mais la disponibilité de son tag et le digest correspondant dans Container Registry sont à revalider avant tout rollback. Le **Job de sauvegarde**, distinct, n'est pas encore créé. Ne pas modifier le Job de traitement actuel.
+- **PR #23** reste ouverte/non fusionnée, et aucune migration SQL, publication ou déploiement n'a été exécuté à cette étape.
