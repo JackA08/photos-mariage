@@ -303,3 +303,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Leur nom suggère respectivement accès base de données et stockage, mais **leurs droits et ressources visés ne sont pas encore vérifiés** : le nom d'une politique ne suffit pas pour conclure à l'isolation du bucket de sauvegarde.
 - **Prochaine action de lecture seule :** ouvrir la politique `og-mariage-storage-access` et relever explicitement scope et permission sets, sans retirer une politique ni changer les permissions. Vérifier si une règle couvre tous les buckets du projet ou uniquement le bucket principal.
 - **État d'infrastructure :** aucune politique IAM n'a été modifiée pendant cet audit.
+
+## 20. Journal — Ensembles de permissions Object Storage du backend (13 décembre 2026)
+
+**Source : capture Scaleway de la section Permission sets de la politique `og-mariage-storage-access`.**
+
+- Ensembles de permissions visibles : **`ObjectStorageObjectsRead`** et **`ObjectStorageObjectsWrite`**.
+- Ces valeurs confirment des droits de lecture/écriture d'objets, **pas** le périmètre effectif des buckets concernés. La capture ne montre ni Scope ni politique propre au bucket. Ne pas conclure que le bucket de sauvegarde est isolé ou accessible sans cette vérification.
+- **Prochaine vérification :** obtenir la section Scope/Resources de cette politique, puis les bucket policies du principal et du secondaire, sans rien modifier.
+- **Objectif :** garantir que l'API existante n'a aucun accès au bucket de sauvegarde tout en conservant ses droits nécessaires sur le bucket principal.
