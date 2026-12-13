@@ -1241,3 +1241,14 @@ Parcours idéal à tester :
 - **Prochaines étapes préparatoires à la publication autorisée par l'utilisateur :** ouvrir GitHub Settings → Environments ; ajouter la branche exacte `main` aux branches autorisées de **`scaleway-registry-publish`** et **`scaleway-backup-test`** en conservant les reviewers/protections ; vérifier la présence du secret historique `SCW_REGISTRY_SECRET_KEY` et du secret dédié `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY` (non attesté, une identité/clé Registry peut encore être nécessaire). Ne pas afficher les valeurs. **Important : permission ContainerRegistryFullAccess scoped projet partagée avec prod, sans isolation par image** ; ne pas toucher à l'image de secours.
 - Avant `publish=true`, vérifier branche main, confirmations exactes `PUBLISH-SCALEWAY` pour API et `PUBLIER-RECETTE-3861368` pour backup, résultat de vérification, approbation d'environnement et absence d'écrasement de tag. Les images publiées ne sont pas automatiquement déployées.
 - Aucun déploiement API, Job, migration SQL, suppression ni activation Object Lock réalisé.
+
+## 84. Capture GitHub — environnement de publication API à sécuriser avant ajout main (13/12/2026)
+
+**Source : capture utilisateur GitHub Settings → Environments → Configure `scaleway-registry-publish`.**
+
+- **Deployment protection rules :** `Required reviewers` **non coché**, `Wait timer` **non coché**, `Allow administrators to bypass configured protection rules` **coché**. Contrairement à `scaleway-backup-test`, ce premier environnement ne requiert pas encore d'approbation humaine.
+- **Deployment branches and tags :** `Selected branches and tags`, **1 branche autorisée `develop-v2.1`**, **0 tag**. **`main` n'est pas encore autorisée** pour la publication API.
+- **Environment secrets :** **« This environment has no secrets »**. Cela **n'exclut pas** la présence d'un secret de niveau repository nommé `SCW_REGISTRY_SECRET_KEY`, que le workflow API attend ; il faudra vérifier son existence sans révéler sa valeur.
+- **Environment variables :** aucune.
+- **Action demandée à l'utilisateur :** cocher `Required reviewers` et choisir `JackA08`, conserver `Prevent self-review` décoché pour permettre son approbation si Github l'autorise, décocher `Allow administrators to bypass configured protection rules`, enregistrer `Save protection rules`. Puis ajouter la règle `main` sans supprimer `develop-v2.1`, mais **pas encore fait**.
+- **Précondition :** les deux workflows de vérification sur `main` ont réussi (runs API `49172477930` et backup `49172668966`), leurs jobs de publication ont été `skipped`. **Aucune image publiée ni modification du runtime Scaleway**. L'utilisateur a autorisé les publications dans Registry, sans déploiement.
