@@ -124,3 +124,55 @@ Région Scaleway : **fr-par**. Projet connu : **Mariage-311226**. Ne jamais publ
 Après **chaque jalon important** : mettre à jour date, décisions validées, étapes réalisées, preuves de test, PR/commits, état Scaleway confirmé, risques et prochaines actions. Ne jamais publier de secrets. Si une situation n'est pas vérifiée, la marquer **« à vérifier »** et ne pas la présenter comme certaine.
 
 Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de reprise d'une nouvelle conversation.
+
+## 10. Politique de mise à jour automatique autorisée par le propriétaire — 13 décembre 2026
+
+**Autorisation explicite :** après **chaque étape importante du projet O&G**, l'assistant ChatGPT peut **mettre à jour directement ce seul document de suivi** (`docs/ETAT_PROJET.md`) sans demander à nouveau l'accord, à condition d'avoir accès à GitHub. Cette autorisation s'applique également à la consolidation des preuves et des décisions dans ce document. Elle **n'autorise pas** à modifier le code applicatif, les autres fichiers sans accord, les PR, les données, le déploiement ou l'infrastructure Scaleway.
+
+**Une étape importante signifie notamment :**
+- Arbitrage fonctionnel validé ou modifié par l'utilisateur, avec date et raisons.
+- Conclusion de Codex, audit ou test donnant lieu à une décision, avec lien vers la branche, PR ou rapport.
+- Code développé, PR créée, mise à jour, fusionnée ou abandonnée ; distinguer état sur branche et état déployé.
+- Changement de configuration réelle de l'API, SQL, buckets, IAM, worker, trigger, administration ou galerie.
+- Test représentatif sur vrai iPhone/Android ou sur Scaleway réel, avec quantité, durée, environnement, erreurs et limites.
+- Incident, risque nouveau, régression, mesure du coût ou changement de planning.
+- Préparation de la cérémonie, recette finale et récupération des originaux après mariage.
+
+**Contenu attendu à chaque mise à jour :**
+1. **Horodatage Europe/Paris** et date du constat (ne pas inventer d'heure non vérifiée).
+2. **Résumé des faits nouveaux** et sources contrôlables : commits, numéros de PR, extraits de logs non sensibles, résultats d'outils ou tests déclarés par l'utilisateur.
+3. **Décision et responsable** : validé par utilisateur, proposé par Codex, recommandé par assistant, ou à arbitrer.
+4. **État de réalisation précis** : non commencé, étudié, codé localement, sur branche, PR ouverte, testé localement, testé fournisseur, fusionné, déployé, testé en production.
+5. **Avant/après** lorsqu'une valeur change : CRON, RAM, CPU, seuil d'ouverture, statut, tarifs, ressources et versions.
+6. **Risques / contraintes / retour arrière** en cas d'incident, sans révéler des secrets ou des données personnelles.
+7. **Travail restant**, priorité, dépendances, personne devant agir et prochain jalon.
+8. **Impact sur le budget TTC**, avec source des montants ; inconnu signifie inconnu.
+9. **Conséquences pour les autres PR**, en distinguant les conflits de branche et les dépendances.
+10. **Lien vers la preuve et sa date**, et mention « à vérifier » pour tout ce qui n'a pas été constaté.
+
+**Règles de fiabilité et de conservation :**
+- **Ne pas réécrire ou supprimer silencieusement l'historique** des décisions et des tests ; conserver les résultats antérieurs même s'ils sont dépassés, en les marquant obsolètes et en ajoutant une rectification datée.
+- Garder des **chiffres exacts**, unités, tailles et périmètres, ne pas transformer une simulation en validation fournisseur.
+- **Ne pas écraser les modifications d'un autre intervenant** : relire le fichier et son SHA avant d'écrire, puis recommencer après un conflit de version.
+- Éviter les secrets, mots de passe, clés, adresses personnelles et données individuelles des invités.
+- Pour chaque action à risque, appliquer les autorisations spécifiques du projet ; **la permission de tenir ce journal n'est pas une permission de déployer**.
+- Une nouvelle conversation peut mettre ce document à jour **sans nouvelle autorisation** du propriétaire pour la seule documentation.
+- Les mises à jour **pendant une conversation** peuvent être effectuées immédiatement après les jalons. Les changements effectués **hors conversation** exigent une automatisation programmée ; ils ne sont pas surveillés en continu.
+
+### Journal des modifications de ce suivi
+
+| Date | Modification | Source / preuve |
+| --- | --- | --- |
+| 13/12/2026 | Première consolidation : architecture, PR #23/#24, tests réels et locaux, règles de publication 08:00/09:00, CRON du worker, jalons. | Conversation O&G, GitHub |
+| 13/12/2026 | L'utilisateur autorise explicitement la mise à jour autonome de `ETAT_PROJET.md` après chaque jalon, avec conservation du maximum d'informations vérifiables. | Instruction explicite dans la conversation |
+
+### Statut des informations actuellement manquantes ou à approfondir
+
+- État actuel du code en cours de Codex sur la PR #23, résultats des derniers tests et évolutions apportées depuis sa consigne de refonte : **à vérifier**.
+- Date de mise en service réelle du second bucket / Job de sauvegarde : **non attestée**.
+- Coût TTC de chaque ressource Scaleway, remises actives et impact de l'exécution à vide : **à vérifier sur la facturation**.
+- Preuve physique que les originaux et leurs versions sauvegardées sont restituables, y compris si l'original principal disparaît : **recette future**.
+- Compatibilité IAM / Object Lock / PostgreSQL SQL Serverless en conditions réelles : **recette future**.
+- Résultat de test d'ouverture réelle / virtuelle entre 07:00, 08:00 et 09:00, notamment les accès par URL signées : **à tester**.
+- Validations finales Safari iOS et Android de retrait/restauration, téléchargement et recherche : **à tester**.
+- Confirmation de la date de fin des envois et de l'arrêt programmé de chaque Job : **à vérifier**.
