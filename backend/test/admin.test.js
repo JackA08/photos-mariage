@@ -43,6 +43,10 @@ test("admin sessions expire and revoke, and settings changes are authenticated a
   const scheduled = await (await request(gallery, "PATCH", token, { opensAt: "2099-01-01T08:00:00+01:00" })).json();
   assert.equal(scheduled.opened, false);
   assert.equal(scheduled.opensAt, "2099-01-01T07:00:00.000Z");
+  assert.equal((await request(gallery + "/open", "POST", token)).status, 423);
+  assert.equal((await request(gallery, "PATCH", token, { opensAt: "2026-01-01T08:00:00+01:00" })).status, 423);
+  await pool.query("UPDATE archive_health SET healthy = true");
+  await pool.query("INSERT INTO archive_runs(id,manifest_sha256,photo_count,total_bytes) VALUES(gen_random_uuid(),repeat('a',64),0,0)");
   assert.equal((await (await request(gallery + "/open", "POST", token)).json()).opened, true);
   assert.equal((await (await request(gallery + "/lock", "POST", token)).json()).forcedLocked, true);
   assert.equal((await request("/v1/photos")).status, 423);

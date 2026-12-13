@@ -2,7 +2,7 @@
 
 const { scrypt, timingSafeEqual, randomBytes } = require("node:crypto");
 const { promisify } = require("node:util");
-const { ApiError, sha256, invalid } = require("./http");
+const { ApiError, sha256, invalid, photoId } = require("./http");
 const { galleryStatus } = require("./gallery");
 const { transaction } = require("./uploads");
 
@@ -123,6 +123,19 @@ function installAdmin(app, { pool, adminPasswordHash, corsOrigins }) {
     response.json(await withAdmin(pool, request, (db) => galleryStatus(db)));
   });
 
+  app.post("/v1/admin/photos/:photoId/restore", async (request, response) => {
+    await withAdmin(pool, request, async (db) => {
+      const id = photoId(request);
+      const result = await db.query(`
+        UPDATE photos SET hidden_at = NULL, withdrawal_nonce = gen_random_uuid()
+        WHERE id = $1 AND hidden_at IS NOT NULL
+      `, [id]);
+      if (!result.rowCount) throw new ApiError(404, "PHOTO_NOT_FOUND", "Photo retirée introuvable.");
+      await db.query("INSERT INTO visibility_audit(photo_id,action) VALUES ($1,'restore')", [id]);
+    });
+    response.sendStatus(204);
+  });
+
   async function changeGallery(request, response, action) {
     const changed = await withAdmin(pool, request, async (db) => {
       if (action === "schedule") {
@@ -140,6 +153,9 @@ function installAdmin(app, { pool, adminPasswordHash, corsOrigins }) {
         `, [lock]);
       }
       const state = await galleryStatus(db);
+      if (action !== "lock" && !state.opened && (action === "open" || state.opensAt <= new Date())) {
+        throw new ApiError(423, "BACKUP_REQUIRED", "Sauvegarde vérifiée requise.");
+      }
       await audit(db, action, state);
       return state;
     });

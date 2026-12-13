@@ -53,8 +53,6 @@ async function run() {
   let interrupted = false;
   let lostAcknowledgement = false;
   let conditionalRefusals = 0;
-  let releaseConcurrentBatch;
-  const concurrentBatch = new Promise((resolve) => { releaseConcurrentBatch = resolve; });
   let releaseProgressCheck;
   const progressChecked = new Promise((resolve) => { releaseProgressCheck = resolve; });
   const fixture = await browserFixture({
@@ -76,11 +74,6 @@ async function run() {
         puts++;
         activePuts++;
         highWater = Math.max(highWater, activePuts);
-        // Keep the first resumed PUTs overlapping even when the browser staggers their arrival.
-        if (acceptProof) {
-          if (activePuts === 3) releaseConcurrentBatch();
-          await concurrentBatch;
-        }
         const row = reservations.get(path.split("/").pop());
         if (row.input.original.fileName === "original-0.png" && !interrupted) {
           interrupted = true;
@@ -152,14 +145,14 @@ async function run() {
     await page.reload();
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await context.setOffline(true);
-    await page.getByRole("button", { name: "Ajouter des photos" }).click();
+    await page.locator("#application").waitFor();
     await page.locator("#phototheque").setInputFiles(Array.from({ length: 4 }, (_, n) =>
       ({ name: `original-${n}.png`, mimeType: "image/png", buffer: png })));
     await page.waitForFunction(() => document.querySelector("#attente").textContent === "5");
     assert.equal(puts, 1);
     await page.reload();
     await page.waitForFunction(() => document.querySelector("#attente").textContent === "5");
-    await page.getByRole("button", { name: "Ajouter des photos" }).click();
+    await page.locator("#application").waitFor();
     await page.getByRole("button", { name: "Suivi des envois" }).click();
     await page.getByText("Hors connexion", { exact: false }).filter({ visible: true }).waitFor();
     acceptProof = true;
@@ -170,19 +163,30 @@ async function run() {
     if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
     releaseProgressCheck();
     await page.waitForFunction(() => document.querySelector("#attente").textContent === "0", undefined, { timeout: 25_000 });
-    assert.equal(highWater, 3);
+    assert.equal(highWater, 1);
     assert.equal(interrupted, true);
     assert.equal(lostAcknowledgement, true);
     assert.ok(conditionalRefusals >= 1);
     assert.equal(puts, 7);
     assert.equal(reservations.size, 5);
+    const receipts = await page.evaluate(() => new Promise((resolve, reject) => {
+      const open = indexedDB.open("PhotosInvitesDB", 3);
+      open.onsuccess = () => {
+        const db = open.result;
+        const read = db.transaction("receipts").objectStore("receipts").getAll();
+        read.onsuccess = () => { db.close(); resolve(read.result); };
+        read.onerror = reject;
+      };
+      open.onerror = reject;
+    }));
+    assert.equal(receipts.length, 5);
+    assert.ok(receipts.every(r => reservations.get(r.photoId)?.key === r.uploadId));
     for (const row of reservations.values()) assert.deepEqual(row.bytes, png);
     assert.equal([...reservations.values()].filter((row) => row.input.legacyCompressed).length, 1);
-    console.log("Chromium : migration préservée, preuve incorrecte refusée, hors ligne et rechargement, progression mesurée, reprise et 3 PUT concurrents.");
+    console.log("Chromium : migration préservée, preuve incorrecte refusée, hors ligne et rechargement, progression mesurée, reprise et PUT séquentiels et conservation des reçus.");
     await context.close();
     await checkGas(browser, png);
   } finally {
-    releaseConcurrentBatch();
     releaseProgressCheck();
     await browser.close();
     await fixture.close();

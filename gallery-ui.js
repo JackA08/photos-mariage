@@ -13,7 +13,7 @@
     return `${day} à ${hour}H${minute === "00" ? "" : minute}`;
   }
 
-  function create({ api, getGuest, onLock }) {
+  function create({ api, receipt, getGuest, onLock }) {
     const get = (id) => document.getElementById(id);
     const grid = get("galleryGrid");
     const previous = get("previousPhotos");
@@ -23,6 +23,7 @@
     const image = get("photoGrande");
     const photoStatus = get("photoNotice");
     const download = get("downloadPhoto");
+    const withdraw = get("withdrawPhoto");
     const share = get("sharePhoto");
     const search = get("rechercheGalerie");
     let history = [null];
@@ -122,9 +123,38 @@
       load();
     }
 
+    function clearWithdrawal() {
+      withdraw.hidden = true;
+      withdraw.onclick = null;
+    }
+
+    async function checkOwnership(id, request) {
+      const key = await receipt(id);
+      if (!key || request !== previewRevision) return;
+      const { nonce } = await api.ownership(id, key);
+      if (!nonce || request !== previewRevision) return;
+      withdraw.hidden = false;
+      withdraw.onclick = async () => {
+        if (!window.confirm("Retirer cette photo de la galerie ? L’original sera conservé. Seul l’administrateur pourra la rétablir.")) return;
+        clearWithdrawal();
+        try {
+          if (await receipt(id) !== key || request !== previewRevision) throw new Error();
+          await api.withdraw(id, key, nonce);
+          if (request === previewRevision) {
+            close();
+            refresh();
+          }
+        } catch {
+          if (request === previewRevision) photoStatus.textContent = "Retrait impossible. Actualisez la galerie.";
+        }
+      };
+    }
+
     async function preview(photo) {
       const request = ++previewRevision;
       selected = photo;
+      clearWithdrawal();
+      checkOwnership(photo.id, request).catch(() => { /* Lecture seule sans preuve. */ });
       if (!modal.open) modal.showModal();
       image.removeAttribute("src");
       download.hidden = share.hidden = true;
@@ -187,6 +217,7 @@
     }
 
     function close() {
+      clearWithdrawal();
       previewRevision++;
       selected = null;
       if (modal.open) modal.close();

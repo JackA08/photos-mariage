@@ -29,6 +29,9 @@ async function main() {
     guestName: index % 2 ? "Ada Test" : "Mina Test"
   }));
   const items = new Map(photos.map((photo, index) => [photo.id, index]));
+  const key = randomUUID();
+  const nonce = randomUUID();
+  let withdrawals = 0;
   let token = null;
   let receivedVariant;
   let galleryGate;
@@ -37,6 +40,15 @@ async function main() {
     async handle(req, res, path) {
       const url = new URL(req.url, fixture.origin);
       if (path === "/v1/gallery/status") return json(res, state);
+      if (path === `/v1/photos/${photos[0].id}/ownership` && req.headers["idempotency-key"] === key) {
+        return json(res, { nonce });
+      }
+      if (path === `/v1/photos/${photos[0].id}/withdraw` && req.headers["idempotency-key"] === key) {
+        assert.equal(JSON.parse(await body(req)).nonce, nonce);
+        withdrawals++;
+        res.writeHead(204).end();
+        return true;
+      }
       if (path === "/v1/photos") {
         await galleryGate;
         if (!state.opened) return json(res, { error: { code: "GALLERY_LOCKED" } }, 423);
@@ -111,7 +123,8 @@ async function main() {
       await page.goto(fixture.origin);
       const shell = await page.evaluate(async () => {
         const { active } = await navigator.serviceWorker.ready;
-        const cache = await caches.open("photos-mariage-v2-8-refonte");
+        if (active.state !== "activated") await new Promise(resolve => active.addEventListener("statechange", resolve, { once: true }));
+        const cache = await caches.open("photos-mariage-v2-22-protection");
         const files = await cache.keys();
         return active.state === "activated" && ["botanique.webp", "cmunrm.ttf", "GreatVibes-Regular.ttf"]
           .every((name) => files.some(({ url }) => url.endsWith("/assets/identite/" + name)));
@@ -161,7 +174,7 @@ async function main() {
       await page.getByRole("button", { name: "Suivi des envois" }).click();
       await contentFits();
       await shot("04-suivi");
-      await page.locator("#suivi .retour-button").click();
+      await page.locator("#suivi [data-action=addition]").click();
       await page.locator("#application .retour-button").click();
       await page.getByRole("button", { name: "Voir la galerie" }).click();
       await page.getByText("01/01/2027 à 8H").waitFor();
@@ -204,6 +217,7 @@ async function main() {
       assert.equal(await page.getByRole("button", { name: "Fermer la photo" }).evaluate((node) => node === document.activeElement), true);
       await page.getByRole("button", { name: "Télécharger l’original" }).waitFor();
       assert.equal(receivedVariant, "consultation");
+      assert.equal(await page.locator("#withdrawPhoto").isHidden(), true);
       const downloading = page.waitForEvent("download");
       await page.getByRole("button", { name: "Télécharger l’original" }).click();
       const downloaded = await downloading;
@@ -212,6 +226,40 @@ async function main() {
       await page.keyboard.press("Escape");
       await page.getByRole("dialog").waitFor({ state: "hidden" });
       assert.equal(await firstPhoto.evaluate((node) => node === document.activeElement), true);
+
+      // Each private context starts without receipts. Simulate a durable upload, then local data loss.
+      const receipt = (remove) => page.evaluate(({ id, key, remove }) => new Promise((resolve, reject) => {
+        const open = indexedDB.open("PhotosInvitesDB", 3);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction("receipts", "readwrite");
+          const store = tx.objectStore("receipts");
+          if (remove) store.delete(id);
+          else store.put({ photoId: id, uploadId: key, status: "ready" });
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onabort = reject;
+        };
+      }), { id: photos[0].id, key, remove });
+      await receipt(false);
+      await firstPhoto.click();
+      const withdraw = page.locator("#withdrawPhoto");
+      await withdraw.waitFor();
+      const before = withdrawals;
+      page.once("dialog", dialog => dialog.dismiss());
+      await withdraw.click();
+      assert.equal(withdrawals, before);
+      await receipt(true);
+      page.once("dialog", dialog => dialog.accept());
+      await withdraw.click();
+      await page.getByText(/Retrait impossible/).waitFor();
+      assert.equal(withdrawals, before);
+      await page.keyboard.press("Escape");
+      await receipt(false);
+      await firstPhoto.click();
+      page.once("dialog", dialog => dialog.accept());
+      await withdraw.click();
+      await page.getByRole("dialog").waitFor({ state: "hidden" });
+      assert.equal(withdrawals, before + 1);
 
       await admin.getByRole("button", { name: "Reverrouiller la galerie" }).click();
       await admin.getByText("Galerie verrouillée.").waitFor();
