@@ -377,3 +377,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Guidage : rechercher le produit `Object Storage` pour voir les permission sets propres au stockage. **Ne pas créer la politique** avant de valider la sélection exacte et le scope.
 - Risque : les politiques IAM au périmètre projet peuvent être plus larges que souhaité ; la restriction d'accès aux sauvegardes nécessitera une bucket policy et des tests réels de refus d'accès. Aucun droit du backend existant ne doit être retiré à l'aveugle.
 - **Statut :** formulaire en cours, politique `og-mariage-backup-access` non confirmée comme créée, aucune modification Scaleway autorisée ou effectuée par l'assistant.
+
+## 28. Journal — Permission sets IAM proposés pour l'identité backup (13 décembre 2026)
+
+**Source : deux captures du formulaire de création IAM Policy, produit Object Storage.** Permission sets visibles : `ObjectStorageBucketPolicyFullAccess`, `ObjectStorageBucketsDelete`, `ObjectStorageBucketsRead`, `ObjectStorageBucketsWrite`, `ObjectStorageFullAccess`, `ObjectStorageObjectsDelete`, `ObjectStorageObjectsRead`, `ObjectStorageObjectsWrite`, `ObjectStorageReadOnly`.
+
+- **Permissions préconisées pour le futur Job `og-mariage-backup` :** `ObjectStorageObjectsRead` et `ObjectStorageObjectsWrite` **seulement**, sous réserve de vérification des opérations S3 réellement autorisées et de la mise en place de règles de bucket restrictives.
+- **Ne pas sélectionner :** permissions de suppression, de gestion des buckets, de gestion des politiques, ni accès général `ObjectStorageFullAccess`.
+- L'encadrement violet autour de `ObjectStorageBucketPolicyFullAccess` sur la capture ne permet pas de confirmer avec certitude si cette option est cochée : **faire vérifier explicitement sa désélection** avant validation.
+- **Limite majeure :** permissions IAM Object Storage au scope du projet `Mariage-311226` ne limitent pas à elles seules le Job aux deux buckets ni les opérations spécifiques de copie ; les bucket policies et les essais de refus effectif restent obligatoires. La simple absence de permission `ObjectsDelete` ne prouve pas l'absence de toute capacité de suppression S3.
+- **Prochaine action :** consulter « Select scope » sans créer encore la politique. Aucun nouveau droit n'est confirmé comme attribué dans les captures.
