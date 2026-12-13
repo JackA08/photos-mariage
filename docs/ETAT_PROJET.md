@@ -293,3 +293,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Aucune application explicitement intitulée « sauvegarde O&G » n'apparaît dans cette liste. Cela ne prouve pas l'absence de droits de sauvegarde ailleurs.
 - **Prochaine vérification :** ouvrir `og-mariage-backend`, relever les politiques/permissions associées sans révéler de secret. Comparer les droits d'accès S3 du backend au besoin d'isoler le futur bucket de sauvegarde ; ne rien retirer aux identités existantes sans tests.
 - **État réel :** IAM non modifié, Job secondaire non créé, migration SQL 009 non appliquée, PR #23 encore non fusionnée selon la vérification précédente.
+
+## 19. Journal — Politiques attachées à l'identité backend (13 décembre 2026)
+
+**Source : capture Scaleway IAM > Applications > `og-mariage-backend` > Groups & Policies transmise par l'utilisateur. Contrôle en lecture seule.**
+
+- La section **Groups** n'affiche aucun groupe d'appartenance visible.
+- La section **Policies** affiche exactement deux politiques attachées : **`og-mariage-db-access`** (1 règle, 1 scope et 1 permission set affichés) et **`og-mariage-storage-access`** (1 règle, 1 scope et 2 permission sets affichés).
+- Leur nom suggère respectivement accès base de données et stockage, mais **leurs droits et ressources visés ne sont pas encore vérifiés** : le nom d'une politique ne suffit pas pour conclure à l'isolation du bucket de sauvegarde.
+- **Prochaine action de lecture seule :** ouvrir la politique `og-mariage-storage-access` et relever explicitement scope et permission sets, sans retirer une politique ni changer les permissions. Vérifier si une règle couvre tous les buckets du projet ou uniquement le bucket principal.
+- **État d'infrastructure :** aucune politique IAM n'a été modifiée pendant cet audit.
