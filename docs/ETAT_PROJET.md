@@ -1109,3 +1109,15 @@ Parcours idéal à tester :
 - **Autres paramètres non visibles** : timeout, commande/arguments, variables et références de secrets, fuseau, rétention des logs et détails d'exécution. Ne jamais exposer les valeurs de secrets. L'utilisateur doit faire défiler la page Settings et envoyer une capture de timeout et commande/arguments (en masquant toute valeur sensible).
 - **Attention** : le nom de l'image actuellement configurée est confirmé pour API et worker, mais la disponibilité de son tag et le digest correspondant dans Container Registry sont à revalider avant tout rollback. Le **Job de sauvegarde**, distinct, n'est pas encore créé. Ne pas modifier le Job de traitement actuel.
 - **PR #23** reste ouverte/non fusionnée, et aucune migration SQL, publication ou déploiement n'a été exécuté à cette étape.
+
+## 77. Capture Overview du worker : configuration complémentaire et historique de succès (13/12/2026)
+
+**Source : capture Scaleway Serverless Jobs > `og-mariage-photo-worker` > **Overview** communiquée par l'utilisateur.**
+
+- Job en région **PAR**, ressources **1 120 mVCPU**, **2 048 MB RAM**, **1 000 MB stockage éphémère**.
+- Champ **Secret reference : 3/20** (nombre de références ; ni noms ni valeurs visibles, ne pas les demander).
+- Historique « Job runs » visible avec **huit exécutions réussies** sur les dates 7, 9 et 13 décembre 2026 ; 13/12 à **18:19** durée ~**1 min 18 s**, et 13/12 à **18:40** durée ~**5 s**. Les heures de l'interface et leur fuseau exact doivent être interprétés avec prudence ; l'historique est une preuve d'exécution mais pas de tous les traitements possibles.
+- Panneau **Monthly estimated cost** montre une **estimation 1,64 €** (Memory 0,43 €, mVCPU 1,21 €) pour des hypothèses affichées « Average active time = 1 hour/day » ; **n'est ni une facture ni la dépense réellement encourue**.
+- Capture de l'onglet Overview, **pas** de la section basse de Settings demandée précédemment. La commande, les arguments et le timeout restent **inconnus** ; prochaine manipulation : Settings puis défiler pour les voir, sans aucune modification ni révélation de secrets.
+- L'image exacte du Job a été confirmée en section 76 : `rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api:04995f051414aa05154d6c4601cc4a9f2625312d-47884080807-1`.
+- **Aucune opération de fusion/déploiement/migration/création de Job backup n'est autorisée par la capture.**
