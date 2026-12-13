@@ -245,3 +245,41 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 5. Vérifier la configuration effective via API/outil S3 (mode et durée de rétention par défaut) **sans upload de test**. Différencier la preuve de configuration de la preuve comportementale qui ne peut être démontrée sur le bucket définitif sans y écrire un objet.
 
 **Décision à maintenir :** 30 jours Compliance validés pour les vraies photos, mais **moment d'activation** soumis à la fin de la recette et purge finale. Aucun Object Lock activé dans cette conversation ; attendre la confirmation effective via console avant de décrire un état actif.
+
+## 17. Journal — PR #23 refondue par Codex au commit 79e32ea (13 décembre 2026)
+
+**Preuves consultées :** [PR #23](https://github.com/JackA08/photos-mariage/pull/23) ouverte et non fusionnée, tête GitHub `79e32ea0d2932928ff51e369b3ca77cd70c41297` ; [guide technique](https://github.com/JackA08/photos-mariage/blob/feature/22-protection-galerie/docs/GUIDE-SAUVEGARDE-SCALEWAY.md) ; [architecture](https://github.com/JackA08/photos-mariage/blob/feature/22-protection-galerie/docs/protection-22.md) ; [migration 009](https://github.com/JackA08/photos-mariage/blob/feature/22-protection-galerie/backend/migrations/009_s3_backup.sql) ; [budget actualisé](https://github.com/JackA08/photos-mariage/blob/feature/22-protection-galerie/docs/BUDGET-SCALEWAY.md). Codex a fourni les résultats suivants, déclaratifs tant que les journaux d'exécution n'ont pas été contrôlés séparément.
+
+### État exact : développé sur branche, pas déployé
+
+- **Nouvelle architecture codée :** `backend/src/archive.js`, `backup-store.js`, `gallery.js`, `admin.js` et leurs tests. Job autonome exécutant `node src/archive.js`, copie S3 `CopyObject`, HEAD puis lecture de version exacte, SHA-256 en flux, protection contre doublons, reprise, gestion des erreurs et mode `VERSIONED` ou `COMPLIANCE` configurable.
+- **Schéma PostgreSQL additionnel `009_s3_backup.sql` :** `gallery_time()`, `backup_runs`, `backup_lease` avec expiration, `s3_backups` par photo (bucket, clé, version, empreinte, octets, protection, rétention, vérifications et erreurs). Il ne faut pas attribuer aux anciennes preuves de copie disque la valeur de preuves S3.
+- **Cadence interne :** au plus six copies concurrentes, arrêt de nouvelles prises après 210 s ; bail de 15 minutes avec un seul titulaire ; durée maximale du Job recommandée inférieure au bail (guide : 10 minutes). Le Job ne configure ni bucket ni politique Object Lock.
+- **Horaires :** contrôle du 01/01 à 07:00 ; ouverture à 08:00 même si sauvegarde incomplète ; jusqu'à 09:00 seules les photos `ready`, non retirées, et vérifiées sont publiables sous réserve des exceptions de continuité pour des photos déjà publiables ; après 09:00 toutes les photos `ready` non retirées deviennent visibles. Verrouillage manuel admin prioritaire ; ouverture anticipée n'avance pas le seuil de 09:00 ; URL signées existantes valables jusqu'à 5 minutes. Ces détails nécessitent une recette explicite.
+- **Retrait/restauration :** preuve de possession par reçu d'envoi IndexedDB, retrait logique, restauration admin, pas de suppression physique ; une récupération technique d'original ne doit jamais lever `hidden_at`.
+- **Tests déclarés par Codex :** 53/53 tests Node, 0 échec, 0 ignoré ; syntaxe ; Chromium sur 4 formats ; scénarios 07:00, 08:00, 08:30, 09:00 ; erreurs/reprise, concurrence, SHA-256 et versions S3, retrait et restauration, upload hors ligne. **Les règles IAM, réponses Object Lock et la plupart des échanges fournisseur sont simulés/localisés : ce n'est pas une validation réelle sur Scaleway.**
+- **PR :** 28 chemins modifiés par rapport à `main` (la synthèse Codex évoque 20 fichiers nouveaux ou mis à jour dans la seule dernière étape ; ne pas confondre avec l'ensemble de la PR). Aucune fusion ni déploiement.
+- **Documentation ajoutée :** `docs/GUIDE-SAUVEGARDE-SCALEWAY.md`, `docs/protection-22.md` adapté, `docs/BUDGET-SCALEWAY.md` enrichi. Ces documents doivent être relus avant configuration.
+- **Coût déclaré par Codex :** 3–5 € TTC pour la sauvegarde en enveloppe provisoire et environ 1,03 € TTC pour 34 h de fonctionnement continu selon un exemple théorique, hors franchises et frais annexes ; non vérifié sur la facturation réelle.
+
+### Écart à corriger entre documentation Codex et décisions utilisateur
+
+- Le guide PR #23 indique encore **« 30 jours reste une suggestion »**. **Cette décision a déjà été approuvée explicitement le 13/12/2026 : rétention Object Lock Compliance de 30 jours pour les vraies photos du mariage.**
+- **L'activation est en revanche différée** jusqu'à la purge complète des données de test : l'utilisateur exige **zéro photo de test et zéro ancienne version** dans les deux buckets, ainsi qu'aucune donnée de test dans PostgreSQL, avant le mariage.
+- Le bucket de sauvegarde définitif `og-mariage-backup-2026` est **déjà créé, privé et versionné**. Object Lock **non activé à la dernière vérification** ; ne pas recréer le bucket principal ou le second bucket. Il faut configurer IAM, secrets, Job, migration 009 et déclencheurs après recette et accord spécifique.
+- Pour démontrer le comportement Compliance sans conserver de test verrouillé 30 jours dans le bucket définitif : employer un **bucket de recette séparé** avec courte rétention décidée, puis contrôler la politique définitive sans upload après purge. Ne jamais présenter le contrôle de configuration comme un test comportemental direct.
+
+### Recette bloquante avant toute fusion / mise en production
+
+1. Vérifier la connexion TLS/IAM du nouveau **Job de sauvegarde** vers PostgreSQL Serverless Scaleway, sans élargir les accès de production par facilité.
+2. Tester la matrice des permissions S3 : l'API/worker actuel ne doivent pas lire ni supprimer le bucket secondaire ; le Job ne doit pas pouvoir supprimer les versions sauvegardées.
+3. En recette isolée : copie d'originaux synthétiques, versions S3, SHA-256, reprise après coupure, anti-doublons, concurrence et restauration depuis une version protégée.
+4. Tester Compliance sur un **bucket de recette distinct** et la protection des versions ; confirmer l'absence de fichiers de test verrouillés dans le bucket final.
+5. Contrôler exactement les règles horaires (en particulier une sauvegarde manquante à 08:30 puis une publication à 09:00), les URL signées, les retraits/restaurations.
+6. Mesurer les coûts réels, la consommation de secrets, les appels S3, les réveils SQL, les performances et la durée de rattrapage.
+7. Programmer la fin des envois et du Job de sauvegarde sans arrêter une file encore en attente.
+8. Ne pas fusionner `main`, ne pas lancer la migration `009` ni créer le Job en production avant validation explicite.
+
+### Prochaine priorité proposée
+
+**Procéder à une revue de la nouvelle PR puis préparer une recette isolée de la sauvegarde**, sans manipuler pour le moment les deux buckets finaux ni les originaux existants. L'utilisateur doit valider séparément toute création de ressource test payante ou irréversible. L'analyse des permissions et des coûts peut commencer sans modification de Scaleway.
