@@ -708,3 +708,17 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Le stockage de sauvegarde sur 30 jours, les invocations fréquentes de Jobs, la consommation de secrets, les appels S3, l'export final des originaux et la recette isolée peuvent augmenter la dépense.
 - **Aucun plafond automatique** n'est configuré pour arrêter les frais ; comparer régulièrement la facturation à l'enveloppe TTC et vérifier les alertes disponibles avant tests à forte charge.
 - La confirmation du budget ne donne pas autorisation de créer/déployer des ressources. Le Job de sauvegarde n'est pas encore opérationnel ; Codex prépare l'image de recette.
+
+## 57. Journal — Date de fin des envois validée (13 décembre 2026)
+
+**Décision explicite de l'utilisateur : conserver l'envoi des photos ouvert jusqu'au dimanche 3 janvier 2027 à 20:00, heure de Paris (`Europe/Paris`).** Cette échéance remplace les anciennes propositions de fin plus précoce ou de disponibilité limitée au jour du mariage.
+
+### Décision fonctionnelle
+
+- **Date/heure limite pour les nouveaux envois d'invités : `2027-01-03T20:00:00+01:00`**, soit dimanche **03/01/2027 à 20:00** en Europe/Paris.
+- Les invités peuvent reprendre leurs envois différés ou hors ligne avant cette échéance, si le téléphone retrouve la connexion et que l'application et l'API sont accessibles. **Une photo encore uniquement dans la file hors ligne après 20:00 n'est pas garantie envoyée** : prévoir une indication explicite dans l'interface et vérifier le comportement du code.
+- **Galerie :** reste soumise aux décisions distinctes d'ouverture le 01/01/2027 à **08:00**, sauvegardes nécessaires pour publication avant **09:00**, puis affichage des photos `ready` même non sauvegardées secondairement après **09:00**. Cette validation ne change pas ces règles.
+- **Jobs et sauvegarde :** ne pas arrêter automatiquement le traitement des dérivés ni la copie des originaux à 20:00 précises si des envois admis avant cette limite attendent encore d'être finalisés. Prévoir un **rattrapage après 20:00**, avec arrêt conditionné à des files vidées / absence d'erreurs persistantes et à la vérification des copies. L'heure de fin exacte du rattrapage et des déclencheurs **n'est pas encore arbitrée** ; proposer une marge mesurable plutôt que de présumer un arrêt immédiat.
+- **Codex PR #23 :** intégrer cette échéance dans la configuration `BACKUP_END_AT` du Job et son calendrier, sans modifier le système en production tant que la recette ne l'a pas validée. Vérifier également l'existence d'une fermeture des uploads côté serveur et son interaction avec la reprise hors ligne : **à développer/tester si absent**, ne pas annoncer la fonction comme déployée.
+- **Budget :** prendre en compte environ quatre jours de disponibilité du 31/12 au 03/01 inclus, plus rattrapage, au lieu du modèle de 34 heures évoqué précédemment. Recalculer les éventuelles invocations du worker et du backup Job et les coûts totaux sous le plafond cible de **20 € TTC tests inclus**.
+- **Statut :** décision validée, **non encore vérifiée ni implémentée dans le code ou la production**. Ne pas déclencher des ressources Scaleway ni fusionner la PR sur ce seul accord.
