@@ -845,3 +845,14 @@ Consulter **GitHub Settings > Environments**, sans encore créer de secret ni pu
 - **Aucune protection de branche encore confirmée** ; le dernier écran affichait « Deployment branches and tags: No restriction ». Les secrets et variables d'environnement étaient vides.
 - **Étape exacte suivante :** sur la même page, ouvrir **Deployment branches and tags → No restriction**, sélectionner l'option permettant de restreindre à une branche choisie (`Selected branches and tags` le cas échéant), puis ajouter **`feature/22-protection-galerie`** comme seule branche autorisée. Vérifier la configuration enregistrée avant de créer le secret de registre.
 - Le workflow `.github/workflows/registry-manual.yml` attend l'environnement `scaleway-backup-test` et doit exclusivement publier l'image `og-mariage-backup-test:pr23-79e32ea` après validation distincte. **Ne pas déclencher `publish`, ne pas ajouter de secret S3 à GitHub, ne pas toucher à l'environnement historique `scaleway-registry-publish`.**
+
+## 64. Journal — Règle de branche GitHub de recette saisie, avant validation (13/12/2026)
+
+**Source : capture GitHub `Environments → Configure scaleway-backup-test → Add deployment branch or tag rule` fournie par l'utilisateur.**
+
+- Le menu **Deployment branches and tags** affiche désormais **Selected branches and tags** en arrière-plan.
+- Dans la fenêtre d'ajout, **Ref type = Branch**, **Name pattern = `feature/22-protection-galerie`** (correspondance exacte, sans wildcard). Le bouton vert **Add rule** est visible.
+- **La capture ne démontre pas encore l'ajout effectif** : la fenêtre est toujours ouverte. L'utilisateur doit cliquer sur **Add rule**, puis vérifier dans la page que cette branche apparaît dans les règles et qu'aucune autre branche ni tag n'est autorisé.
+- **Statut des protections enregistré précédemment sur déclaration de l'utilisateur :** reviewer `JackA08`, Required reviewers actif, Prevent self-review décoché ; l'option d'interdiction du contournement administrateur devra être confirmée sur la page après sauvegarde si nécessaire.
+- **État des secrets de l'environnement :** aucun secret de publication encore enregistré. Ne pas réutiliser les identifiants S3 du Job. La publication OCI `og-mariage-backup-test:pr23-79e32ea` demeure interdite avant vérification des permissions et accord distinct.
+- **Point de reprise suivant :** obtenir la capture de la règle créée, puis préparer la clé de registre destinée au secret GitHub d'environnement `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY`. Ne pas modifier `main`, l'API/worker de production ou `scaleway-registry-publish`.
