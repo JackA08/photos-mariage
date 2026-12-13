@@ -678,3 +678,33 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Préparer QR code, consignes invités, tests visuels et procédure de support sans toucher à l'API en production.
 
 **État au moment de ce relevé :** Codex travaille ; son résultat n'est pas encore connu. La bucket policy S3 et les deux secrets de l'identité `og-mariage-backup` ont été préparés et vérifiés sur captures ; image de recette, Job de backup et migration SQL en recette restent à réaliser. Aucune sauvegarde secondaire réelle n'est confirmée.
+
+## 56. Journal — Consommation Scaleway relevée par produit (13 décembre 2026)
+
+**Source : deux captures de la vue Scaleway Billing/Consumption, pagination 1/2 et 2/2, fournies par l'utilisateur.** Toutes les lignes portent le projet `Mariage-311226` et la colonne **Cost (VAT excl.)**. **La plage de dates de facturation, l'éventuel total facturé et les crédits additionnels ne sont pas visibles** dans les captures ; le présent relevé additionne strictement les lignes montrées, pas une facture définitive.
+
+| Catégorie / produit | Coût HT affiché |
+| --- | ---: |
+| Registry - External bandwidth | +0,04 € |
+| Registry - Storage | +0,01 € |
+| Multi-AZ Standard free-trial | -0,01 € |
+| Standard Multi-AZ | +0,01 € |
+| Secret Manager | +0,04 € |
+| Serverless Containers - CPU | +0,14 € |
+| Serverless Containers Free Tier | -0,20 € |
+| Serverless Containers - Memory | +0,06 € |
+| Serverless Jobs - CPU | +0,01 € |
+| Serverless Jobs - CPU Pack | -0,02 € |
+| Serverless Jobs - Memory | +0,01 € |
+| Serverless SQL Database - CPU consumption | +0,75 € |
+| Serverless SQL Database - Storage consumption | +0,05 € |
+| **Net visible HT** | **0,89 €** |
+
+**Groupes nets calculés :** PostgreSQL Serverless **0,80 € HT** ; Container Registry **0,05 € HT** ; Secret Manager **0,04 € HT** ; Object Storage **0,00 € HT** après déduction ; Serverless Containers **0,00 € HT** après franchise ; Serverless Jobs **0,00 € HT** après franchise. **Si TVA à 20 % applicable**, total indicatif **1,07 € TTC**, soit environ **5,4 %** du plafond global **20 € TTC** ; marge indicative **18,93 € TTC** tant que les données et le périmètre facturés ne changent pas.
+
+**Précautions de lecture et suite :**
+- Les remises/crédits apparaissent avec signe négatif ; les agrégats nets peuvent masquer des consommations réelles qui augmenteront quand les franchises seront dépassées.
+- La **période exacte du relevé n'est pas visible** : demander ou vérifier le filtre de date et la facture/consommation totale avant de présenter le 0,89 € HT comme coût cumulé de décembre.
+- Le stockage de sauvegarde sur 30 jours, les invocations fréquentes de Jobs, la consommation de secrets, les appels S3, l'export final des originaux et la recette isolée peuvent augmenter la dépense.
+- **Aucun plafond automatique** n'est configuré pour arrêter les frais ; comparer régulièrement la facturation à l'enveloppe TTC et vérifier les alertes disponibles avant tests à forte charge.
+- La confirmation du budget ne donne pas autorisation de créer/déployer des ressources. Le Job de sauvegarde n'est pas encore opérationnel ; Codex prépare l'image de recette.
