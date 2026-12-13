@@ -1252,3 +1252,13 @@ Parcours idéal à tester :
 - **Environment variables :** aucune.
 - **Action demandée à l'utilisateur :** cocher `Required reviewers` et choisir `JackA08`, conserver `Prevent self-review` décoché pour permettre son approbation si Github l'autorise, décocher `Allow administrators to bypass configured protection rules`, enregistrer `Save protection rules`. Puis ajouter la règle `main` sans supprimer `develop-v2.1`, mais **pas encore fait**.
 - **Précondition :** les deux workflows de vérification sur `main` ont réussi (runs API `49172477930` et backup `49172668966`), leurs jobs de publication ont été `skipped`. **Aucune image publiée ni modification du runtime Scaleway**. L'utilisateur a autorisé les publications dans Registry, sans déploiement.
+
+## 85. Approbation obligatoire configurée pour publication API — confirmation utilisateur (13/12/2026)
+
+**Source : utilisateur « c'est fait » en réponse directe à la consigne de sécuriser l'environnement GitHub `scaleway-registry-publish`.**
+
+- L'utilisateur déclare avoir **activé Required reviewers avec `JackA08` comme approbateur**, laissé `Prevent self-review` décoché, **décoché le contournement administrateur** et cliqué sur **Save protection rules**. **Confirmation déclarative, aucune capture post-sauvegarde reçue** ; revérifier dans la page avant la publication si nécessaire.
+- Au contrôle précédent, le mode de branche était **Selected branches and tags**, avec uniquement `develop-v2.1` et aucun tag ; **`main` n'a pas encore été ajoutée**.
+- **Prochaine action utilisateur :** dans GitHub Settings → Environments → `scaleway-registry-publish` → Deployment branches and tags → **Add deployment branch or tag rule** ; choisir `Branch`, saisir **`main`** (motif exact), **Add rule**. **Ne pas supprimer `develop-v2.1`**, ne pas ajouter de tags.
+- Le workflow API GitHub Actions `49172477930` a été exécuté avec succès (verify PostgreSQL16 et 18 ; publish skipped) et celui de sauvegarde `49172668966` a été validé (verify success ; publish-backup skipped). **Aucune image publiée ni modification du runtime Scaleway**.
+- Après l'ajout de main, vérifier la disponibilité du secret attendu `SCW_REGISTRY_SECRET_KEY` (peut être de niveau repo, bien qu'aucun secret propre à l'environnement ne soit présent). La seconde publication nécessite encore l'adaptation de `scaleway-backup-test` et le secret `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY` non attesté.
