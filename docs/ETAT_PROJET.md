@@ -24,7 +24,7 @@
 | Scaleway Serverless SQL PostgreSQL | Métadonnées, statuts | Base consultée avec DBeaver |
 | Scaleway Object Storage | Originaux, stage, dérivés | Stockage principal fonctionnel |
 | Scaleway Serverless Job `og-mariage-photo-worker` | Dérivés et passage `stored` → `ready` | Exécution manuelle et automatique vérifiées |
-| **Second bucket de sauvegarde** | Copie indépendante des originaux | **Non créé / non déployé à la dernière confirmation** |
+| **Second bucket de sauvegarde** `og-mariage-backup-2026` | Copie indépendante des originaux | **Créé le 13/12/2026, bucket vide sur la capture initiale ; absence de copie automatique et de preuve de protection** |
 | **Second Job de sauvegarde** | Copies et vérifications | **Non créé / non déployé à la dernière confirmation** |
 
 Région Scaleway : **fr-par**. Projet connu : **Mariage-311226**. Ne jamais publier les clés IAM, mots de passe, URL de connexion SQL ni secrets du runtime.
@@ -169,10 +169,23 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 ### Statut des informations actuellement manquantes ou à approfondir
 
 - État actuel du code en cours de Codex sur la PR #23, résultats des derniers tests et évolutions apportées depuis sa consigne de refonte : **à vérifier**.
-- Date de mise en service réelle du second bucket / Job de sauvegarde : **non attestée**.
+- Second bucket **créé** le 13/12/2026, mais **non mis en service comme sauvegarde** ; Job de sauvegarde : **non créé / non attesté**.
 - Coût TTC de chaque ressource Scaleway, remises actives et impact de l'exécution à vide : **à vérifier sur la facturation**.
 - Preuve physique que les originaux et leurs versions sauvegardées sont restituables, y compris si l'original principal disparaît : **recette future**.
 - Compatibilité IAM / Object Lock / PostgreSQL SQL Serverless en conditions réelles : **recette future**.
 - Résultat de test d'ouverture réelle / virtuelle entre 07:00, 08:00 et 09:00, notamment les accès par URL signées : **à tester**.
 - Validations finales Safari iOS et Android de retrait/restauration, téléchargement et recherche : **à tester**.
 - Confirmation de la date de fin des envois et de l'arrêt programmé de chaque Job : **à vérifier**.
+
+## 11. Journal — Création du second bucket (13 décembre 2026)
+
+**Source : capture de la console Scaleway transmise par l'utilisateur dans la conversation O&G.**
+
+- **Bucket créé :** `og-mariage-backup-2026`. La console affichait l'onglet « Files » avec une liste d'objets vide et la zone « Drag and drop files to get started ».
+- **Usage prévu :** copie secondaire des **originaux** du bucket principal `og-mariage-photos`. Ne pas confondre création du conteneur avec copie effective des fichiers.
+- **Configuration demandée pendant la création :** région Paris, visibilité privée, cas d'usage Backup & Archiving ; versionnement, Object Lock et chiffrement spécifique laissés désactivés pour l'instant. **Ces paramètres ne sont pas tous recontrôlés sur l'onglet Settings après création** : les vérifier avant de configurer les droits.
+- **Statut réellement prouvé par la capture :** le bucket existe ; vide à ce moment ; aucune sauvegarde automatique ni politique d'immutabilité n'est établie.
+- **Offre d'essai :** la console affiche **750 Go gratuits au total pour Standard Multi-AZ et Standard One Zone dans l'organisation, pendant 90 jours, expiration le 6 mars 2027**. Cette offre n'établit pas à elle seule la gratuité des API S3, flux, Jobs, PostgreSQL ni la facturation à venir.
+- **Correction :** une réponse précédente mentionnait à tort le 8 mars 2027 ; la date affichée par Scaleway sur la capture est bien le **6 mars 2027**.
+- **Prochaines vérifications :** onglet Settings du second bucket (région, visibilité, classe, versionnement, Object Lock), revue IAM de l'API et du worker existants, choix de la durée de rétention avant toute activation irréversible, adaptation Codex PR #23, tests de copie/restauration S3 et mesure des coûts.
+- **Autorisations :** création du bucket exécutée par l'utilisateur ; aucune autorisation implicite de modifier IAM, activer Object Lock ou déployer un nouveau Job.
