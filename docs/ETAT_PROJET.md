@@ -1359,3 +1359,23 @@ La capture du propriétaire confirme la sélection dans le formulaire de Paris d
 La capture Overview du propriétaire confirme la création de `og-mariage-backup-test` à Paris le 14 décembre. Le Job affiche 560 mVCPU (correction des 580 indiqués en section 91), 1 024 Mo de mémoire, 1 000 Mo de stockage temporaire et trois références de secrets. Aucun déclencheur et aucune exécution. Le nom complet de l’image est tronqué sur cet écran, voir la sélection en section 96.
 
 L’estimateur Scaleway affiche 0,82 € par mois pour une heure active par jour. Coût réel TTC inconnu. Garder le Job inactif pendant le contrôle en lecture seule de schema_migrations dans DBeaver sur og-mariage-db. Les migrations 008 et 009, la connexion TLS du Job et la copie des photos restent à vérifier. Aucune migration ni exécution autorisée par la seule création. Aucun changement de code ou de PR.
+
+## 98. Reprise DBeaver pour un mois (14/12/2026 à 00 h 31 Europe/Paris)
+
+Le propriétaire signale une perte de connexion après un accès d’une heure et demande un mois. Expiration de la clé à vérifier. Aucune nouvelle clé générée à ce stade. Le Job reste sans déclencheur et sans exécution connue.
+
+### Mode opératoire pour la reprise
+
+1. Dans DBeaver, clic droit sur la connexion existante → Modifier la connexion. Repérer le nom d’utilisateur (UUID). Dans Scaleway → IAM → API keys, vérifier l’expiration de la clé DBeaver et le principal associé. Si la clé reste valide, tester une reconnexion avant de la remplacer. Si le principal est inconnu ou partagé avec un service, vérifier son rôle avant de poursuivre.
+2. Si la clé a expiré, générer une clé réservée à DBeaver pour le même principal SQL autorisé. Préférer une identité à droits limités. Description proposée `O&G DBeaver SQL 1 mois`, expiration **1 month**, Object Storage **No**. Vérifier la date affichée. La durée concerne la validité de la clé, une session peut se fermer avant. Conserver la Secret Key dans un gestionnaire de mots de passe. Ne jamais la joindre à une capture ou au journal. Ne modifier aucune clé du Job, de l’API ou du worker.
+3. Dans DBeaver, conserver l’hôte de la base indiqué par Scaleway, le port 5432 et la base og-mariage-db. Utilisateur = UUID du principal IAM propriétaire de la clé. Mot de passe = Secret Key. Conserver TLS avec sslmode=require au minimum. Tester, enregistrer, puis ouvrir un éditeur SQL sur cette connexion.
+4. Exécuter uniquement ces contrôles en lecture seule.
+
+```sql
+SELECT current_database(), current_user;
+SELECT name, applied_at FROM schema_migrations ORDER BY name;
+```
+
+Vérifier la base avant la seconde requête. Relever les lignes 008 et 009 ou leur absence. En cas d’erreur, relever le message expurgé et vérifier identité, droits et TLS avant toute modification. Ne lancer ni migration ni Job. Révoquer la clé temporaire à la fin du besoin. Aucun changement de code ou de PR. Coût TTC de l’usage SQL inconnu.
+
+[Expiration des clés IAM](https://www.scaleway.com/en/docs/iam/credentials/create-api-keys/) · [Connexion PostgreSQL](https://www.scaleway.com/en/docs/serverless-sql-databases/how-to/connect-to-a-database/)
