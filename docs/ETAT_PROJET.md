@@ -622,3 +622,14 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Les sections visibles sont Environment variables, Secrets, Tags et Delete namespace ; aucune référence d'image Docker n'apparaît sur cette capture. Ne pas déduire qu'une image spécifique est utilisée par le conteneur.
 - **Prochaine vérification en lecture seule :** ouvrir l'onglet **Containers (1)**, puis le conteneur hébergé et sa page Overview/Settings pour relever la référence image et la comparer au registre `og-mariage-registry/og-mariage-api` (digest déjà documenté au §51).
 - **Aucune modification effectuée** ; ne pas éditer les variables/secrets du namespace ni utiliser « Delete namespace ». La PR #23 n'est pas considérée comme déployée.
+
+## 53. Journal — Paramètres du conteneur API en production (13 décembre 2026)
+
+**Source : capture Scaleway Serverless Containers > namespace `og-mariage-api` > conteneur `og-mariage-backend` > Overview, fournie par l'utilisateur.**
+
+- **Conteneur identifié :** `og-mariage-backend` dans namespace `og-mariage-api`, région `PAR` ; statut **Ready** au moment de la capture. Dates de création/mise à jour affichées : **7 décembre 2026**.
+- **Ressources :** **500 mVCPU**, mémoire **1,02 Go / 1 024 Mo**, autoscaling **0–3 instances**, timeout **300 s**, port **3000**, HTTP/1, connexions HTTPS only activées.
+- **Réseau :** endpoint public Scaleway affiché, endpoint privé désactivé, aucune private network affichée. Ne pas modifier sans justification, notamment la disponibilité réelle des envois.
+- **Coût affiché dans Options :** simulation mensuelle **9,20 €** avec le réglage de l'estimateur **12 hours/day** ; le détail à l'écran montre mémoire environ **2,63 €** et CPU environ **6,57 €**. **Ne pas confondre simulation avec facturation réelle**, et vérifier la période et les franchises du budget global de 20 € TTC.
+- **Limite de la capture :** aucune référence d'image OCI/Docker dans Overview ; elle n'est pas encore comparée au digest du registre `sha256:77ce70430acd572933540519149baed4bef7952fbcac53364fff3016ec218aea`.
+- **Prochaine vérification :** ouvrir uniquement **Settings du conteneur**, consulter la référence d'image active, sans modifier la configuration, déployer ou remplacer l'image.
