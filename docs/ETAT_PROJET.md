@@ -1345,3 +1345,7 @@ Proposition pour les essais manuels selon backend/src/archive.js au commit 4d21b
 Le propriétaire propose de garder les 20, 21 et 22 décembre inclus pour corriger et retester si nécessaire. Pour ces essais, conserver le Job sans déclencheur et arrêter les lancements manuels après le 22. Cet arrêt repose sur le planning, sans blocage automatique.
 
 Le [code de sauvegarde](https://github.com/JackA08/photos-mariage/blob/4d21be22385dd734312d3517d0be69ec01c0618d/backend/src/archive.js) rejette toute fin antérieure ou égale au 03/01/2027 à 20 h Paris. Conserver la proposition du 04/01 à midi pour BACKUP_END_AT. Avant le mariage, retirer BACKUP_START_AT de test et revoir la fin selon le rattrapage. Aucune modification Scaleway, exécution ou PR à cette étape. Coût TTC des essais éventuels inconnu.
+
+## 95. Contrôle du formulaire avant création (14/12/2026 à 00 h 27 Europe/Paris)
+
+Capture du propriétaire : Job og-mariage-backup-test à Paris, 1 024 Mo, dix variables dont les deux dates de test et trois références en version 1. Les champs Registry namespace, Image et Tag sont encore vides. Sélectionner og-mariage-registry puis og-mariage-backup-test et pr23-3861368. Vérifier ensuite dans Execution la commande node, l’argument src/archive.js et la limite de 10 minutes. Aucune création ni exécution confirmée. Maintenir les contrôles SQL avant lancement et les essais manuels sans déclencheur.
