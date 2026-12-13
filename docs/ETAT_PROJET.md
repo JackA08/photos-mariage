@@ -232,3 +232,16 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 **Recommandation opératoire :** ne pas activer encore Object Lock sur le bucket de sauvegarde définitif (la dernière capture ne montre qu'une boîte de confirmation ouverte). Préférer des tests sur un **bucket de recette jetable distinct** avec sa propre rétention courte à convenir ; ne pas confondre test de rétention avec mise en production. Nettoyer soigneusement le bucket principal, le bucket secondaire, leurs éventuelles versions, et PostgreSQL avant le 31/12 ; confirmer l'absence de photos avant d'activer les protections définitives avec `COMPLIANCE` 30 jours. Si des essais doivent encore avoir lieu sur le bucket définitif, les laisser sans verrouillage Compliance jusqu'à la purge finale. **Ne jamais activer une rétention irréversible avant de vérifier ce plan** et les éventuels frais/droits IAM. La décision sur la durée 30 jours pour les vraies photos reste validée ; seul le **moment de son activation** est différé.
 
 **État vérifié :** le bucket secondaire est privé et versionné ; la confirmation effective d'Object Lock et la présence d'éventuels objets doivent être reverifiées dans Settings/versions. Aucun effacement de données n'est autorisé par cette consigne seule.
+
+## 16. Journal — Stratégie pour vérifier Compliance sans photo de test dans les buckets définitifs (13 décembre 2026)
+
+**Objection pertinente de l'utilisateur :** il est contradictoire de proposer un test par upload *après* l'activation du mode Compliance 30 jours sur le bucket définitif si la cible est zéro photo de test au jour du mariage.
+
+**Plan de validation proposé (non exécuté et sous réserve de tests/autorisation des ressources) :**
+1. Tester les flux de sauvegarde/récupération avec photos fictives avant activation de la rétention définitive ; maintenir les objets de test supprimables sur les buckets définitifs.
+2. Tester **le comportement de Object Lock Compliance** sur un **bucket de recette distinct** avec des objets synthétiques et une période de rétention courte, en gardant à l'esprit que le bucket/versions peuvent rester non supprimables jusqu'à expiration de la durée configurée.
+3. Purger et vérifier **tous les objets et versions** des deux buckets définitifs et les lignes de test PostgreSQL, avant le mariage. Obtenir les comptes réels ; ne jamais supprimer des photos légitimes.
+4. Activer ensuite Object Lock sur le bucket définitif `og-mariage-backup-2026`, configurer une rétention par défaut **COMPLIANCE 30 jours** ; **ne pas déposer d'objet de test après activation**.
+5. Vérifier la configuration effective via API/outil S3 (mode et durée de rétention par défaut) **sans upload de test**. Différencier la preuve de configuration de la preuve comportementale qui ne peut être démontrée sur le bucket définitif sans y écrire un objet.
+
+**Décision à maintenir :** 30 jours Compliance validés pour les vraies photos, mais **moment d'activation** soumis à la fin de la recette et purge finale. Aucun Object Lock activé dans cette conversation ; attendre la confirmation effective via console avant de décrire un état actif.
