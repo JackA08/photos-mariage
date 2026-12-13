@@ -11,15 +11,22 @@ const variantColumns = {
   original: { key: "original_object_key", mimeColumn: "original_mime_type" }
 };
 
+// An explicit admin override changes the opening, never the fixed Paris 09:00 cutoff.
+function publicationRule(keepPublished) {
+  return `status = 'ready' AND (
+  gallery_time() >= TIMESTAMPTZ '2027-01-01 09:00:00+01' OR EXISTS (
+    SELECT FROM s3_backups b WHERE b.photo_id = photos.id AND (b.verified_at IS NOT NULL${keepPublished ? " OR b.previously_public" : ""})
+      AND b.digest = photos.original_sha256 AND b.bytes = photos.original_size_bytes
+  )
+)`;
+}
+const publishable = publicationRule(true);
+const restorable = publicationRule(false);
+
 async function galleryStatus(db, lock = false) {
   const { rows } = await db.query(`
     SELECT opens_at AS "opensAt", forced_locked AS "forcedLocked",
-      EXISTS (SELECT FROM archive_health WHERE healthy) AND EXISTS (SELECT FROM archive_runs)
-      AND NOT EXISTS (
-        SELECT FROM photos p WHERE p.original_stored_at <= coalesce(opened_at, opens_at)
-        AND NOT EXISTS (SELECT FROM archived_photos a WHERE a.photo_id = p.id)
-      )
-      AND NOT forced_locked AND (opened_at IS NOT NULL OR opens_at <= statement_timestamp()) AS opened
+      NOT forced_locked AND (opened_at IS NOT NULL OR opens_at <= gallery_time()) AS opened
     FROM gallery_settings WHERE id = 1 ${lock ? "FOR SHARE" : ""}
   `);
   if (!rows[0]) throw new ApiError(503, "GALLERY_UNAVAILABLE", "La galerie est temporairement indisponible.");
@@ -85,8 +92,7 @@ function installGallery(app, { pool, storage, corsOrigins }) {
       await requireOpen(db);
       const { rows: [photo] } = await db.query(`
         SELECT hidden_at, withdrawal_nonce FROM photos
-        WHERE id = $1 AND idempotency_key = $2 AND status = 'ready'
-          AND EXISTS (SELECT FROM archived_photos WHERE photo_id = photos.id)
+        WHERE id = $1 AND idempotency_key = $2 AND ${publishable}
         FOR UPDATE
       `, [id, key]);
       if (!photo) throw denied();
@@ -119,7 +125,7 @@ function installGallery(app, { pool, storage, corsOrigins }) {
         SELECT id, original_file_name, guest_first_name, guest_last_name, thumbnail_object_key, created_at,
           to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || '+00' AS cursor_date
         FROM photos
-        WHERE status = 'ready' AND hidden_at IS NULL AND EXISTS (SELECT FROM archived_photos WHERE photo_id = photos.id)
+        WHERE hidden_at IS NULL AND ${publishable}
           AND ($1::timestamptz IS NULL OR (created_at, id) < ($1::timestamptz, $2::uuid))
           AND ($3::text = '' OR guest_search_key = $3)
           AND NOT EXISTS (
@@ -159,9 +165,8 @@ function installGallery(app, { pool, storage, corsOrigins }) {
       const { rows } = await db.query(`
         SELECT original_file_name, original_mime_type, original_object_key, thumbnail_object_key, consultation_object_key
         FROM photos WHERE id = $1 AND hidden_at IS NULL
-          AND EXISTS (SELECT FROM archived_photos WHERE photo_id = photos.id)
-          AND (status = 'ready' OR ($2 = 'original' AND original_object_key IS NOT NULL)) FOR SHARE
-      `, [id, variant]);
+          AND ${publishable} FOR SHARE
+      `, [id]);
       const row = rows[0];
       if (!row?.[info.key]) throw new ApiError(404, "PHOTO_NOT_FOUND", "Photo indisponible.");
       const name = row.original_file_name ?? defaultName;
@@ -179,4 +184,4 @@ function installGallery(app, { pool, storage, corsOrigins }) {
   });
 }
 
-module.exports = { installGallery, galleryStatus, fileDisposition, READ_SECONDS };
+module.exports = { restorable, installGallery, galleryStatus, fileDisposition, READ_SECONDS };

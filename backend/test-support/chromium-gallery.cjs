@@ -93,7 +93,7 @@ async function main() {
         }
         if (path.endsWith("/open")) state = { ...state, opened: true, forcedLocked: false };
         if (path.endsWith("/lock")) state = { ...state, opened: false, forcedLocked: true };
-        return json(res, state);
+        return json(res, { ...state, backup: { pending: 2, errors: 1, lastRun: null } });
       }
       return false;
     }
@@ -124,7 +124,7 @@ async function main() {
       const shell = await page.evaluate(async () => {
         const { active } = await navigator.serviceWorker.ready;
         if (active.state !== "activated") await new Promise(resolve => active.addEventListener("statechange", resolve, { once: true }));
-        const cache = await caches.open("photos-mariage-v2-22-protection");
+        const cache = await caches.open("photos-mariage-v2-23-sauvegarde");
         const files = await cache.keys();
         return active.state === "activated" && ["botanique.webp", "cmunrm.ttf", "GreatVibes-Regular.ttf"]
           .every((name) => files.some(({ url }) => url.endsWith("/assets/identite/" + name)));
@@ -186,6 +186,7 @@ async function main() {
       await admin.locator("#adminPassword").fill("local test password");
       await admin.getByRole("button", { name: "Se connecter" }).click();
       await admin.locator("#adminDate").waitFor();
+      await admin.getByText(/Sauvegarde à contrôler/).waitFor();
       assert.equal(await admin.locator("#adminDate").inputValue(), "2027-01-01T08:00");
       assert.equal(await admin.evaluate(() => Object.values(localStorage).some((value) => value.includes("local test password"))), false);
       await contentFits(admin);

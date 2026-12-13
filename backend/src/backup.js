@@ -46,8 +46,8 @@ function installBackup(app, { pool, storage, adminPasswordHash }) {
 
       const { rows } = await db.query(`
         SELECT id, guest_first_name, guest_last_name, original_file_name, original_size_bytes, original_mime_type,
-          original_sha256, created_at, original_stored_at, hidden_at, legacy_compressed
-        FROM photos
+          original_sha256, created_at, original_stored_at, hidden_at, legacy_compressed, b.verified_at, b.last_error, b.attempts
+        FROM photos LEFT JOIN s3_backups b ON b.photo_id = photos.id
         WHERE original_object_key IS NOT NULL AND original_stored_at <= $1 AND ($2::uuid IS NULL OR id > $2)
         ORDER BY id LIMIT $3
       `, [snapshot, cursor, limit + 1]);
@@ -59,6 +59,7 @@ function installBackup(app, { pool, storage, adminPasswordHash }) {
           photoId: row.id, firstName: row.guest_first_name, lastName: row.guest_last_name,
           fileName: originalName(row), sizeBytes: Number(row.original_size_bytes), sha256: row.original_sha256,
           contentType: row.original_mime_type, createdAt: row.created_at, storedAt: row.original_stored_at, hiddenAt: row.hidden_at,
+          backupVerifiedAt: row.verified_at, backupError: row.last_error, backupAttempts: row.attempts ?? 0,
           legacyCompressed: row.legacy_compressed
         }))
       };

@@ -3,7 +3,8 @@
 const { scrypt, timingSafeEqual, randomBytes } = require("node:crypto");
 const { promisify } = require("node:util");
 const { ApiError, sha256, invalid, photoId } = require("./http");
-const { galleryStatus } = require("./gallery");
+const { restorable, galleryStatus } = require("./gallery");
+const { verifyObject } = require("./object-transfer");
 const { transaction } = require("./uploads");
 
 const derive = promisify(scrypt);
@@ -59,7 +60,20 @@ async function audit(db, action, settings = {}) {
     [action, settings.opensAt ?? null, settings.forcedLocked ?? null]);
 }
 
-function installAdmin(app, { pool, adminPasswordHash, corsOrigins }) {
+async function adminGallery(db) {
+  const state = await galleryStatus(db);
+  const { rows: [backup] } = await db.query(`
+    SELECT count(*) FILTER (WHERE b.verified_at IS NULL)::int AS pending,
+      count(*) FILTER (WHERE b.last_error IS NOT NULL)::int AS errors,
+      (SELECT max(finished_at) FROM backup_runs WHERE outcome IN ('success','partial')) AS "lastRun",
+      (SELECT outcome FROM backup_runs ORDER BY started_at DESC LIMIT 1) AS outcome
+    FROM photos p LEFT JOIN s3_backups b ON b.photo_id = p.id
+    WHERE p.original_object_key IS NOT NULL
+  `);
+  return { ...state, backup };
+}
+
+function installAdmin(app, { pool, storage, adminPasswordHash, corsOrigins }) {
   if (!adminPasswordHash) return;
   let verifying = false;
   app.use("/v1/admin", (request, _response, next) => {
@@ -120,16 +134,29 @@ function installAdmin(app, { pool, adminPasswordHash, corsOrigins }) {
   });
 
   app.get("/v1/admin/gallery", async (request, response) => {
-    response.json(await withAdmin(pool, request, (db) => galleryStatus(db)));
+    response.json(await withAdmin(pool, request, adminGallery));
   });
 
   app.post("/v1/admin/photos/:photoId/restore", async (request, response) => {
+    const photo = await withAdmin(pool, request, async (db) => {
+      const { rows } = await db.query(`
+        SELECT id, withdrawal_nonce, original_object_key, original_size_bytes, original_sha256 FROM photos
+        WHERE id = $1 AND hidden_at IS NOT NULL AND ${restorable}
+      `, [photoId(request)]);
+      if (!rows.length) throw new ApiError(404, "PHOTO_NOT_FOUND", "Photo retirée indisponible.");
+      return rows[0];
+    });
+    // Stream the immutable original outside the SQL transaction, then recheck
+    // both the session and the withdrawal generation to exclude a newer removal.
+    if (!await verifyObject(storage, photo.original_object_key, Number(photo.original_size_bytes), photo.original_sha256)) {
+      throw new ApiError(409, "ORIGINAL_MISSING", "Original indisponible.");
+    }
     await withAdmin(pool, request, async (db) => {
-      const id = photoId(request);
+      const id = photo.id;
       const result = await db.query(`
         UPDATE photos SET hidden_at = NULL, withdrawal_nonce = gen_random_uuid()
-        WHERE id = $1 AND hidden_at IS NOT NULL
-      `, [id]);
+        WHERE id = $1 AND hidden_at IS NOT NULL AND withdrawal_nonce = $2 AND ${restorable}
+      `, [id, photo.withdrawal_nonce]);
       if (!result.rowCount) throw new ApiError(404, "PHOTO_NOT_FOUND", "Photo retirée introuvable.");
       await db.query("INSERT INTO visibility_audit(photo_id,action) VALUES ($1,'restore')", [id]);
     });
@@ -152,10 +179,7 @@ function installAdmin(app, { pool, adminPasswordHash, corsOrigins }) {
             forced_locked = $1, updated_at = clock_timestamp() WHERE id = 1
         `, [lock]);
       }
-      const state = await galleryStatus(db);
-      if (action !== "lock" && !state.opened && (action === "open" || state.opensAt <= new Date())) {
-        throw new ApiError(423, "BACKUP_REQUIRED", "Sauvegarde vérifiée requise.");
-      }
+      const state = await adminGallery(db);
       await audit(db, action, state);
       return state;
     });

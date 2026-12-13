@@ -70,3 +70,21 @@ Mettre en place des alertes de dépassement sans arrêt automatique,
 contrôler le débit de réservations, le stockage temporaire et le retard
 de traitement, puis prévoir une revue des écarts. La disponibilité prime
 sur le plafond indicatif.
+
+## Surcoût de la sauvegarde de la PR 23
+
+Simulation du 13 décembre 2026. La sauvegarde en ligne remplace le disque connecté pendant l'événement. Prévoir toujours un rapatriement final. Une seule version par original, hors éventuelles réparations, autres projets et objets temporaires.
+
+| Scénario | Copie supplémentaire | Principal et copie | Première relecture SHA | Stockage supplémentaire sur 30 jours hypothétiques, mois de 730 h |
+| --- | ---: | ---: | ---: | ---: |
+| 4 000 × 4 Mo | 16 Go | 34,68 Go | 16 Go | 15,78 Go·mois |
+| 20 000 × 4 Mo | 80 Go | 173,40 Go | 80 Go | 78,90 Go·mois |
+| 20 000 × 8 Mo | 160 Go | 333,40 Go | 160 Go | 157,81 Go·mois |
+
+La [FAQ Object Storage](https://www.scaleway.com/en/docs/object-storage/faq/) décrit 750 Go sur 90 jours. Seul le solde effectif et l'éligibilité des deux buckets permettront de compter 0 € de stockage additionnel. La rétention de 30 jours n'est pas approuvée et son expiration ne supprime pas les données. Compter la durée réelle et toutes les versions.
+
+À 500 mVCPU et 1 Go, les exemples de la [FAQ Jobs](https://www.scaleway.com/en/docs/serverless-jobs/faq/) donnent 0,000010 € par vCPU·s et 0,000002 € par Go·s. Avec TVA supposée de 20 %, hors franchise, cela représente 0,03024 € TTC par heure cumulée, soit 0,15 € pour 5 h ou 1,03 € pour 34 h. Deux jours entiers à 5 minutes donnent 576 démarrages, 1 728 accès à trois secrets et environ 0,15 € de calcul à 30 secondes facturées par passage, ou 1,45 € à 5 minutes. Ajouter le rattrapage et les essais. Comparer aux franchises mensuelles réellement disponibles, y compris lors du changement de mois.
+
+Pour N originaux compter environ N HEAD initiaux, N CopyObject, N GET des versions et jusqu'à N HEAD supplémentaires à 7 h. Compliance ajoute jusqu'à 2 N GetObjectRetention sur les deux passages. Ajouter erreurs, contrôles et reprises. Mesurer copiedBytes, readBytes et durationMs dans les journaux, puis rapprocher de la facturation. Une réponse perdue ou une vérification échouée peut générer un transfert que ces compteurs de succès ne voient pas. Relever les prix des requêtes, du trafic S3 interne et vers le Job, de Secret Manager, du registre, des logs, des réveils SQL et du téléchargement final. À titre de sensibilité, chaque 0,01 € HT/Go facturé sur une relecture de 160 Go ajoute 1,92 € TTC. Ce taux est hypothétique.
+
+Les 3 à 5 € TTC envisagés pour la sauvegarde laisseraient 15 à 17 € pour le reste, tests compris. Cette réserve ne garantit pas le plafond global de 20 € TTC. Confirmer les [tarifs du stockage](https://www.scaleway.com/en/pricing/storage/#object-storage), la TVA, les remises et le relevé de recette avant accord.

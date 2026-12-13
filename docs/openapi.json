@@ -435,7 +435,7 @@
         "summary": "Lister les photos prêtes, avec pagination",
         "operationId": "listPhotos",
         "x-implementation-status": "implemented",
-        "description": "Tri récent vers ancien. Le serveur bloque la liste tant que la galerie est fermée. Les URL de miniatures ne doivent jamais rendre public le bucket.",
+        "description": "Galerie ouverte, photo prête et non retirée. Copie secondaire vérifiée requise avant le 1er janvier 2027 à 9 h de Paris, y compris en ouverture anticipée. Une erreur ultérieure de sauvegarde laisse les photos déjà publiées accessibles. Les URL émises restent utilisables au plus cinq minutes après signature.",
         "parameters": [
           {
             "name": "cursor",
@@ -517,7 +517,7 @@
         "summary": "Obtenir une URL privée temporaire pour consultation ou téléchargement",
         "operationId": "getPhotoAccessUrl",
         "x-implementation-status": "implemented",
-        "description": "URL privée valide au plus cinq minutes. Une URL délivrée peut rester valide jusqu’à son expiration après un reverrouillage.",
+        "description": "Galerie ouverte, photo prête et non retirée. Copie secondaire vérifiée requise avant le 1er janvier 2027 à 9 h de Paris, y compris en ouverture anticipée. Une erreur ultérieure de sauvegarde laisse les photos déjà publiées accessibles. Les URL émises restent utilisables au plus cinq minutes après signature.",
         "parameters": [
           {
             "$ref": "#/components/parameters/PhotoId"
@@ -718,9 +718,6 @@
           },
           "422": {
             "$ref": "#/components/responses/BadRequest"
-          },
-          "423": {
-            "description": "Sauvegarde vérifiée requise"
           }
         }
       }
@@ -744,9 +741,6 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
-          },
-          "423": {
-            "description": "Sauvegarde vérifiée requise"
           }
         }
       }
@@ -1101,6 +1095,9 @@
           },
           "404": {
             "description": "Photo indisponible"
+          },
+          "409": {
+            "description": "Original absent ou intégrité incorrecte."
           }
         },
         "security": [
@@ -1434,6 +1431,30 @@
           },
           "forcedLocked": {
             "type": "boolean"
+          },
+          "backup": {
+            "type": "object",
+            "properties": {
+              "pending": {
+                "type": "integer"
+              },
+              "errors": {
+                "type": "integer"
+              },
+              "lastRun": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "outcome": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
           }
         }
       },
@@ -1518,11 +1539,30 @@
             "format": "date-time"
           },
           "hiddenAt": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "legacyCompressed": {
             "type": "boolean"
+          },
+          "backupVerifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "backupError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "backupAttempts": {
+            "type": "integer"
           }
         }
       }

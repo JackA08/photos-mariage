@@ -1,6 +1,6 @@
 "use strict";
 
-const fs = require("node:fs/promises");
+const { fixture, setTime, paris, end } = require("../test-support/backup-fixture");
 const { archive } = require("../src/archive");
 const { sha256 } = require("../src/http");
 const test = require("node:test");
@@ -19,7 +19,7 @@ test("gallery locks every read variant and paginates at microsecond precision ac
   const storage = memoryStorage();
   const api = await serve(t, createApp({ pool, storage, corsOrigins: ["https://photos.example"] }));
   const rows = await seed(pool, storage, 1, 8);
-  await archive(pool, storage, await volume(t));
+  await fixture(storage).run(pool);
   await pool.query("UPDATE gallery_settings SET forced_locked = true");
   const status = await (await fetch(api + "/v1/gallery/status")).json();
   assert.equal(status.opened, false);
@@ -54,13 +54,6 @@ test("gallery locks every read variant and paginates at microsecond precision ac
   assert.equal((await fetch(api + "/v1/photos")).status, 423);
 });
 
-async function volume(t) {
-  const root = await fs.mkdtemp("/tmp/photos22-");
-  t.after(() => fs.rm(root, { recursive: true }));
-  await fs.writeFile(root + "/.archive-22", "");
-  return root;
-}
-
 async function seed(pool, storage, start, end) {
   const { rows } = await pool.query(`
     INSERT INTO photos (idempotency_key, request_fingerprint_sha256, guest_first_name, guest_last_name,
@@ -77,56 +70,11 @@ async function seed(pool, storage, start, end) {
   return rows;
 }
 
-test("archive verifies real files, blocks incomplete opening and isolates late arrivals", { skip: !databaseUrl }, async t => {
-  const pool = await localDatabase(t);
-  const storage = memoryStorage();
-  const root = await volume(t);
-  const api = await serve(t, createApp({ pool, storage, corsOrigins: ["https://photos.example"] }));
-  const [first, second] = await seed(pool, storage, 1, 2);
-  await pool.query("UPDATE gallery_settings SET opens_at = now()");
-  const list = () => fetch(api + "/v1/photos");
-  const ownership = row => fetch(api + "/v1/photos/" + row.id + "/ownership", {
-    method: "POST", headers: { "Idempotency-Key": row.idempotency_key }
-  });
-  assert.equal((await ownership(first)).status, 423);
-  storage.objects.delete("originals/2");
-  await assert.rejects(archive(pool, storage, root), /Missing original/);
-  storage.objects.set("originals/2", Buffer.alloc(100, 1));
-  await assert.rejects(archive(pool, storage, root), /Integrity/);
-  assert.equal((await pool.query("SELECT FROM archived_photos")).rowCount, 0);
-  assert.equal((await list()).status, 423);
-  storage.objects.set("originals/2", Buffer.alloc(100));
-  const result = await archive(pool, storage, root);
-  const manifest = await fs.readFile(root + "/" + result.id + ".json");
-  assert.equal(sha256(manifest), result.digest);
-  assert.equal(JSON.parse(manifest).count, 2);
-  assert.equal(result.bytes, 200);
-  assert.equal((await ownership(second)).status, 200);
-  const source = root + "/" + first.id;
-  await fs.rename(source, source + ".saved");
-  await fs.symlink(source + ".saved", source);
-  await assert.rejects(archive(pool, storage, root), /Regular archive file/);
-  assert.equal((await list()).status, 423);
-  await fs.rename(source + ".saved", source);
-  await archive(pool, storage, root);
-  const [late] = await seed(pool, storage, 3, 3);
-  assert.equal((await (await list()).json()).photos.length, 2);
-  assert.equal((await ownership(late)).status, 404);
-  assert.equal((await fetch(api + "/v1/photos/" + late.id + "/access-url?variant=original")).status, 404);
-  await archive(pool, storage, root);
-  assert.equal((await ownership(late)).status, 200);
-  const file = root + "/" + first.id;
-  await fs.chmod(file, 0o600);
-  await fs.writeFile(file, "bad");
-  await assert.rejects(archive(pool, storage, root), /Integrity/);
-  assert.equal(await fs.readFile(file, "utf8"), "bad");
-  assert.equal((await list()).status, 423);
-});
-
 test("receipt ownership, concurrent signatures, idempotent withdrawal and admin-only restore", { skip: !databaseUrl }, async t => {
   const pool = await localDatabase(t);
   const storage = memoryStorage();
-  const root = await volume(t);
+  const backup = fixture(storage);
+  await setTime(pool, "08:30");
   const [owner, namesake] = await seed(pool, storage, 1, 2);
   const api = await serve(t, createApp({ pool, storage, corsOrigins: ["https://photos.example"], adminPasswordHash: "enabled" }));
   const token = "x".repeat(43);
@@ -140,12 +88,12 @@ test("receipt ownership, concurrent signatures, idempotent withdrawal and admin-
   const wrong = { "Idempotency-Key": namesake.idempotency_key };
   const restore = "/v1/admin/photos/" + owner.id + "/restore";
   const open = "/v1/admin/gallery/open";
-  await pool.query("UPDATE gallery_settings SET opens_at = now() + interval '1 day'");
-  await archive(pool, storage, root);
+  await pool.query("UPDATE gallery_settings SET opens_at = gallery_time() + interval '1 day'");
+  await backup.run(pool);
   await seed(pool, storage, 3, 3);
-  assert.equal((await post(open, admin)).status, 423);
+
   assert.equal((await post(path + "/withdraw", key)).status, 423);
-  await archive(pool, storage, root);
+  await backup.run(pool);
   assert.equal((await post(open, admin)).status, 200);
   const mine = () => fetch(api + "/v1/photos?mine=elodie%20martin").then(r => r.json());
   assert.equal(JSON.stringify(await mine()).includes(owner.idempotency_key), false);
@@ -194,10 +142,17 @@ test("receipt ownership, concurrent signatures, idempotent withdrawal and admin-
   const inventory = await (await fetch(api + "/v1/admin/backup", { headers: admin })).json();
   assert.ok(inventory.originals.find(item => item.photoId === owner.id).hiddenAt);
   assert.equal((await post(restore, key)).status, 401);
+  storage.objects.delete("originals/1");
+  assert.equal((await post(restore, admin)).status, 409);
+  storage.objects.set("originals/1", Buffer.from([...backup.versions.entries()].find(([k]) => k.includes(owner.id))[1].bytes));
+  assert.equal((await access("original")).status, 404);
+  await pool.query("UPDATE s3_backups SET verified_at=NULL,previously_public=true WHERE photo_id=$1", [owner.id]);
+  assert.equal((await post(restore, admin)).status, 404);
+  await setTime(pool, "09:00");
   assert.equal((await post(restore, admin)).status, 204);
   assert.equal((await hide(key)).status, 404);
   assert.equal((await access("original")).status, 200);
-  assert.deepEqual(await fs.readFile(root + "/" + owner.id), storage.objects.get("originals/1"));
+  assert.deepEqual([...backup.versions.values()][0].bytes, storage.objects.get("originals/1"));
   assert.deepEqual((await pool.query("SELECT action FROM visibility_audit ORDER BY occurred_at")).rows.map(r => r.action),
     ["withdraw", "restore"]);
   for (let i = 0; i < 120; i++) {
@@ -219,39 +174,173 @@ test("worker publishes a previously archived stored photo without changing its p
     RETURNING id, idempotency_key
   `, [sha256(input), input.length]);
   storage.objects.set("originals/worker", input);
-  await pool.query("UPDATE gallery_settings SET opens_at = now()");
+  await setTime(pool, "09:01");
   const api = await serve(t, createApp({ pool, storage, corsOrigins: ["https://photos.example"] }));
-  const root = await volume(t);
-  await archive(pool, storage, root);
+  const backup = fixture(storage);
+  await backup.run(pool);
   const list = () => fetch(api + "/v1/photos").then(r => r.json());
   assert.equal((await list()).photos.length, 0);
+  assert.equal((await fetch(api + "/v1/photos/" + photo.id + "/access-url?variant=original")).status, 404);
   assert.equal((await processNext({ pool, storage })).status, "ready");
   assert.equal((await list()).photos[0].id, photo.id);
   const proof = await fetch(api + "/v1/photos/" + photo.id + "/ownership", {
     method: "POST", headers: { "Idempotency-Key": photo.idempotency_key }
   });
   assert.equal(proof.status, 200);
-  assert.deepEqual(await fs.readFile(root + "/" + photo.id), input);
+  assert.deepEqual([...backup.versions.values()][0].bytes, input);
 });
 
-test("archive CLI reads through the S3 SDK from loopback only", { skip: !databaseUrl }, async t => {
-  const { execFile } = require("node:child_process");
-  const { promisify } = require("node:util");
+test("Paris calendar, partial publication, late arrivals, admin overrides and incident recovery", { skip: !databaseUrl }, async t => {
   const pool = await localDatabase(t);
   const storage = memoryStorage();
-  const root = await volume(t);
-  const [photo] = await seed(pool, storage, 1, 1);
-  const endpoint = await serve(t, require("express")().get("/private/originals/1", (_req, res) => {
-    res.send(storage.objects.get("originals/1"));
-  }));
-  const db = new URL(databaseUrl);
-  const { rows: [scope] } = await pool.query("SELECT current_schema() AS name");
-  db.searchParams.set("options", "-c search_path=" + scope.name);
-  const { stdout } = await promisify(execFile)(process.execPath, [require.resolve("../src/archive")], {
-    env: { NODE_ENV: "test", DATABASE_URL: db.href, ARCHIVE_DIR: root,
-      S3_ENDPOINT: endpoint, S3_BUCKET: "private", S3_ACCESS_KEY_ID: "local", S3_SECRET_ACCESS_KEY: "local" }
+  const backup = fixture(storage);
+  const [first, missing, repaired] = await seed(pool, storage, 1, 3);
+  const api = await serve(t, createApp({ pool, storage, corsOrigins: ["https://photos.example"], adminPasswordHash: "enabled" }));
+  const token = "z".repeat(43);
+  await pool.query("INSERT INTO admin_sessions(token_hash,expires_at) VALUES($1,now()+interval '1 hour')", [sha256(token)]);
+  const admin = (suffix = "", method = "GET", body) => fetch(api + "/v1/admin/gallery" + suffix, {
+    method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body)
   });
-  assert.match(stdout, /count: 1/);
-  assert.deepEqual(await fs.readFile(root + "/" + photo.id), storage.objects.get("originals/1"));
-  assert.equal((await pool.query("SELECT FROM archived_photos")).rowCount, 1);
+  const list = async (suffix = "") => (await (await fetch(api + "/v1/photos" + suffix)).json()).photos.map(p => p.id);
+  const access = (photo, variant) => fetch(api + "/v1/photos/" + photo.id + "/access-url?variant=" + variant);
+  backup.options.denied.add("originals/2").add("originals/3");
+  const early = await archive(pool, backup.store, end, new Date("2026-12-31T14:00+01:00"));
+  assert.equal(early.verified, 1);
+  assert.equal(early.failures, 2);
+  backup.options.denied.delete("originals/3");
+  const control = await backup.run(pool, "07:00");
+  assert.equal(control.audit, true);
+  assert.equal(control.pending, 1);
+  assert.equal(backup.options.copies, 2);
+  assert.equal(backup.options.reads, 2);
+  await setTime(pool, "07:59:59");
+  assert.equal((await fetch(api + "/v1/photos")).status, 423);
+  assert.equal((await access(first, "original")).status, 423);
+  assert.equal((await admin("/open", "POST")).status, 200);
+  assert.deepEqual(await list(), [repaired.id, first.id]);
+  await admin("", "PATCH", { opensAt: "2027-01-01T08:00:00+01:00" });
+  assert.equal((await fetch(api + "/v1/photos")).status, 423);
+  await setTime(pool, "08:00");
+  assert.equal((await (await fetch(api + "/v1/gallery/status")).json()).opened, true);
+  assert.deepEqual(await list(), [repaired.id, first.id]);
+  const [late] = await seed(pool, storage, 4, 4);
+  await setTime(pool, "08:30");
+  assert.deepEqual(await list("?mine=elodie%20martin"), [repaired.id, first.id]);
+  assert.deepEqual(await list("?guest=martin"), [repaired.id, first.id]);
+  for (const variant of ["thumbnail", "consultation", "original"]) {
+    assert.equal((await access(missing, variant)).status, 404);
+    assert.equal((await access(late, variant)).status, 404);
+  }
+  assert.equal((await (await admin()).json()).backup.errors, 1);
+  await setTime(pool, "09:00");
+  assert.equal((await list()).length, 4);
+  for (const variant of ["thumbnail", "consultation", "original"]) {
+    assert.equal((await access(missing, variant)).status, 200);
+  }
+  const [newest] = await seed(pool, storage, 5, 5);
+  assert.equal((await list())[0], newest.id);
+  const own = action => api + "/v1/photos/" + missing.id + "/" + action;
+  const headers = { "Idempotency-Key": missing.idempotency_key, "Content-Type": "application/json" };
+  const proof = await (await fetch(own("ownership"), { method: "POST", headers })).json();
+  assert.equal((await fetch(own("withdraw"), { method: "POST", headers, body: JSON.stringify(proof) })).status, 204);
+  assert.equal((await backup.run(pool, "09:05")).pending, 1);
+  assert.equal((await list()).length, 4);
+  backup.options.denied.clear();
+  assert.equal((await backup.run(pool, "09:10")).pending, 0);
+  assert.equal((await access(missing, "original")).status, 404);
+  assert.equal((await (await admin()).json()).backup.errors, 0);
+  await admin("", "PATCH", { opensAt: "2027-01-01T10:00:00+01:00" });
+  assert.equal((await fetch(api + "/v1/photos")).status, 423);
+  await setTime(pool, "10:00");
+  assert.equal((await list()).length, 4);
+});
+
+test("lost acknowledgement, wrong version, bad SHA and invalid retention never certify a copy", { skip: !databaseUrl }, async t => {
+  const pool = await localDatabase(t);
+  const storage = memoryStorage();
+  const backup = fixture(storage);
+  await seed(pool, storage, 1, 1);
+  for (const settings of [{ lost: true }, { lost: false, wrongVersion: true },
+    { wrongVersion: false, corrupt: true }, { corrupt: false, mode: "GOVERNANCE" }]) {
+    Object.assign(backup.options, settings);
+    assert.equal((await backup.run(pool)).pending, 1);
+  }
+  backup.options.mode = "COMPLIANCE";
+  assert.equal((await backup.run(pool)).pending, 0);
+  assert.equal(backup.options.copies, 1);
+  assert.equal((await backup.run(pool)).verified, 0);
+  const { rows: [proof] } = await pool.query("SELECT * FROM s3_backups");
+  assert.equal(proof.digest, sha256(Buffer.alloc(100)));
+  assert.equal(proof.version_id, "version-1");
+  assert.equal(proof.attempts, 5);
+  assert.equal((await backup.run(pool, "23:00")).outcome, "inactive");
+});
+
+test("atomic Job lease excludes overlapping runs and expires after interruption", { skip: !databaseUrl }, async t => {
+  const pool = await localDatabase(t);
+  const storage = memoryStorage();
+  await seed(pool, storage, 1, 1);
+  const backup = fixture(storage);
+  const entered = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const check = backup.store.check;
+  backup.store.check = async (...args) => { entered.resolve(); await release.promise; return check(...args); };
+  const first = backup.run(pool);
+  await entered.promise;
+  try { assert.equal((await backup.run(pool)).outcome, "busy"); } finally { release.resolve(); }
+  assert.equal((await first).outcome, "success");
+  await pool.query("UPDATE backup_lease SET holder=gen_random_uuid(),expires_at=now()-interval '1 hour'");
+  assert.equal((await backup.run(pool)).outcome, "success");
+  assert.equal(backup.options.copies, 1);
+});
+
+test("no Job or legacy archive attestations cannot block 08:00 or bypass the 09:00 rule", { skip: !databaseUrl }, async t => {
+  const pool = await localDatabase(t);
+  const storage = memoryStorage();
+  const [photo] = await seed(pool, storage, 1, 1);
+  const api = await serve(t, createApp({ pool, storage, corsOrigins: ["https://photos.example"] }));
+  await pool.query("INSERT INTO archive_runs(id,manifest_sha256,photo_count,total_bytes) VALUES(gen_random_uuid(),repeat('a',64),1,100)");
+  await pool.query("INSERT INTO archived_photos SELECT $1,id FROM archive_runs", [photo.id]);
+  await setTime(pool, "08:00");
+  const list = () => fetch(api + "/v1/photos").then(r => r.json());
+  assert.deepEqual((await list()).photos, []);
+  await setTime(pool, "08:59:59");
+  assert.deepEqual((await list()).photos, []);
+  await setTime(pool, "09:00");
+  assert.equal((await list()).photos[0].id, photo.id);
+  await pool.query("UPDATE gallery_settings SET forced_locked=true");
+  assert.equal((await fetch(api + "/v1/photos")).status, 423);
+});
+
+test("07:00 detects damage, preserves suspect copy and repairs without overwriting", { skip: !databaseUrl }, async t => {
+  const pool = await localDatabase(t);
+  const storage = memoryStorage();
+  await seed(pool, storage, 1, 1);
+  const backup = fixture(storage);
+  await backup.run(pool);
+  await setTime(pool, "07:00");
+  const first = [...backup.versions.values()][0];
+  first.bytes = Buffer.alloc(20);
+  assert.equal((await backup.run(pool, "07:00")).pending, 1);
+  assert.equal((await backup.run(pool, "07:05")).pending, 0);
+  assert.equal(backup.versions.size, 2);
+  assert.equal(first.bytes.length, 20);
+  assert.match((await pool.query("SELECT object_key FROM s3_backups")).rows[0].object_key, /\.repair$/);
+});
+
+test("late audit reports a lost version without unpublishing a previously public photo", { skip: !databaseUrl }, async t => {
+  const pool = await localDatabase(t);
+  const storage = memoryStorage();
+  const backup = fixture(storage);
+  const [photo] = await seed(pool, storage, 1, 1);
+  await backup.run(pool);
+  const api = await serve(t, createApp({ pool, storage, corsOrigins: ["https://photos.example"] }));
+  await setTime(pool, "08:05");
+  const list = () => fetch(api + "/v1/photos").then(r => r.json());
+  assert.equal((await list()).photos[0].id, photo.id);
+  backup.versions.clear();
+  backup.options.denied.add("originals/1");
+  assert.equal((await backup.run(pool, "08:05")).pending, 1);
+  assert.equal((await list()).photos[0].id, photo.id);
+  assert.equal((await pool.query("SELECT last_error FROM s3_backups")).rows[0].last_error, "VERSION_MISSING");
 });
