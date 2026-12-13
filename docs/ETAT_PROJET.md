@@ -963,3 +963,47 @@ Consulter **GitHub Settings > Environments**, sans encore créer de secret ni pu
 - **PR #23 ne doit pas être fusionnée aveuglément** : vérifier les effets sur le workflow historique `registry-manual.yml`, les migrations SQL et leur ordre, l'exécution du Job. Les 18 tests PostgreSQL ignorés au dernier build doivent être traités par une étape de recette adaptée, mais l'objectif n'est plus d'exiger la sauvegarde intégrale des photos actuelles.
 - **Aucun déploiement, merge, suppression, migration ou activation irréversible d'Object Lock n'est autorisé par cette simple décision de principe** : l'utilisateur a demandé de **consigner** les arbitrages, pas d'exécuter ces opérations immédiatement.
 - **Ce point prime sur les anciennes recommandations excessivement conservatrices** imposant une copie/restitution de toutes les photos de test avant le 31/12. Seule la capacité de restaurer rapidement la **dernière version fonctionnelle de l'application** est indispensable pendant la phase de tests.
+
+
+## 71. Point projet Kanban et nouvelle idée — export global des photos par l'administration (13/12/2026)
+
+**Source : demande utilisateur d'un point projet en vue Kanban, avec fonctionnalités livrées, qualifiées, non qualifiées et autres jalons ; nouvelle idée d'administration « choisir la date de la galerie pour télécharger toutes les photos ».** Aucune demande d'implémentation dans cette instruction. **Codex vient de recevoir un prompt de préparation de PR #23 : sécuriser rollback du code, corriger la publication historique API, exécuter les tests SQL ignorés, revoir backup, fournir plan de déploiement et rollback ; pas d'action cloud ni de fusion autorisée.**
+
+### Kanban consolidé — qualification et état réel
+
+**LIVRÉ / utilisable sur l'infrastructure actuelle (preuve de tests utilisateur, sous réserve de recette finale multi-appareils)**
+- PWA GitHub Pages et identité prénom/nom sur téléphone ; interface accueil, identification, ajout, suivi des envois, galerie et administration existante.
+- Capture caméra, sélection multiple et envoi des originaux via API Scaleway et Object Storage primaire, reprise de file d'attente IndexedDB ; essais réels **90/90 envois réussis** en réseau mobile (plus 60 images de test traitées).
+- Backend Node API sur Serverless Containers, SQL Serverless PostgreSQL (DBeaver) et stockage primaire avec dérivés et états `stored` → `ready`.
+- Job de traitement d'images `og-mariage-photo-worker` exécuté manuellement et automatiquement ; trigger volontairement repoussé au cron mensuel `0 3 1 * *`, rappel le 30/12 à 18:00 pour `*/5 * * * *`.
+- Galerie « Toutes les photos » / « Mes Photos », recherche, verrouillage d'ouverture et administration date/heure, ouverture immédiate : fonctions présentes dans parcours/CDC ; **recette exhaustive du comportement actuel sur Scaleway à reconfirmer**.
+- Téléchargement individuel des photos de galerie prévu dans le parcours actuel, à vérifier sur appareils réels pour l'enregistrement effectif dans photothèque iOS/Android.
+- Infrastructure prête pour backup : second bucket `og-mariage-backup-2026`, versioning actif, IAM `og-mariage-backup`, bucket policy et secrets Secret Manager. **Ces configurations ne signifient pas que la sauvegarde fonctionne déjà.**
+
+**EN COURS DE DÉVELOPPEMENT / REVUE — PR NON FUSIONNÉES**
+- **PR #23 ouverte (branche `feature/22-protection-galerie`, head observé `14896728e5baa00b4fb4ec60bc1e796ec253e357`)** : second Job de copies S3 vérifiées SHA-256/version, reprise, migration SQL 009 additive ; ouverture de galerie J+1 08:00/09:00 et contrôle à 07:00 ; retrait logique par navigateur détenteur du reçu et restauration admin. Code développé/testé localement **mais pas déployé** ; Codex travaille sur plan de rollback, tests PostgreSQL manquants et risque de remplacement du workflow `registry-manual.yml`. Build CI de l'image backup validé, publication Registry non exécutée.
+- **PR #24 ouverte (head `9bebe28dbf461c23824ecb3f20cb46d7fcc3af99`)** : banc de charge local 10/25/50 invités, 100/250/500 envois réussis ; 337 refus temporaires HTTP 429 au palier 50 avec retries ; pas de recette Scaleway à 200 invités.
+- Prototype branche `codex/og-share-five` : sélection/partage groupé d'environ cinq images ; aucune garantie de véritable enregistrement direct en photothèque iPhone ou Android ; ne pas présenter comme livrée.
+
+**QUALIFIÉ À RÉALISER / VALIDER**
+- Finaliser PR #23 après retour Codex ; préparer un point de rollback fiable sans obligation de restaurer les photos de test ; faire tests PostgreSQL, merger/déployer avec autorisation et tester le Job backup sur le projet Scaleway actuel.
+- Déclenchement progressif de copie, reprise en échec, preuve d'intégrité et restauration d'originaux depuis le bucket secondaire ; vérification des permissions refusées à l'API.
+- Règles galerie J+1 07:00 / 08:00 / 09:00, manuelle vs automatique ; fin d'acceptation uploads **03/01/2027 à 20:00**, backlog traité après.
+- Retrait logique photo par navigateur possédant le reçu, restauration admin, et non-exposition via URLs déjà émises (TTL max 300 s prévu).
+- Protection Object Lock Compliance 30 jours pour photos réelles seulement, **activation après purge des tests**, valider fonctionnement/prix.
+- Recette appareils iPhone/Android pour HEIC/HEIF, images lourdes 48 MP, hors-ligne, affichage, recherche, téléchargement, et charge/performance réelle 200 invités sous budget.
+- Téléchargement groupé de quelques **originaux** dans la photothèque native : demande/attente déjà évoquée, sans ZIP ; fonctionnalités et comportements iOS/Android à qualifier/valider avant engagement, actuellement prototype non validé.
+- Nettoyage complet avant mariage : PostgreSQL (données de test), bucket principal, backup versionné (versions + delete markers + transferts incomplets), zéro photo de test prouvé ; puis mise en service finale et gel de l'app le 31/12.
+- Récupération finale des originaux sur **deux supports indépendants** après le mariage ; ne pas détruire les ressources avant inventaire et vérification.
+- Budget **20 € TTC tests inclus**, pas une garantie ; consommation antérieure photographiée ~**0,89 € HT** au relevé utilisateur, période/montants exacts à confirmer à chaque étape.
+
+**IDÉES ÉVOQUÉES MAIS À QUALIFIER (ne pas les développer sans arbitrage)**
+- **NOUVEAU : bouton dans l'espace d'administration permettant de définir/choisir une « date de galerie » pour télécharger TOUTES les photos**. Formulation exacte utilisateur : « la possibilité d'avoir un bouton dans mon espace administration qui permet de choisir la date de la galerie pour télécharger toutes les photos ». À clarifier ultérieurement : la « date » désigne-t-elle une date de téléchargement/planification de disponibilité de l'export, une sélection des photos prises/envoyées à une date donnée, ou la date d'ouverture de galerie existante ? **Ne pas confondre ni supposer**. À qualifier aussi : export des originaux en pleine qualité, format de livraison (ZIP, lots, synchronisation/export cloud), volume jusqu'à 20 000 photos, frais/limites navigateur/mobile, possibilité de déclencher plusieurs fois, droits admin, sécurisation et intégrité. **Cette préférence d'absence de ZIP relevée pour le téléchargement groupé côté invités n'est pas nécessairement applicable à cet export administratif** ; demander la préférence dédiée au moment de la qualification.
+- Idées plus anciennes : albums/favoris (non arbitrés), éventuel traitement/retraitement des images rejetées, supports QR code et consignes invités (éléments opérationnels à préparer, pas nécessairement des fonctions logicielles). Ne pas les annoncer comme validées.
+- La fonctionnalité de sélection de plusieurs photos à enregistrer directement dans la photothèque mobile **a déjà été demandée**, avec refus du ZIP sur ce parcours. La formulation est suffisamment claire sur l'objectif mais **la faisabilité/UX exacte reste à qualifier et tester**, notamment iOS.
+
+### Consigne de reprise
+
+- Protéger la distinction **« CE N'EST PAS LE JOUR J »** : 2 testeurs, photos actuelles jetables ; priorité au rollback de l'application, pas à la préservation des photos de test.
+- **Ne pas confondre** « livré », « prêt dans une branche/PR », « infrastructure configurée » et « idée non spécifiée ».
+- Aucune mise en production ni développement de la nouvelle idée admin engagé par cette demande de Kanban ; le seul changement est **la mise à jour autorisée du journal**.
