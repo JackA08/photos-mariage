@@ -273,7 +273,7 @@ test("lost acknowledgement, wrong version, bad SHA and invalid retention never c
   assert.equal(proof.digest, sha256(Buffer.alloc(100)));
   assert.equal(proof.version_id, "version-1");
   assert.equal(proof.attempts, 5);
-  assert.equal((await backup.run(pool, "23:00")).outcome, "inactive");
+  assert.equal((await archive(pool, backup.store, end, end)).outcome, "inactive");
 });
 
 test("atomic Job lease excludes overlapping runs and expires after interruption", { skip: !databaseUrl }, async t => {
@@ -289,9 +289,28 @@ test("atomic Job lease excludes overlapping runs and expires after interruption"
   await entered.promise;
   try { assert.equal((await backup.run(pool)).outcome, "busy"); } finally { release.resolve(); }
   assert.equal((await first).outcome, "success");
+  await pool.query("INSERT INTO backup_runs(id,audit_due) VALUES(gen_random_uuid(),false)");
   await pool.query("UPDATE backup_lease SET holder=gen_random_uuid(),expires_at=now()-interval '1 hour'");
   assert.equal((await backup.run(pool)).outcome, "success");
   assert.equal(backup.options.copies, 1);
+  assert.equal((await pool.query("SELECT outcome FROM backup_runs WHERE finished_at IS NULL")).rowCount, 0);
+  assert.equal((await pool.query("SELECT FROM backup_runs WHERE outcome='interrupted'")).rowCount, 1);
+});
+
+test("a rehearsal proof cannot certify Compliance during an outage", { skip: !databaseUrl }, async t => {
+  const pool = await localDatabase(t);
+  const storage = memoryStorage();
+  await seed(pool, storage, 1, 1);
+  const rehearsal = fixture(storage, "VERSIONED");
+  await assert.rejects(archive(pool, rehearsal.store, new Date("2027-01-03T19:00Z")), /BACKUP_END_AT/);
+  assert.equal((await rehearsal.run(pool)).verified, 1);
+  const live = fixture(storage);
+  live.store.check = async () => { throw Object.assign(new Error(), { $metadata: { httpStatusCode: 403 } }); };
+  assert.equal((await live.run(pool)).pending, 1);
+  const { rows: [proof] } = await pool.query("SELECT * FROM s3_backups");
+  assert.equal(proof.last_error, "ACCESS_DENIED");
+  assert.equal(proof.verified_at, null);
+  assert.equal(proof.version_id, "version-1");
 });
 
 test("no Job or legacy archive attestations cannot block 08:00 or bypass the 09:00 rule", { skip: !databaseUrl }, async t => {

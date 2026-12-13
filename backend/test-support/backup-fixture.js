@@ -5,8 +5,8 @@ const { backupStore } = require("../src/backup-store");
 const { archive } = require("../src/archive");
 
 const paris = time => new Date("2027-01-01T" + time + "+01:00");
-const end = paris("23:00");
-function fixture(storage) {
+const end = new Date("2027-01-04T12:00:00+01:00");
+function fixture(storage, mode = "COMPLIANCE") {
   const versions = new Map();
   const options = { denied: new Set(), copies: 0, reads: 0, mode: "COMPLIANCE" };
   const error = status => Object.assign(new Error(), { $metadata: { httpStatusCode: status } });
@@ -40,7 +40,7 @@ function fixture(storage) {
     }
   };
   const store = backupStore({ bucket: "primary" }, {
-    BACKUP_BUCKET: "private-backup", BACKUP_MODE: "COMPLIANCE", BACKUP_RETENTION_DAYS: "1"
+    BACKUP_BUCKET: "private-backup", BACKUP_MODE: mode, BACKUP_RETENTION_DAYS: "1"
   }, client);
   return { options, versions, store, run: (pool, time = "06:00") => archive(pool, store, end, paris(time)) };
 }

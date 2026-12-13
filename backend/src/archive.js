@@ -11,7 +11,7 @@ const acceptedErrors = new Set(["VERSION_MISSING", "NO_VERSION", "INVALID_SIZE",
   "RETENTION_INVALID", "UPLOAD_INTEGRITY_MISMATCH", "STORAGE_READ_INTERRUPTED"]);
 
 async function archive(pool, store, end, now = new Date(), windowStart = start) {
-  if (!(end > new Date("2027-01-01T09:00:00+01:00"))) throw new Error("BACKUP_END_AT required");
+  if (!(end > new Date("2027-01-03T20:00:00+01:00"))) throw new Error("BACKUP_END_AT required");
   if (now < windowStart || now >= end) return { outcome: "inactive" };
   const id = randomUUID();
   const began = Date.now();
@@ -24,6 +24,9 @@ async function archive(pool, store, end, now = new Date(), windowStart = start) 
   `, [id]);
   if (!lease.rowCount) return { outcome: "busy" };
   try {
+    // A hard timeout bypasses finally. Only the new exclusive holder can recover runs.
+    await pool.query(`UPDATE backup_runs SET outcome='interrupted', finished_at=clock_timestamp()
+      WHERE outcome='running' AND EXISTS (SELECT FROM backup_lease WHERE holder=$1)`, [id]);
     await pool.query("INSERT INTO backup_runs(id,audit_due) VALUES ($1,$2)", [id, audit]);
     const { rows } = await pool.query(`
       SELECT p.id, p.original_object_key, p.original_sha256, p.original_size_bytes,
@@ -74,12 +77,14 @@ async function archive(pool, store, end, now = new Date(), windowStart = start) 
             bytes=coalesce(excluded.bytes,s3_backups.bytes),
             protection=coalesce(excluded.protection,s3_backups.protection),
             retain_until=CASE WHEN excluded.last_error IS NULL THEN excluded.retain_until ELSE s3_backups.retain_until END,
-            verified_at=CASE WHEN excluded.last_error IN ('VERSION_MISSING','RETENTION_INVALID','INVALID_SIZE','VERSION_MISMATCH',
+            verified_at=CASE WHEN excluded.last_error IS NOT NULL AND
+              (s3_backups.bucket <> excluded.bucket OR s3_backups.protection IS DISTINCT FROM $12)
+              THEN NULL WHEN excluded.last_error IN ('VERSION_MISSING','RETENTION_INVALID','INVALID_SIZE','VERSION_MISMATCH',
               'NO_VERSION','UPLOAD_INTEGRITY_MISMATCH') THEN NULL
               ELSE coalesce(excluded.verified_at,s3_backups.verified_at) END,
             checked_at=coalesce(excluded.checked_at,s3_backups.checked_at)
         `, [row.id, store.bucket, proof?.key ?? key, proof?.version, proof && row.original_sha256,
-          proof && row.original_size_bytes, proof?.mode, proof?.until, proof && now, error, id]);
+          proof && row.original_size_bytes, proof?.mode, proof?.until, proof && now, error, id, store.mode]);
         if (saved.rowCount !== 1) throw new Error("Lease expired");
       }
     }
@@ -87,17 +92,19 @@ async function archive(pool, store, end, now = new Date(), windowStart = start) 
     const failed = workers.find(w => w.status === "rejected");
     if (failed) throw failed.reason;
     const { rows: [counts] } = await pool.query(`
-      SELECT count(*) FILTER (WHERE b.verified_at IS NULL)::int AS pending,
+      SELECT count(*) FILTER (WHERE b.verified_at IS NULL OR b.bucket <> $3 OR b.protection <> $4)::int AS pending,
         count(*) FILTER (WHERE b.last_error IS NOT NULL OR ($1 AND b.checked_at < $2))::int AS outstanding
       FROM photos p LEFT JOIN s3_backups b ON b.photo_id=p.id WHERE p.original_object_key IS NOT NULL
-    `, [audit, auditAt]);
+    `, [audit, auditAt, store.bucket, store.mode]);
     const outcome = counts.pending || counts.outstanding || cursor < rows.length ? "partial" : "success";
-    await pool.query(`UPDATE backup_runs SET finished_at=clock_timestamp(),outcome=$2,
-      copied_bytes=$3,verified=$4,failures=$5,pending=$6 WHERE id=$1`,
+    const finished = await pool.query(`UPDATE backup_runs SET finished_at=clock_timestamp(),outcome=$2,
+      copied_bytes=$3,verified=$4,failures=$5,pending=$6 WHERE id=$1 AND outcome='running'
+      AND EXISTS (SELECT FROM backup_lease WHERE holder=$1 AND expires_at > clock_timestamp())`,
     [id, outcome, stats.copiedBytes, stats.verified, stats.failures, counts.pending]);
+    if (!finished.rowCount) throw new Error("Lease expired");
     return { ...stats, ...counts, outcome, durationMs: Date.now() - began };
   } catch (err) {
-    await pool.query("UPDATE backup_runs SET finished_at=clock_timestamp(),outcome='failed' WHERE id=$1", [id]);
+    await pool.query("UPDATE backup_runs SET finished_at=clock_timestamp(),outcome='failed' WHERE id=$1 AND outcome='running'", [id]);
     throw err;
   } finally {
     await pool.query("UPDATE backup_lease SET holder=NULL, expires_at=NULL WHERE holder=$1", [id]);
