@@ -562,3 +562,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Statut de preuve :** création confirmée verbalement par l'utilisateur, pas encore contrôlée via liste des secrets. Ne pas considérer l'injection au Job ni l'accès réel S3 comme accomplis.
 - **Étape suivante :** créer un second secret distinct `og-mariage-backup-secret-access-key`, avec la Secret Access Key ; région Paris, type Opaque, chiffrement géré par Scaleway, chemin `/`, sans accès unique ni durée de vie automatique, sans afficher ou partager la valeur.
 - **Après création des deux secrets :** vérifier uniquement leurs noms et leur région (aucun secret affiché), puis préparer les références dans le futur Serverless Job ; confirmer facturation/permissions et effectuer une recette isolée. Aucun Job de sauvegarde ni Object Lock définitif n'est pour l'instant opérationnel.
+
+## 47. Journal — Deuxième secret du Job de sauvegarde déclaré créé (13 décembre 2026)
+
+**Source : confirmation utilisateur « good pour le deuxieme », suite à la consigne de créer le second secret dans Scaleway Secret Manager.**
+
+- **Deuxième secret déclaré créé :** `og-mariage-backup-secret-access-key`, destiné à contenir la **Secret Access Key** de l'identité IAM `og-mariage-backup`, région prévue **Paris (fr-par)**, chiffrement géré par Scaleway, type Opaque, sans TTL ni accès à usage unique.
+- Premier secret déclaré créé précédemment : `og-mariage-backup-access-key-id` (Access Key ID). **Les valeurs et identifiants réels n'ont pas été transmis et ne doivent jamais être documentés.**
+- L'existence des deux secrets est **confirmée verbalement**, mais la région, les noms effectifs et le rattachement au futur Job ne sont **pas encore vérifiés par la liste Scaleway**. Aucune sauvegarde automatique n'est encore mise en service.
+- **Prochaine vérification non sensible :** afficher la liste des secrets de Secret Manager en région PAR, ne montrer que leurs noms (jamais les valeurs), vérifier leur présence et leur éventuelle politique d'accès. Ensuite préparer l'injection des références dans le nouveau Serverless Job de sauvegarde, en tenant compte des coûts et des permissions Secret Manager.
+- Ne pas modifier le bucket principal ni appliquer la migration SQL 009 en production avant recette et validation explicite. Object Lock Compliance 30 jours reste désactivé pour préserver l'exigence zéro photo de test au mariage.
