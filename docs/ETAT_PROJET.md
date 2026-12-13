@@ -613,3 +613,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Date relative : « 6 days ago » au 13/12/2026. **Ne pas confondre ce digest d'image avec un commit GitHub, une preuve de contenu ou une version de la PR #23.** La taille de 2,94 Ko affichée sur l'écran précédent demeure à expliquer ; elle ne suffit pas à caractériser les couches réelles de l'image.
 - **Prochaine vérification :** consulter dans Scaleway Serverless Containers la référence exacte de l'image active de l'API (puis celle du worker si nécessaire), comparer leurs tags/digests à celui de Registry. Ce contrôle est **en lecture seule**.
 - Aucun remplacement d'image, aucune publication, suppression ou modification de Job/Container n'a été effectué pendant cette étape. La PR #23 reste une modification sur branche, pas une image déployée démontrée.
+
+## 52. Journal — Namespace Serverless Containers confirmé (13 décembre 2026)
+
+**Source : capture Scaleway Serverless Containers → namespace `og-mariage-api` → Settings, transmise par l'utilisateur.**
+
+- Namespace `og-mariage-api` visible, avec indicateur **Containers : 1** ; l'onglet actif est **Settings du namespace**, et non Settings d'une instance de conteneur.
+- Les sections visibles sont Environment variables, Secrets, Tags et Delete namespace ; aucune référence d'image Docker n'apparaît sur cette capture. Ne pas déduire qu'une image spécifique est utilisée par le conteneur.
+- **Prochaine vérification en lecture seule :** ouvrir l'onglet **Containers (1)**, puis le conteneur hébergé et sa page Overview/Settings pour relever la référence image et la comparer au registre `og-mariage-registry/og-mariage-api` (digest déjà documenté au §51).
+- **Aucune modification effectuée** ; ne pas éditer les variables/secrets du namespace ni utiliser « Delete namespace ». La PR #23 n'est pas considérée comme déployée.
