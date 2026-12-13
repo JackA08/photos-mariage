@@ -339,3 +339,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Conclusion provisoire :** absence de policy spécifique visible pour les buckets de Paris ; isolation de `og-mariage-backup-2026` vis-à-vis du backend **non établie**. Ne pas appliquer une politique au bucket principal de production à l'aveugle.
 - Documentation officielle : https://www.scaleway.com/en/docs/object-storage/api-cli/combining-iam-and-object-storage/ et https://www.scaleway.com/en/docs/object-storage/api-cli/bucket-policy/ . Lorsqu'une Bucket policy est posée, **les identités autorisées doivent être explicitement incluses**, faute de quoi elles peuvent perdre l'accès ; IAM et Bucket policy se combinent.
 - **Prochaine action recommandée :** inventorier les identités S3 qui doivent accéder au backup (Job dédié à créer et propriétaire/administrateur de secours), puis **préparer une policy uniquement sur le bucket secondaire**, avec lecture/écriture strictement nécessaires et refus implicite du backend/worker. Ne pas enregistrer de policy tant qu'un accès administrateur de secours et la matrice des permissions n'ont pas été vérifiés.
+
+## 24. Journal — Préparation de l'identité IAM du Job de sauvegarde (13 décembre 2026)
+
+**Source : capture Scaleway IAM → Applications → « Create an Application » transmise par l'utilisateur.**
+
+- L'utilisateur est sur le formulaire de création d'une application IAM ; **aucune création confirmée à ce stade**.
+- Paramètres recommandés : nom `og-mariage-backup` ; description `Sauvegarde automatique des photos O&G vers le bucket secondaire Scaleway` ; tags facultatifs ; **aucune politique attachée pendant la création**, dans l'attente de la matrice des permissions.
+- L'identité doit être distincte de `og-mariage-backend`, `og-mariage-github`, `og-mariage-migrations` et de l'identité automatique Serverless. Elle servira au futur **Job de sauvegarde** et ne doit pas recevoir de droits de suppression, de gestion de politique ou de modification d'Object Lock.
+- **Prochaine vérification :** confirmer la création de l'application par l'utilisateur et examiner `Groups & Policies`, sans dévoiler ni créer inutilement des secrets ; ensuite définir les politiques minimales et protections du bucket secondaire avant de tester les accès réels.
+- Ne pas confondre création d'identité IAM avec mise en service de la sauvegarde : aucun fichier n'est copié par cette étape.
