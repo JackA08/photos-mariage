@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>O&G · Essai de partage</title>
+<style>
+body{max-width:32rem;margin:5vh auto;padding:1rem;background:#fff8ee;color:#293d34;font:1.1rem/1.5 system-ui}
+button,select{display:block;width:100%;margin:1rem 0;padding:.85rem;font:inherit;border:1px solid;border-radius:.6rem;background:white;color:inherit}
+#share{background:#234c40;color:white}button:disabled{opacity:.45}
+</style>
+<h1>O&G · 5 originaux</h1>
+<label>Source du lot
+<select id="source">
+<option value="jpeg">5 JPEG numérotés hors ligne</option>
+<option value="png">5 PNG numérotés hors ligne</option>
+<option value="gallery" disabled>Galerie de test · accès désactivé</option>
+</select></label>
+<button id="prepare">1. Préparer les 5 images</button>
+<ol id="details"></ol>
+<button id="share" disabled>2. Partager les 5 images</button>
+<p id="status" role="status"></p>
+<button id="clear">Libérer le lot</button>
+<p>Choisissez l’action d’enregistrement dans Photos si elle existe. Vérifiez ensuite les cinq images dans la photothèque.</p>
+<script src="../../api-client.js"></script>
+<script type="module" src="./page.mjs"></script>
+</html>
