@@ -1043,3 +1043,41 @@ Parcours idéal à tester :
 6. Relever les erreurs/latences et la consommation Scaleway ; documenter les tests réussis, non réalisables et échoués.
 
 **Ne pas créer un deuxième projet de recette. Ne pas déclencher de merge, déploiement, migration, suppression ou changement Object Lock sur la seule base de ce planning.**
+
+
+## 73. Codex termine la PR23 : fusionnable, rollback validé localement, préparation de la bascule (13/12/2026)
+
+**Source : compte rendu final fourni par l'utilisateur de Codex + audit en lecture seule du dépôt GitHub par l'assistant le 13/12/2026.**
+
+### Statut vérifié sur GitHub
+- [PR #23](https://github.com/JackA08/photos-mariage/pull/23) : **ouverte, non fusionnée, `mergeable=true`**, cible `main`, HEAD exact **`64b912a19777db8b45f28394ee860a1e18685299`**. Codex dit avoir poussé trois commits exclusivement sur `feature/22-protection-galerie`.
+- Guide exact [`docs/MISE-EN-SERVICE-23.md`](https://github.com/JackA08/photos-mariage/blob/feature/22-protection-galerie/docs/MISE-EN-SERVICE-23.md) disponible, ainsi que [`docs/IMAGE-RECETTE-PR23.md`](https://github.com/JackA08/photos-mariage/blob/feature/22-protection-galerie/docs/IMAGE-RECETTE-PR23.md).
+- Le workflow historique **`.github/workflows/registry-manual.yml`** est retrouvé avec son entrée `workflow_dispatch` et publication `og-mariage-api`, environnement `scaleway-registry-publish`. Le nouveau workflow sauvegarde **`.github/workflows/backup-manual.yml`** est séparé sur la branche PR23, avec tag cible **`og-mariage-backup-test:pr23-3861368`** (ANNULE le précédent tag `pr23-79e32ea` devenu obsolète).
+- **Attention : aucun workflow run `pull_request` trouvé pour le nouveau HEAD dans le contrôle de l'outil** : les 110 tests réussis sont **déclarés par Codex** et documentés, pas indépendamment revérifiés dans GitHub Actions sur le HEAD.
+
+### Résultats Codex rapportés
+- PostgreSQL 16 **54/54**, PostgreSQL 18 **54/54** ; tests rollback PostgreSQL16 et 18 **1 chacun** : **110 tests au total**, sans échec, et plus aucun test SQL ignoré dans les suites SQL. Les vérifications de construction de l'image backup sans SQL restent distinctes, avec des tests SQL ignorés dans ce sous-processus de build mais couverts par les suites précédentes.
+- Migration 008 puis 009 et compatibilité de l'ancienne API après ces migrations testées localement. Galerie Chromium sur quatre dimensions et reprise d'envois simulées.
+- Récupération des références : frontend/main **`082b350f8575a525db91064a454ec145d38032b4`**, backend ancien commit **`04995f051414aa05154d6c4601cc4a9f2625312d`**, image API secours **`rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api:04995f051414aa05154d6c4601cc4a9f2625312d-47884080807-1`**, digest annoncé **`sha256:77ce70430acd572933540519149baed4bef7952fbcac53364fff3016ec218aea`**. **Ne pas présumer que cette image est la révision actuellement active sur Scaleway : à contrôler dans la console avant fusion.**
+- Image backup candidate **`rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-backup-test:pr23-3861368`**, backend révision **`3861368602f2dbf5430b4e3e412bfcee4d3ec65c`**, Docker build local réussi, **image NON publiée**.
+- Aucune migration réelle, copie S3 réelle, IAM réel, restauration physique, Object Lock, merge, déploiement ou nettoyage final effectué.
+
+### Nouveau point critique rollback
+- **L'ancienne API ne connaît pas les retraits logiques de la PR23 : elle pourrait rendre de nouveau visibles des photos retirées**. **Avant tout redéploiement de l'ancienne API, verrouiller la galerie**, vérifier réponse 423, maintenir le verrou jusqu'à déploiement d'une version qui respecte les retraits, et tenir compte des URLs signées encore valides pendant leur TTL ~5min. Ne pas considérer le rollback comme une restauration fonctionnelle parfaite de la nouvelle galerie.
+- Les migrations 008 et 009 sont additives et **n'ont pas besoin d'être annulées** pour redéployer l'ancienne API selon tests locaux.
+- **Une fusion sur main peut mettre automatiquement GitHub Pages à jour**, contrairement à la publication Docker Scaleway (manuelle). Planifier une interruption des essais et vérifier les SW/cache sur iPhone/Android.
+
+### Bascule envisagée (aucune action autorisée encore)
+1. Confirmer dans Scaleway **l'image API réellement active** (tag intégral et digest vs image de secours) et **l'image/configuration du worker**; relever URL/variables techniques non secrètes et vérifier la disponibilité réelle des images.
+2. Prévenir les deux testeurs, interrompre les uploads, verrouiller la galerie, tester readyz et noter les références, contrôle budgétaire.
+3. **Après accord explicite seulement**, merger PR23 avec commit de fusion, surveiller GitHub Pages, publier manuellement l'image API et l'image backup depuis leurs workflows (à adapter les restrictions d'environnement pour `main`), appliquer SQL 008+009 puis remplacer l'image conteneur API, créer Job backup sans trigger.
+4. Recetter réellement IAM, S3, empreintes/restauration, galerie et retrait ; si défaillance, suivre procédure de rollback (verrouillage d'abord, ancienne image, Git revert de la PR si nécessaire).
+5. Avant le 19/12 : viser une **répétition générale** réaliste, photos jetables. Aucune activation Object Lock définitive avant le nettoyage complet du 30/12.
+
+### Décisions fonctionnelles en suspens, NE PAS OUBLIER
+- **Fin des sauvegardes** : Codex suggère **04/01/2027 12:00 Europe/Paris** avec prolongation si backlog. **Non validée comme coupure inconditionnelle** : les copies doivent continuer si des photos éligibles attendent encore.
+- **Fermeture automatique des nouveaux envois** le **03/01/2027 à 20:00 Europe/Paris** est **décidée**, mais **Codex annonce que l'API actuelle ne l'applique pas automatiquement**. Il faut développer/valider cette règle AVANT le gel du 31/12. Distinguer nouveaux envois et confirmations/reprises d'envois acceptés avant l'échéance.
+- Stratégie choisie « **CE N'EST PAS LE JOUR J** » : zéro conservation obligatoire des photos test, **pas** de deuxième projet de recette ; rollback de l'application prioritaire, nettoyage complet SQL+buckets avant mariage ; protections irréversibles à activer après purge et accord distinct.
+- La répétition générale est **fixée au samedi 19/12/2026**.
+
+**Prochaine action recommandée à l'utilisateur :** ouvrir la console Scaleway > Serverless Containers > `og-mariage-backend` > Settings > Image et montrer le tag complet de l'image actuellement en exécution, SANS ouvrir ni divulguer de secrets. Aucune fusion avant cette vérification.
