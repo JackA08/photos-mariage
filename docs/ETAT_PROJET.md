@@ -473,3 +473,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **État sécurité :** la bucket policy est configurée, mais son efficacité réelle doit être testée : refus de lecture/écriture depuis l'API backend, autorisation de copie/lecture depuis le Job, refus de suppression par le Job et maintien de l'accès de secours. Ne pas modifier le bucket principal ni créer de clé API tant que la procédure de test et de secret n'est pas définie.
 - **Object Lock Compliance 30 jours : toujours différé**, versionnement du bucket secondaire confirmé actif antérieurement ; nécessité de purger toutes les données de test avant verrouillage définitif.
 - **Prochaine action suggérée :** vérifier l'onglet Bucket policies pour relire le JSON enregistré, puis confirmer l'accès de secours au bucket via sa page Files. Ensuite préparer une recette S3 contrôlée.
+
+## 38. Journal — Accès console administrateur préservé après Bucket policy (13 décembre 2026)
+
+**Source : capture Scaleway du bucket `og-mariage-backup-2026`, onglet Files, après création de la Bucket policy.**
+
+- L'utilisateur peut toujours **ouvrir et consulter l'onglet Files du bucket**, sans erreur `Access denied` visible. Cela confirme l'accès à la page d'inventaire via la console, mais **ne démontre pas à lui seul** les droits effectifs d'une clé S3 de secours ni les opérations de téléchargement d'une version.
+- Aucun objet n'apparaît dans la liste des fichiers ; interface « Drag and drop files to get started ». Cela indique une liste courante vide, **pas une preuve d'absence de versions masquées ou de marqueurs de suppression** dans le bucket versionné. Lors du nettoyage final, vérifier `ListObjectVersions`/versions et supprimer toutes les versions de test non verrouillées.
+- La Bucket policy précédemment créée reste à tester avec de **vraies requêtes S3** : refus des identités du backend et du worker, écriture/lecture autorisées par le Job, tentative de suppression refusée, et lecture via identité de secours.
+- **Aucune photo n'a été envoyée pendant ce contrôle** ; Object Lock Compliance 30 jours reste non activé avant la purge finale, conformément à l'exigence zéro photo de test au mariage.
+- **Prochaine étape :** revoir la politique effective enregistrée puis préparer une recette d'accès S3 avec des identités distinctes. Ne jamais partager de secret dans ChatGPT et ne pas modifier la production existante à l'aveugle.
