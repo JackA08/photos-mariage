@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Run from the repository root on Linux amd64 with Node 22 and BuildKit.
 set -euo pipefail
-revision=79e32ea0d2932928ff51e369b3ca77cd70c41297
-image=og-mariage-backup-test:pr23-79e32ea
-test "$(git rev-parse HEAD:backend)" = 337095128ed128b97998d6f2f08fd468ae608161 || {
+revision=3861368602f2dbf5430b4e3e412bfcee4d3ec65c
+image=og-mariage-backup-test:pr23-3861368
+test "$(git rev-parse HEAD:backend)" = 4bd51c5e825e55110e5fbb5205b831a17cab0939 || {
   echo "Le backend a changé. Revoir la révision, l’arbre et le tag avant toute construction." >&2
   exit 1
 }
