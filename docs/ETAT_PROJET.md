@@ -321,3 +321,11 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Risque d'isolation :** le bucket privé `og-mariage-backup-2026` est également dans le projet ; sans restrictions de bucket supplémentaires, les droits IAM de l'API peuvent potentiellement s'y appliquer. Il faut vérifier **la politique de bucket effective** avant de conclure à un accès réel ou à un refus.
 - **Prochaine vérification en lecture seule :** ouvrir `og-mariage-backup-2026` → Settings/Permissions ou Bucket policy et identifier s'il existe déjà une politique de bucket. **Ne pas appliquer de nouvelle politique à l'aveugle** : une politique restrictive peut aussi bloquer l'accès du propriétaire ou du Job de sauvegarde ; prévoir et vérifier les identités autorisées.
 - **Aucun changement IAM** effectué pendant cette vérification ; ne pas réduire les droits de l'API principale, ce qui pourrait interrompre les envois.
+
+## 22. Journal — Localisation de la gestion des Bucket policies (13 décembre 2026)
+
+**Source : capture Scaleway du bucket `og-mariage-backup-2026` sur l'onglet « Lifecycle rules », avec compteur 0, et documentation officielle** https://www.scaleway.com/en/docs/object-storage/how-to/create-bucket-policy/ .
+
+- La capture ne montre **aucune règle de cycle de vie** sur ce bucket (compteur 0). Elle ne permet pas de conclure à l'existence ou à l'absence de **bucket policy** ; ces fonctionnalités sont distinctes.
+- Selon la documentation Scaleway, les **Bucket policies** sont consultables depuis la page générale **Object Storage**, via l'onglet du même nom. Depuis cette liste, vérifier l'existence éventuelle d'une politique appliquée à `og-mariage-backup-2026`.
+- **Aucune modification effectuée** : ne pas créer de lifecycle rule ni de bucket policy tant que les identités autorisées et le maintien de l'accès administrateur n'ont pas été vérifiés.
