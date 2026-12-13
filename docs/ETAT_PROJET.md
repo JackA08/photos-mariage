@@ -349,3 +349,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - L'identité doit être distincte de `og-mariage-backend`, `og-mariage-github`, `og-mariage-migrations` et de l'identité automatique Serverless. Elle servira au futur **Job de sauvegarde** et ne doit pas recevoir de droits de suppression, de gestion de politique ou de modification d'Object Lock.
 - **Prochaine vérification :** confirmer la création de l'application par l'utilisateur et examiner `Groups & Policies`, sans dévoiler ni créer inutilement des secrets ; ensuite définir les politiques minimales et protections du bucket secondaire avant de tester les accès réels.
 - Ne pas confondre création d'identité IAM avec mise en service de la sauvegarde : aucun fichier n'est copié par cette étape.
+
+## 25. Journal — Identité IAM de sauvegarde créée (13 décembre 2026)
+
+**Source : capture Scaleway IAM > application `og-mariage-backup` > Groups & Policies.**
+
+- **Création confirmée** de l'identité IAM distincte `og-mariage-backup`.
+- **Aucun groupe ni politique associée** n'apparaît sur la capture. L'identité ne dispose donc d'aucune autorisation héritée visible ; vérifier ultérieurement l'état des clés API et les permissions effectives.
+- Il faut maintenant préparer ses accès minimaux : lecture des originaux du bucket principal, copie et vérification des versions du bucket secondaire, connexion PostgreSQL Serverless selon les nécessités du Job.
+- **Risque à éviter :** attribuer une politique projet trop large sans bucket policy restrictive permettrait potentiellement l'accès à plusieurs buckets. Préparer les restrictions avant tout essai et confirmer séparément que le backend existant ne lit ni n'écrit dans la sauvegarde.
+- **Étape suivante :** consultation du formulaire IAM Create policy (sans soumission) et définition de la matrice des permissions. Aucun changement de permission, aucune clé API ni aucun Job de sauvegarde n'est confirmé par cette capture.
