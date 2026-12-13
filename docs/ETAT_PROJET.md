@@ -283,3 +283,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 ### Prochaine priorité proposée
 
 **Procéder à une revue de la nouvelle PR puis préparer une recette isolée de la sauvegarde**, sans manipuler pour le moment les deux buckets finaux ni les originaux existants. L'utilisateur doit valider séparément toute création de ressource test payante ou irréversible. L'analyse des permissions et des coûts peut commencer sans modification de Scaleway.
+
+## 18. Journal — Début de l'audit des applications IAM Scaleway (13 décembre 2026)
+
+**Source : capture Scaleway IAM → Applications communiquée par l'utilisateur. Audit en lecture seule, sans modification des droits ni des clés.**
+
+- La console affiche **4 applications** dans l'organisation, **9 politiques IAM** et **5 clés API** au total (compteurs d'onglets visibles).
+- Applications affichées : `og-mariage-backend` (1 clé API), `og-mariage-github` (1 clé API), `og-mariage-migrations` (1 clé API), `serverless-namespace-fr-par-ad24f239-4…` (automatiquement créée, 0 clé API visible). Les rôles suggérés par leurs noms restent à **confirmer dans les politiques**.
+- Aucune application explicitement intitulée « sauvegarde O&G » n'apparaît dans cette liste. Cela ne prouve pas l'absence de droits de sauvegarde ailleurs.
+- **Prochaine vérification :** ouvrir `og-mariage-backend`, relever les politiques/permissions associées sans révéler de secret. Comparer les droits d'accès S3 du backend au besoin d'isoler le futur bucket de sauvegarde ; ne rien retirer aux identités existantes sans tests.
+- **État réel :** IAM non modifié, Job secondaire non créé, migration SQL 009 non appliquée, PR #23 encore non fusionnée selon la vérification précédente.
