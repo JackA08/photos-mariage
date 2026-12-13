@@ -1121,3 +1121,14 @@ Parcours idéal à tester :
 - Capture de l'onglet Overview, **pas** de la section basse de Settings demandée précédemment. La commande, les arguments et le timeout restent **inconnus** ; prochaine manipulation : Settings puis défiler pour les voir, sans aucune modification ni révélation de secrets.
 - L'image exacte du Job a été confirmée en section 76 : `rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api:04995f051414aa05154d6c4601cc4a9f2625312d-47884080807-1`.
 - **Aucune opération de fusion/déploiement/migration/création de Job backup n'est autorisée par la capture.**
+
+## 77. Confirmation utilisateur — image de secours toujours présente dans Container Registry (13/12/2026)
+
+**Source : confirmation explicite utilisateur « oui c'est bon » après consigne de vérifier dans Scaleway Container Registry la présence du tag `og-mariage-api:04995f051414aa05154d6c4601cc4a9f2625312d-47884080807-1`.**
+
+- L'utilisateur **confirme que le tag de l'ancienne image API est toujours visible dans le registre Scaleway** `og-mariage-registry`, image `og-mariage-api`. C'est aussi l'image actuellement configurée pour `og-mariage-backend` et le Job `og-mariage-photo-worker`, preuves aux sections 75–76.
+- Digest précédemment relevé : `sha256:77ce70430acd572933540519149baed4bef7952fbcac53364fff3016ec218aea`. **Le nouveau contrôle ne comporte pas de capture de concordance tag/digest ni d'essai de redéploiement** ; ne pas inventer ce niveau de vérification. Interdire toute purge de l'image de secours avant la fin des tests.
+- Statut PR #23 revérifié au même moment via GitHub : **`open`**, merged **`false`**, mergeable **`true`**, HEAD **`64b912a19777db8b45f28394ee860a1e18685299`**.
+- **Prochaine étape recommandée avant fusion :** prendre une fenêtre sans essais des deux testeurs, verrouiller la galerie via administration et vérifier qu'elle est effectivement inaccessible, puis demander **un accord distinct de fusion**. Une fusion sur main peut déclencher une mise à jour automatique GitHub Pages ; publication Docker et migrations PostgreSQL restent manuelles. Les anciens retraits logiques ne sont pas respectés par l'API de secours ; en rollback la galerie doit rester verrouillée.
+- Des paramètres additionnels worker (commande, arguments, timeout) ne figurent pas dans les captures ; ne pas bloquer indéfiniment pour ces champs si l'image de secours et les principales ressources sont connues, mais signaler explicitement l'incertitude. Ne pas modifier le Job de traitement actuel.
+- **Aucune fusion ni aucun déploiement effectué à cette étape.**
