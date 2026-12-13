@@ -544,3 +544,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Prochaine action prioritaire :** stocker Access Key ID et Secret Access Key dans **Scaleway Secret Manager, région `fr-par`**, sous deux secrets distincts, sans les exposer dans des captures, des logs, GitHub ou le chat. Les futurs Serverless Jobs ne peuvent référencer que des secrets de leur région ; l'accès à Secret Manager est facturé selon les appels et doit être pris en compte dans le budget. Documentation : https://www.scaleway.com/en/docs/serverless-jobs/how-to/reference-secret-in-job/ et https://www.scaleway.com/en/docs/secret-manager/quickstart/ .
 - L'enregistrement de la clé **ne prouve pas** l'accès effectif à S3. Contrôles à suivre : refus du backend, permission du Job, connexion SQL et copie/restauration de test en recette isolée.
 - **Object Lock Compliance 30 jours** reste volontairement inactif pour permettre une remise à zéro complète des photos tests avant le mariage.
+
+## 45. Journal — Formulaire Secret Manager pour identifiants du Job backup (13 décembre 2026)
+
+**Source : capture Scaleway Secret Manager « Create a Secret », formulaire vide transmis par l'utilisateur.**
+
+- L'utilisateur a ouvert le formulaire de création de secret. Région **Paris** sélectionnée, mode **Add value manually**, type **Opaque**, option de chiffrement **Scaleway-managed encryption key** sélectionnée. Le formulaire comprend également Path, Secret name, description, secret protection, Single access et Time To Live.
+- **Aucun secret encore confirmé comme créé** à cette étape. Conseils pour le premier secret : nom `og-mariage-backup-access-key-id`, chemin racine `/`, valeur = Access Key ID de l'application `og-mariage-backup`, description du Job ; réutilisation requise donc ne pas sélectionner Single access ni TTL. Utiliser le chiffrement géré Scaleway. Le deuxième secret distinct contiendra la Secret Access Key, jamais dans le même champ.
+- **Ne jamais reproduire les valeurs secrètes dans GitHub, journaux, captures ou conversation** ; ne pas demander de capture après saisie de la valeur. Confirmer seulement l'apparition de noms de secrets dans la liste.
+- **Étape suivante :** configurer les secrets, puis leur injection dans le Job sans publier de valeur ; vérifier également les coûts de Secret Manager et la connexion de PostgreSQL Serverless en recette isolée.
