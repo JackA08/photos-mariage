@@ -312,3 +312,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Ces valeurs confirment des droits de lecture/écriture d'objets, **pas** le périmètre effectif des buckets concernés. La capture ne montre ni Scope ni politique propre au bucket. Ne pas conclure que le bucket de sauvegarde est isolé ou accessible sans cette vérification.
 - **Prochaine vérification :** obtenir la section Scope/Resources de cette politique, puis les bucket policies du principal et du secondaire, sans rien modifier.
 - **Objectif :** garantir que l'API existante n'a aucun accès au bucket de sauvegarde tout en conservant ses droits nécessaires sur le bucket principal.
+
+## 21. Journal — Périmètre IAM backend confirmé au niveau du projet (13 décembre 2026)
+
+**Source : capture Scaleway de la section Scope associée à la politique `og-mariage-storage-access` ; documentation officielle Scaleway sur la combinaison IAM et bucket policies :** https://www.scaleway.com/en/docs/object-storage/api-cli/combining-iam-and-object-storage/ .
+
+- **Scope observé : `Mariage-311226` (projet entier).** Combiné aux ensembles `ObjectStorageObjectsRead` et `ObjectStorageObjectsWrite` et à l'identité `og-mariage-backend`, cela indique une portée IAM sur les objets Object Storage du projet, **pas** une limitation explicite au seul bucket `og-mariage-photos`.
+- **Risque d'isolation :** le bucket privé `og-mariage-backup-2026` est également dans le projet ; sans restrictions de bucket supplémentaires, les droits IAM de l'API peuvent potentiellement s'y appliquer. Il faut vérifier **la politique de bucket effective** avant de conclure à un accès réel ou à un refus.
+- **Prochaine vérification en lecture seule :** ouvrir `og-mariage-backup-2026` → Settings/Permissions ou Bucket policy et identifier s'il existe déjà une politique de bucket. **Ne pas appliquer de nouvelle politique à l'aveugle** : une politique restrictive peut aussi bloquer l'accès du propriétaire ou du Job de sauvegarde ; prévoir et vérifier les identités autorisées.
+- **Aucun changement IAM** effectué pendant cette vérification ; ne pas réduire les droits de l'API principale, ce qui pourrait interrompre les envois.
