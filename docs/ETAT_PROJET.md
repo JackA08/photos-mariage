@@ -836,3 +836,12 @@ Consulter **GitHub Settings > Environments**, sans encore créer de secret ni pu
 - **Environment secrets : aucun**, **Environment variables : aucune** ; aucun secret de publication `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY` n'a encore été ajouté.
 - **Statut important :** les choix sont **visibles dans le formulaire, pas encore confirmés comme enregistrés** par une capture après sauvegarde. Aucun workflow de publication lancé, aucune image poussée vers Container Registry, aucun changement de l'API/worker en production.
 - **Étape précise pour reprendre :** décocher l'option de contournement administrateur, conserver Required reviewers / JackA08 et Prevent self-review décoché, enregistrer les règles. Ensuite examiner « Deployment branches and tags » et limiter la branche avant toute configuration d'identifiants ou publication.
+
+## 63. Journal — Protection reviewers de l'environnement GitHub enregistrée (13/12/2026)
+
+**Source : confirmation explicite de l'utilisateur « c'est bon c'est enregistré » après la consigne de sauvegarder les Deployment protection rules de `scaleway-backup-test`.**
+
+- **Enregistrement déclaré effectué** des règles de protection de l'environnement GitHub `scaleway-backup-test`. Dernière configuration montrée avant sauvegarde : Required reviewers activé, reviewer `JackA08`, Prevent self-review décoché, Wait timer décoché. L'utilisateur avait été guidé pour **désactiver « Allow administrators to bypass configured protection rules »** avant de cliquer Save protection rules ; ce dernier état n'est **pas recontrôlé par capture après enregistrement**, donc à vérifier dans la console si besoin.
+- **Aucune protection de branche encore confirmée** ; le dernier écran affichait « Deployment branches and tags: No restriction ». Les secrets et variables d'environnement étaient vides.
+- **Étape exacte suivante :** sur la même page, ouvrir **Deployment branches and tags → No restriction**, sélectionner l'option permettant de restreindre à une branche choisie (`Selected branches and tags` le cas échéant), puis ajouter **`feature/22-protection-galerie`** comme seule branche autorisée. Vérifier la configuration enregistrée avant de créer le secret de registre.
+- Le workflow `.github/workflows/registry-manual.yml` attend l'environnement `scaleway-backup-test` et doit exclusivement publier l'image `og-mariage-backup-test:pr23-79e32ea` après validation distincte. **Ne pas déclencher `publish`, ne pas ajouter de secret S3 à GitHub, ne pas toucher à l'environnement historique `scaleway-registry-publish`.**
