@@ -422,3 +422,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Aucune clé API du nouveau principal n'a été confirmée comme créée ni utilisée.** L'identité ne doit pas servir au Job tant que les permissions et refus effectifs n'ont pas été vérifiés.
 - **Prochaine action :** préparer une **bucket policy uniquement pour `og-mariage-backup-2026`**, avec accès de l'identité de sauvegarde et de l'utilisateur/identité de secours, refus du backend existant par omission ; garder l'option « Maintain access to bucket » activée et examiner le JSON final avant enregistrement. **Ne pas toucher aux policies du bucket principal** pour l'instant.
 - **Avertissement fournisseur :** les Bucket policies refusent implicitement les actions non explicitement autorisées et peuvent exclure l'opérateur. Documentation Scaleway : https://www.scaleway.com/en/docs/object-storage/how-to/create-bucket-policy/ et https://www.scaleway.com/en/docs/object-storage/troubleshooting/lost-bucket-access-bucket-policy/ .
+
+## 33. Journal — Début configuration Bucket policy du backup (13 décembre 2026)
+
+**Source : capture Scaleway « Create bucket policy » transmise par l'utilisateur et documentation officielle de création** https://www.scaleway.com/en/docs/object-storage/how-to/create-bucket-policy/ .
+
+- Formulaire de création affiché avec les sections Bucket policy ID, Region, Bucket, Policy generator / JSON editor, case **Maintain access to bucket** (cochée), Statement ID, Effect, Principals, Actions, Conditions et aperçu JSON.
+- **Aucune bucket policy créée ou appliquée à ce stade.** Paramètres de préparation proposés : ID `og-mariage-backup-policy`, région `Paris (PAR)`, bucket exclusivement `og-mariage-backup-2026`, Policy generator, Maintain access cochée, Statement ID `allow-backup-job`, effet Allow.
+- **Prochaine vérification :** afficher la liste Principals et sélectionner uniquement l'identité de sauvegarde `og-mariage-backup` dans le statement du Job ; conserver le statement distinct de maintien d'accès de l'opérateur. Puis limiter les Actions aux opérations S3 nécessaires (copie, lecture de version, rétention) et examiner le JSON final avant enregistrement.
+- **Alerte majeure :** toute bucket policy mal formée ou ne préservant pas l'accès opérateur peut bloquer le bucket ; ne pas toucher au bucket principal `og-mariage-photos`. Documentation : https://www.scaleway.com/en/docs/object-storage/how-to/create-bucket-policy/ .
