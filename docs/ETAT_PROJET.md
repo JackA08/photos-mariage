@@ -1,3 +1,20 @@
+## CE N'EST PAS LE JOUR J — RÈGLE PRIORITAIRE JUSQU'AU 31/12/2026
+
+> **IMPORTANT : lorsqu'on me dit « ce n'est pas le jour J », relire cette section AVANT de recommander un déploiement, un rollback ou une sauvegarde.**
+>
+> **Nous sommes encore en phase de TESTS, pas en exploitation réelle du mariage.**
+
+- **Jusqu'au 30 décembre 2026 inclus :** seuls **deux testeurs** utilisent l'application pour la faire évoluer. **Toutes les photos actuelles sont jetables** : leur perte est acceptable, il n'est pas nécessaire de les sauvegarder définitivement. Des déploiements et essais sur l'infrastructure Scaleway actuelle sont envisageables avec accord explicite. La priorité est de **conserver et pouvoir redéployer rapidement la dernière version de code qui fonctionne**, et les réglages nécessaires. **Ne pas créer une infrastructure de recette parallèle uniquement pour protéger ces photos de test.**
+- **Avant le mariage :** ramener à **zéro photo de test** le bucket principal, le bucket de sauvegarde (y compris les versions S3 et les marqueurs de suppression), ainsi que les lignes de données de test PostgreSQL ; confirmer réellement les comptes. Une opération de purge nécessite toujours une autorisation explicite, même si les photos sont jetables.
+- **À partir du 31 décembre 2026, premiers envois réels :** l'application est **finalisée et figée** ; **aucune perte de photo réelle n'est acceptable**. Ne pas déployer ni modifier le système pendant l'événement, hors urgence expressément validée. Activer au préalable les protections de sauvegarde définitives, notamment **Object Lock Compliance 30 jours** (durée approuvée), uniquement **après** purge complète des essais.
+- **La galerie ouvre le 1er janvier 2027 à 08:00 Europe/Paris** ; à 09:00 toutes les photos `ready` non retirées sont publiables même si leur sauvegarde secondaire n'est pas encore confirmée. **Fin des nouveaux envois : 3 janvier 2027 à 20:00**, puis rattrapage des traitements et copies déjà en attente.
+- **Ne pas confondre deux risques :** avant le jour J, la perte de données de test est tolérée, **mais la panne durable de l'application n'est pas souhaitée**. Préparer un rollback de l'application ; la restauration parfaite des photos de test n'est pas nécessaire.
+- **Cette consigne ne vaut pas autorisation générale d'exécuter des actions** : demander l'accord avant merge, déploiement, migration SQL, suppression, modification Scaleway ou activation irréversible d'Object Lock.
+
+**Phrase de rappel utilisateur : « Ce n'est pas le jour J » = appliquer immédiatement ces arbitrages, sans lui demander de les répéter.**
+
+---
+
 # O&G — État du projet et plan de reprise
 
 **Dernière consolidation : 13 décembre 2026 (heure de Paris)**  
