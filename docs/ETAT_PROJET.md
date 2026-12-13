@@ -749,3 +749,15 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 ### Prochain point de contrôle utilisateur
 
 Consulter **GitHub Settings > Environments**, sans encore créer de secret ni publier d'image ; vérifier si `scaleway-backup-test` existe et quelles protections sont disponibles. La publication ne doit pas être lancée avant examen des droits et des garde-fous.
+
+
+### 13/12/2026 — Capture utilisateur : GitHub Environments et facturation Scaleway
+
+**Constat visuel confirmé par trois captures :**
+- Dans GitHub **Settings → Environments**, les seuls environnements visibles sont `scaleway-registry-publish` et `github-pages`, avec chacun « 1 protection rule ». **`scaleway-backup-test` n'existe pas encore sur cet écran**. Cette mention ne prouve pas quelle protection exacte est disponible ; consulter ses options à la création.
+- Facturation Scaleway, deux pages de la liste « Cost (Vat excl.) » du projet **Mariage-311226** : Containers Registry bandwidth 0,04 €, Registry storage 0,01 €, Object Storage Multi-AZ Standard free-trial -0,01 €, Object Storage Standard Multi-AZ 0,01 €, Secret Manager 0,04 €, Serverless Containers CPU 0,14 €, Containers Free Tier -0,20 €, Containers Memory 0,06 €, Serverless Jobs CPU 0,01 €, Jobs CPU Pack -0,02 €, Jobs Memory 0,01 €, Serverless SQL CPU 0,75 €, SQL storage 0,05 €. **Total de ces lignes = 0,89 € HT, soit 1,068 € TTC si TVA 20 %** ; la période du tableau n'est pas visible : **ne pas extrapoler** le total à une facture complète. Le SQL représente à lui seul 0,80 € HT.
+- L'utilisateur a de nouveau fourni le rapport Codex indiquant [GitHub Actions 49150701742](https://github.com/JackA08/photos-mariage/actions/runs/49150701742) et la préparation du candidat image `og-mariage-backup-test:pr23-79e32ea` : construction **réussie**, publication **ignorée**, tests PostgreSQL **non exécutés**. Une image construite dans GitHub Actions n'est pas encore présente dans Scaleway Container Registry.
+
+**Étape précise pour reprendre :** sur l'écran **GitHub > Settings > Environments** déjà ouvert, cliquer sur **New environment**, saisir `scaleway-backup-test`, puis examiner les options de protection avant toute publication. Garder `scaleway-registry-publish` et `github-pages` inchangés. Pour la future protection, limiter à `feature/22-protection-galerie`, vérifier les restrictions disponibles et la possibilité d'une approbation manuelle selon plan du dépôt. Ne pas renseigner de clé S3 comme secret GitHub ; le secret de registre à préparer ultérieurement est `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY`.
+
+**Important :** ce relevé ajoute une preuve visuelle à l'analyse précédente. Il ne valide ni le second bucket, ni l'Object Lock, ni le Job de sauvegarde, ni une migration SQL. La dernière documentation de Codex indique que **la rétention Compliance de 30 jours a été approuvée pour les vraies photos**, à ne configurer qu'après nettoyage complet de l'environnement définitif et validation d'une recette isolée. Ne pas effacer ce changement d'arbitrage au profit d'une ancienne version du CDC.
