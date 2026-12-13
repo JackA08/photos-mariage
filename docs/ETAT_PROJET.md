@@ -513,3 +513,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Prochaine action :** ouvrir le formulaire « Generate an API key » sans le valider, et vérifier nom, portée/projet préféré, date d'expiration et éventuelles limitations disponibles. Les secrets ne doivent jamais être transmis dans ChatGPT, ni placés dans le dépôt GitHub.
 - **Utilisation prévue après vérification :** stocker Access Key ID et Secret Access Key dans des secrets Scaleway dédiés et les injecter uniquement dans le Job `og-mariage-backup`. La Bucket policy a été relue et enregistrée, mais **les refus et accès réels ne sont pas encore prouvés**.
 - **Prudence :** les identifiants IAM ne constituent ni une autorisation de modifier la production existante ni la preuve d'une sauvegarde effective. Object Lock Compliance 30 jours reste désactivé jusqu'à la purge finale.
+
+## 42. Journal — Formulaire de génération de clé API backup (13 décembre 2026)
+
+**Source : capture Scaleway IAM → Application `og-mariage-backup` → Generate an API key, étape 1 « Generate Key ».**
+
+- Le formulaire montre une description facultative, une expiration préselectionnée à **1 year** (limite d'organisation jusqu'à 1 an), et « Will this API key be used for Object Storage? », initialement sur **No, skip for now**.
+- **Réglages conseillés, non encore soumis :** description `Sauvegarde automatique O&G - Job Scaleway`, expiration 1 an (révoquer après le mariage une fois les copies et récupérations achevées), **Yes, set up preferred Project**, projet préféré `Mariage-311226` pour l'authentification S3.
+- **Aucune clé API encore générée ni secret transmis.** Ne pas envoyer de Secret Key ou Access Key dans ChatGPT, ni de capture montrant les secrets. Préparer l'injection des identifiants dans Scaleway Secret Manager pour le Job, après audit des coûts et des permissions.
+- Prochaine vérification : capture des paramètres finalisés **avant** « Generate API key », en veillant à ne pas diffuser d'identifiant secret après génération.
