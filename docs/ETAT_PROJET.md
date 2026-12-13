@@ -1089,3 +1089,12 @@ Parcours idéal à tester :
 - Source de l'image sélectionnée : **Scaleway Container Registry**. Champ image visible : `rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api:04995f051414aa05154d6c4601cc4a9f2625312d-478840...`, **texte tronqué visuellement** à droite par la largeur du champ. Port 3000 confirmé.
 - Le préfixe correspond à l'ancienne image de secours référencée par Codex, tag complet **attendu** `04995f051414aa05154d6c4601cc4a9f2625312d-47884080807-1` et digest antérieurement relevé dans Container Registry `sha256:77ce70430acd572933540519149baed4bef7952fbcac53364fff3016ec218aea`. **Ne pas affirmer l'identité exacte du tag à partir de cette seule capture**.
 - **Prochaine action demandée** : utiliser le bouton **Copier** à droite du champ Image (pas `Edit`) puis coller le nom d'image complet dans le chat. Confirmer ensuite la disponibilité de cette image/digest dans Container Registry. **Aucune modification de configuration, fusion ou publication autorisée à ce stade.**
+
+## 75. Confirmation exacte de l'image API Scaleway à conserver pour rollback (13/12/2026)
+
+**Source : copie littérale du champ Image de Scaleway fournie par l'utilisateur après capture des Settings du conteneur `og-mariage-backend`.**
+
+- **Tag complet configuré et confirmé :** `rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api:04995f051414aa05154d6c4601cc4a9f2625312d-47884080807-1`.
+- Correspond exactement à la référence API de secours identifiée par Codex dans `docs/MISE-EN-SERVICE-23.md`. **Digest connu antérieurement via registre :** `sha256:77ce70430acd572933540519149baed4bef7952fbcac53364fff3016ec218aea`. Sa disponibilité actuelle dans Registry et sa concordance exacte tag→digest sont **à revérifier avant bascule** ; une image configurée ne prouve pas qu'on puisse la retélécharger pour un rollback.
+- Port 3000 confirmé par capture précédente. Ancienne image **à ne pas supprimer/purger**.
+- **Prochaine action en lecture seule :** relever l'image, le tag et les paramètres (ressources, timeout, commande/arguments, secrets référencés, trigger et fuseau) du Job actuel `og-mariage-photo-worker`. Ne pas déployer, fusionner PR23, créer le Job de sauvegarde ni toucher aux configurations sans accord.
