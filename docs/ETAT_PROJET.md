@@ -553,3 +553,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Aucun secret encore confirmé comme créé** à cette étape. Conseils pour le premier secret : nom `og-mariage-backup-access-key-id`, chemin racine `/`, valeur = Access Key ID de l'application `og-mariage-backup`, description du Job ; réutilisation requise donc ne pas sélectionner Single access ni TTL. Utiliser le chiffrement géré Scaleway. Le deuxième secret distinct contiendra la Secret Access Key, jamais dans le même champ.
 - **Ne jamais reproduire les valeurs secrètes dans GitHub, journaux, captures ou conversation** ; ne pas demander de capture après saisie de la valeur. Confirmer seulement l'apparition de noms de secrets dans la liste.
 - **Étape suivante :** configurer les secrets, puis leur injection dans le Job sans publier de valeur ; vérifier également les coûts de Secret Manager et la connexion de PostgreSQL Serverless en recette isolée.
+
+## 46. Journal — Premier secret de sauvegarde créé (13 décembre 2026)
+
+**Source : déclaration de l'utilisateur « premier secret fait » après les instructions de création Secret Manager.**
+
+- **Premier secret déclaré créé :** `og-mariage-backup-access-key-id`, région prévue Paris (`fr-par`), type Opaque, valeur = Access Key ID de l'identité `og-mariage-backup`. La valeur secrète n'a pas été communiquée dans ChatGPT et n'est pas consignée dans GitHub.
+- **Statut de preuve :** création confirmée verbalement par l'utilisateur, pas encore contrôlée via liste des secrets. Ne pas considérer l'injection au Job ni l'accès réel S3 comme accomplis.
+- **Étape suivante :** créer un second secret distinct `og-mariage-backup-secret-access-key`, avec la Secret Access Key ; région Paris, type Opaque, chiffrement géré par Scaleway, chemin `/`, sans accès unique ni durée de vie automatique, sans afficher ou partager la valeur.
+- **Après création des deux secrets :** vérifier uniquement leurs noms et leur région (aucun secret affiché), puis préparer les références dans le futur Serverless Job ; confirmer facturation/permissions et effectuer une recette isolée. Aucun Job de sauvegarde ni Object Lock définitif n'est pour l'instant opérationnel.
