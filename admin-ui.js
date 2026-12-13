@@ -50,6 +50,12 @@
       if (status.opened) state.textContent = "La galerie est actuellement ouverte.";
       else if (status.forcedLocked) state.textContent = "La galerie est verrouillée manuellement. Programmez une nouvelle ouverture ou ouvrez-la maintenant.";
       else state.textContent = "La galerie est actuellement verrouillée et s’ouvrira automatiquement à la date définie.";
+      if (status.backup) {
+        const { pending, errors, lastRun, outcome } = status.backup;
+        const last = lastRun ? new Date(lastRun).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) : "aucun";
+        const warning = errors || !lastRun || outcome === "failed" || Date.now() - Date.parse(lastRun) > 15 * 60_000;
+        state.textContent += ` ${warning ? "Sauvegarde à contrôler." : "Sauvegarde."} ${pending} en attente, ${errors} en erreur. Dernier passage terminé (Paris) : ${last}.`;
+      }
     }
 
     async function run(operation, buttons) {

@@ -1494,7 +1494,7 @@ let filtreGalerie =
 
 
 const galerieDirecte = directUploads && window.OGGallery.create({
-  api: apiClient, getGuest: () => utilisateur, onLock: afficherVerrouillage
+  api: apiClient, receipt: queue.receipt, getGuest: () => utilisateur, onLock: afficherVerrouillage
 });
 
 function afficherVerrouillage(status) {
@@ -2230,7 +2230,7 @@ const actions = {
   tracking: openTrackingWithWake, addition: afficherApplication,
   "reset-tests": () => {
     if (!directUploads) return;
-    if (!window.confirm("Supprimer définitivement toutes les photos en attente et les reçus de test sur cet appareil ? Cette opération ne supprime RIEN sur Scaleway.")) return;
+    if (!window.confirm("Supprimer définitivement toutes les photos en attente et les reçus de test sur cet appareil ? Vous perdrez le droit de retrait associé. Cette opération ne supprime RIEN sur Scaleway.")) return;
     try {
       sessionStorage.setItem("og-confirmed-reset-tests", "1");
       // La nouvelle page efface les données avant de démarrer la file :

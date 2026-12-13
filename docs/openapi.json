@@ -435,7 +435,7 @@
         "summary": "Lister les photos prêtes, avec pagination",
         "operationId": "listPhotos",
         "x-implementation-status": "implemented",
-        "description": "Tri récent vers ancien. Le serveur bloque la liste tant que la galerie est fermée. Les URL de miniatures ne doivent jamais rendre public le bucket.",
+        "description": "Galerie ouverte, photo prête et non retirée. Copie secondaire vérifiée requise avant le 1er janvier 2027 à 9 h de Paris, y compris en ouverture anticipée. Une erreur ultérieure de sauvegarde laisse les photos déjà publiées accessibles. Les URL émises restent utilisables au plus cinq minutes après signature.",
         "parameters": [
           {
             "name": "cursor",
@@ -517,7 +517,7 @@
         "summary": "Obtenir une URL privée temporaire pour consultation ou téléchargement",
         "operationId": "getPhotoAccessUrl",
         "x-implementation-status": "implemented",
-        "description": "URL privée valide au plus cinq minutes. Une URL délivrée peut rester valide jusqu’à son expiration après un reverrouillage.",
+        "description": "Galerie ouverte, photo prête et non retirée. Copie secondaire vérifiée requise avant le 1er janvier 2027 à 9 h de Paris, y compris en ouverture anticipée. Une erreur ultérieure de sauvegarde laisse les photos déjà publiées accessibles. Les URL émises restent utilisables au plus cinq minutes après signature.",
         "parameters": [
           {
             "$ref": "#/components/parameters/PhotoId"
@@ -967,6 +967,145 @@
         },
         "x-implementation-status": "implemented"
       }
+    },
+    "/v1/photos/{photoId}/ownership": {
+      "post": {
+        "x-implementation-status": "implemented",
+        "summary": "Vérifier le reçu et obtenir un jeton de retrait",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PhotoId"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Jeton valide jusqu’à restauration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "nonce"
+                  ],
+                  "properties": {
+                    "nonce": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origine refusée"
+          },
+          "404": {
+            "description": "Photo indisponible"
+          },
+          "423": {
+            "description": "Galerie verrouillée"
+          },
+          "429": {
+            "description": "Quota dépassé"
+          }
+        }
+      }
+    },
+    "/v1/photos/{photoId}/withdraw": {
+      "post": {
+        "x-implementation-status": "implemented",
+        "summary": "Retirer sa photo de la galerie",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PhotoId"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Action effectuée"
+          },
+          "403": {
+            "description": "Origine refusée"
+          },
+          "404": {
+            "description": "Photo indisponible"
+          },
+          "423": {
+            "description": "Galerie verrouillée"
+          },
+          "429": {
+            "description": "Quota dépassé"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "nonce"
+                ],
+                "properties": {
+                  "nonce": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/photos/{photoId}/restore": {
+      "post": {
+        "x-implementation-status": "implemented",
+        "summary": "Rétablir une photo retirée",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PhotoId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Action effectuée"
+          },
+          "401": {
+            "description": "Session administrateur requise"
+          },
+          "404": {
+            "description": "Photo indisponible"
+          },
+          "409": {
+            "description": "Original absent ou intégrité incorrecte."
+          }
+        },
+        "security": [
+          {
+            "AdminBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1292,6 +1431,30 @@
           },
           "forcedLocked": {
             "type": "boolean"
+          },
+          "backup": {
+            "type": "object",
+            "properties": {
+              "pending": {
+                "type": "integer"
+              },
+              "errors": {
+                "type": "integer"
+              },
+              "lastRun": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "outcome": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
           }
         }
       },
@@ -1375,8 +1538,31 @@
             "type": "string",
             "format": "date-time"
           },
+          "hiddenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "legacyCompressed": {
             "type": "boolean"
+          },
+          "backupVerifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "backupError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "backupAttempts": {
+            "type": "integer"
           }
         }
       }

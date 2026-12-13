@@ -539,6 +539,16 @@
           headers: { "Idempotency-Key": uploadId }
         });
       },
+      ownership(id, uploadId) {
+        return request(`/v1/photos/${encodeURIComponent(id)}/ownership`, {
+          method: "POST", headers: { "Idempotency-Key": uploadId }
+        });
+      },
+      withdraw(id, uploadId, nonce) {
+        return request(`/v1/photos/${encodeURIComponent(id)}/withdraw`, {
+          method: "POST", headers: { "Idempotency-Key": uploadId }, body: { nonce }
+        });
+      },
       getProcessingStatus(id, uploadId) {
         return request(`/v1/photos/${encodeURIComponent(id)}/processing`, {
           headers: { "Idempotency-Key": uploadId }

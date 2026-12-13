@@ -48,10 +48,13 @@ test("OpenAPI marks implemented endpoints separately from planned endpoints", ()
     "PATCH /v1/admin/gallery",
     "POST /v1/admin/gallery/lock",
     "POST /v1/admin/gallery/open",
+    "POST /v1/admin/photos/{photoId}/restore",
     "POST /v1/admin/sessions",
     "POST /v1/internal/jobs/process",
     "POST /v1/photos/uploads",
-    "POST /v1/photos/{photoId}/confirm"
+    "POST /v1/photos/{photoId}/confirm",
+    "POST /v1/photos/{photoId}/ownership",
+    "POST /v1/photos/{photoId}/withdraw"
   ]);
   assert.ok(operations.every((operation) => operation.status));
   assert.ok(specification["x-legacy-gas-api"].length > 0);

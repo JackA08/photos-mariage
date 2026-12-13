@@ -502,6 +502,9 @@
         window.addEventListener("focus", trigger);
         window.addEventListener("pageshow", refreshReceipts);
       },
+      async receipt(id) {
+        return db ? (await read(db, "receipts", store => store.get(id)))?.uploadId : null;
+      },
       enqueue
     };
   }

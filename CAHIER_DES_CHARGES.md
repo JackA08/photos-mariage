@@ -112,3 +112,41 @@ Les tests locaux de conservation et de reprise sont distincts des validations
 sur Scaleway et sur appareils physiques. L’activation de l’adaptateur
 Scaleway exige notamment la vérification des tailles signées, de la recette
 HEIC réelle, du dimensionnement, du graphisme et de la sauvegarde finale.
+
+## 10. Protection des photos, sauvegarde et ouverture de la galerie — arbitrages du 13/12/2026
+
+### 10.1. Principes et périmètre
+
+- La sauvegarde secondaire des **originaux** doit être indépendante du stockage principal, automatisée et hébergée sur Scaleway sans ordinateur personnel allumé. Architecture **cible à développer et à tester**, non encore déployée : second bucket privé Object Storage en région Paris, Serverless Job de sauvegarde avec identité IAM distincte et permissions minimales.
+- L'API publique et le worker de dérivés ne doivent disposer d'aucun accès au bucket de sauvegarde. Étudier et tester Object Lock en mode Compliance avec versionnement, copie S3 vers S3, empreinte SHA-256, taille et identifiant de version. **La durée de rétention de 30 jours reste proposée et non validée** ; aucun Object Lock irréversible ne doit être activé sans accord explicite.
+- Budget global inchangé : **20 € TTC tests inclus**. Surcoût envisagé de 3 à 5 € TTC pour la sauvegarde, non garanti. Vérifier promotion de stockage, coûts réels des opérations/transferts/Jobs/Secret Manager et impact sur PostgreSQL avant déploiement.
+- Sauvegarde progressive tout au long du 31/12/2026, reprise idempotente et automatique après erreur, poursuite après l'ouverture et jusqu'à la fin des envois. Fréquence cible : toutes les cinq minutes pendant la fenêtre active, sous réserve de recette et maîtrise des chevauchements.
+
+### 10.2. Calendrier d'ouverture et publication — décision validée
+
+Toutes les heures ci-dessous sont dans le fuseau **Europe/Paris**.
+
+1. **31/12/2026, pendant les envois :** les originaux sont conservés dans le bucket principal, traités pour leurs dérivés et copiés progressivement dans le bucket secondaire ; contrôler et reprendre les sauvegardes manquantes.
+2. **01/01/2027 à 07 h 00 :** contrôle de complétude, identification des originaux sans sauvegarde vérifiée et nouvelles tentatives automatiques. Cette vérification ne remplace pas les copies progressives antérieures.
+3. **01/01/2027 à 08 h 00 :** **ouvrir la galerie à l'heure prévue, même si certaines sauvegardes secondaires sont incomplètes ou si le Job de sauvegarde est en échec.** Publier les photos qui sont à la fois `ready` (dérivés disponibles) **et** dont la sauvegarde indépendante est vérifiée. Masquer temporairement les photos `ready` non sauvegardées.
+4. **01/01/2027 à 09 h 00 :** **lever la condition de sauvegarde secondaire pour la publication** : toute photo `ready` peut apparaître, même si sa seconde copie n'a pas été vérifiée. Les photos qui ne sont pas encore `ready` restent invisibles jusqu'à la fin de leur traitement. Continuer les tentatives de sauvegarde des originaux non protégés, sans date limite de visibilité.
+5. Les photos reçues après 08 h suivent la même règle de publication : sauvegarde vérifiée requise avant 09 h, puis statut `ready` suffisant après 09 h.
+6. Un incident de sauvegarde **ne doit jamais reverrouiller globalement la galerie après 08 h** ; les photos déjà publiées restent consultables, sous réserve des exigences habituelles de sécurité et d'existence des fichiers. Les erreurs sont tracées et signalées à l'administration ; aucune sauvegarde ne doit être déclarée « vérifiée » sans preuve réelle.
+7. Le contrôle de publication doit être décidé côté serveur, indépendamment de l'horloge du téléphone, et cohérent entre la liste, la recherche, « Mes Photos », les URL signées et la consultation directe. Préserver la protection des contenus avant 08 h.
+8. Le contrôle de sauvegarde à 07 h et la bascule horaire à 08 h et 09 h doivent fonctionner **sans clic administrateur**. Si les changements de date d'ouverture ou l'ouverture anticipée par l'administrateur sont conservés, spécifier et tester explicitement l'interaction avec le délai de sauvegarde ; ne pas affaiblir silencieusement les droits d'accès.
+
+**Compromis de risque accepté :** à partir de 09 h, une photo publiée peut ne disposer que de son original dans le bucket principal. Si cet original est perdu avant la sauvegarde secondaire, une récupération peut être impossible. Ce compromis est retenu pour éviter qu'un incident de sauvegarde prive durablement les invités de leurs photos.
+
+### 10.3. Retrait et restauration — décision validée
+
+- **Seul le navigateur qui détient le reçu d'envoi d'une photo peut la retirer de la galerie** ; l'identité nom/prénom seule ne suffit pas. Conserver le mécanisme de preuve par reçu et sa vérification serveur de la PR #23.
+- Le retrait est **logique** : la photo disparaît des listes, recherches et consultations publiques ; il ne détruit ni l'original ni sa sauvegarde secondaire. Un autre invité ne peut pas retirer une photo simplement parce qu'elle lui déplaît.
+- L'administrateur peut restaurer la visibilité d'une photo retirée. Cette restauration ne doit pas rendre visible une photo dont l'original est indisponible ni contourner les règles de publication applicables.
+- Une restauration technique d'un original manquant à partir de sa sauvegarde protégée ne doit pas republier automatiquement une photo qui avait été retirée logiquement.
+
+### 10.4. Critères d'acceptation avant mise en production
+
+- Tester sur Scaleway réel la connectivité PostgreSQL Serverless depuis un Serverless Job, les permissions IAM/bucket (y compris les refus d'accès de l'API publique), Object Lock, la restitution d'une version précise, les reprises idempotentes, les chevauchements et les coûts.
+- Simuler au minimum : origine présente sans copie secondaire à 07 h ; reprise réussie à 07 h ; copie encore en échec à 08 h (galerie ouverte, photo masquée) ; même photo toujours non copiée à 09 h (photo publiée si `ready`) ; succès de copie après 09 h ; photos reçues après 08 h ; worker de dérivés en retard ; retrait/restauration ; sauvegarde définitivement défaillante et alerte administrateur.
+- Aucune perte d'original, aucune modification du parcours d'upload existant, aucune ouverture avant l'heure prévue hors action administrateur autorisée, aucune régression des fonctionnalités publiques.
+- **Aucun déploiement, fusion de PR, modification d'infrastructure ni activation d'une politique irréversible sans validation explicite.**

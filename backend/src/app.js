@@ -58,7 +58,7 @@ function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurr
       if (storage) {
         const { rows } = await pool.query(`
           SELECT EXISTS (SELECT 1 FROM gallery_settings WHERE id = 1)
-            AND EXISTS (SELECT 1 FROM schema_migrations WHERE name = '007_upload_grant_integrity.sql')
+            AND EXISTS (SELECT 1 FROM schema_migrations WHERE name = '009_s3_backup.sql')
             AS schema_current
         `);
         if (!rows[0]?.schema_current) throw new Error("The application schema is incomplete.");
@@ -73,10 +73,10 @@ function createApp({ pool, corsOrigins, storage, maxUploadBytes, finalizeConcurr
     }
   });
 
-  installAdmin(app, { pool, adminPasswordHash, corsOrigins });
+  installAdmin(app, { pool, storage, adminPasswordHash, corsOrigins });
 
   if (storage) {
-    installGallery(app, { pool, storage });
+    installGallery(app, { pool, storage, corsOrigins });
     installBackup(app, { pool, storage, adminPasswordHash });
     installUploads(app, { pool, storage, maxUploadBytes, finalizeConcurrency, grantBytesPerMinute });
     installProcessing(app, { pool, storage, workerTokenHash, concurrency: processingConcurrency });

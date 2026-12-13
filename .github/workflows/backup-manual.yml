@@ -1,0 +1,85 @@
+name: Verify or publish backup image manually
+run-name: Backup PR23 · ${{ github.ref_name }} · ${{ inputs.publish && 'publication demandée' || 'vérification locale' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publier uniquement la sauvegarde de recette après accord
+        type: boolean
+        default: false
+      confirmation:
+        description: Saisir PUBLIER-RECETTE-3861368 uniquement après accord
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-pr23-3861368
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'JackA08/photos-mariage' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Refuser une confirmation ambiguë
+        if: inputs.publish && inputs.confirmation != 'PUBLIER-RECETTE-3861368'
+        run: exit 1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Tests sans SQL et construction locale de recette
+        run: bash scripts/verify-backup-image.sh
+
+  publish-backup:
+    needs: verify
+    if: >-
+      github.repository == 'JackA08/photos-mariage' &&
+      github.ref == 'refs/heads/main' &&
+      inputs.publish && inputs.confirmation == 'PUBLIER-RECETTE-3861368'
+    environment: scaleway-backup-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      # No public workflow artifact. Rebuild and verify on the publishing runner.
+      - name: Reconstruire et contrôler le candidat avant authentification
+        run: bash scripts/verify-backup-image.sh
+      - name: Publier exclusivement le tag de recette
+        env:
+          REGISTRY_SECRET: ${{ secrets.SCW_BACKUP_TEST_REGISTRY_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$REGISTRY_SECRET" || { echo "Secret du registre de recette absent"; exit 1; }
+          readonly registry=rg.fr-par.scw.cloud
+          readonly image=rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-backup-test:pr23-3861368
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'docker logout "$registry" >/dev/null 2>&1 || true; rm -rf -- "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$REGISTRY_SECRET" | docker login "$registry" --username nologin --password-stdin
+          unset REGISTRY_SECRET
+          # Refuse existing tags and ambiguous network/authorization errors.
+          if docker manifest inspect "$image" >/dev/null 2>"$RUNNER_TEMP/manifest-error"; then
+            echo "Tag déjà présent. Publication refusée."
+            exit 1
+          fi
+          grep -Eiq 'manifest unknown|no such manifest|name unknown' "$RUNNER_TEMP/manifest-error" || {
+            echo "Absence du tag non confirmée. Publication refusée."
+            exit 1
+          }
+          docker tag og-mariage-backup-test:pr23-3861368 "$image"
+          docker push "$image"
+          docker image inspect --format '{{json .RepoDigests}}' "$image"
