@@ -368,3 +368,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Paramètres préconisés pour le formulaire : `og-mariage-backup-access`, description du Job ; principal de type **Application** → `og-mariage-backup`, première règle **Allow**. La sélection des permissions/scope n'est pas terminée et **ne doit pas être enregistrée prématurément**.
 - Étape suivante : afficher les choix **Select permission sets** via Next et vérifier les droits précis. Les permission sets IAM peuvent avoir une portée projet et doivent être complétés par une **bucket policy restrictive spécifique au bucket secondaire**, avec accès de secours prévu.
 - Ne pas modifier le backend existant, ni attribuer des permissions IAM générales de suppression, de gestion des politiques ou de rétention sans vérification.
+
+## 27. Journal — Sélection des permissions IAM Object Storage (13 décembre 2026)
+
+**Source : capture Scaleway du formulaire Create IAM Policy, étape 2 « Select permission sets ».**
+
+- Catégorie actuellement affichée : Resource management > All Products, avec des permission sets généraux tels que `AllProductsFullAccess` et `AllProductsReadOnly`. **Aucun de ces permission sets généraux n'a été sélectionné** sur la capture.
+- Guidage : rechercher le produit `Object Storage` pour voir les permission sets propres au stockage. **Ne pas créer la politique** avant de valider la sélection exacte et le scope.
+- Risque : les politiques IAM au périmètre projet peuvent être plus larges que souhaité ; la restriction d'accès aux sauvegardes nécessitera une bucket policy et des tests réels de refus d'accès. Aucun droit du backend existant ne doit être retiré à l'aveugle.
+- **Statut :** formulaire en cours, politique `og-mariage-backup-access` non confirmée comme créée, aucune modification Scaleway autorisée ou effectuée par l'assistant.
