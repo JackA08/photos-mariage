@@ -431,3 +431,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Aucune bucket policy créée ou appliquée à ce stade.** Paramètres de préparation proposés : ID `og-mariage-backup-policy`, région `Paris (PAR)`, bucket exclusivement `og-mariage-backup-2026`, Policy generator, Maintain access cochée, Statement ID `allow-backup-job`, effet Allow.
 - **Prochaine vérification :** afficher la liste Principals et sélectionner uniquement l'identité de sauvegarde `og-mariage-backup` dans le statement du Job ; conserver le statement distinct de maintien d'accès de l'opérateur. Puis limiter les Actions aux opérations S3 nécessaires (copie, lecture de version, rétention) et examiner le JSON final avant enregistrement.
 - **Alerte majeure :** toute bucket policy mal formée ou ne préservant pas l'accès opérateur peut bloquer le bucket ; ne pas toucher au bucket principal `og-mariage-photos`. Documentation : https://www.scaleway.com/en/docs/object-storage/how-to/create-bucket-policy/ .
+
+## 34. Journal — Liste des principaux et actions S3 pour la future bucket policy (13 décembre 2026)
+
+**Source : trois captures du générateur « Create bucket policy » du bucket de sauvegarde.**
+
+- Principals : la catégorie **Applications** a été choisie ; menu Application(s) montrant `og-mariage-backend`, `serverless-namespace-fr-par-...`, `og-mariage-github`, `og-mariage-migrations`, avec défilement pour trouver `og-mariage-backup`. **Aucune application précisément cochée n'est encore confirmée**.
+- Actions : menu S3 détaillé, affichant `All Actions (*)`, `s3:AbortMultipartUpload`, `s3:DeleteBucketWebsite`, `s3:DeleteObject`, `s3:DeleteObjectTagging` et une barre de recherche. **Aucune sélection d'actions n'est confirmée**.
+- **Choix visé :** principal `og-mariage-backup` seulement ; jamais « All Principals », « Select all », ni l'API backend. Examiner une liste minimale d'actions S3 : `s3:PutObject`, `s3:GetObject`, `s3:GetObjectVersion`, `s3:GetObjectRetention`, et `s3:ListBucket` seulement si indispensable, sous réserve de disponibilité dans l'interface et de compatibilité avec le code PR #23.
+- **Ne sélectionner aucune action de suppression, d'administration ou « All Actions (*) »** pour le Job. Maintenir un accès de secours utilisateur et relire le JSON final avant enregistrement ; vérifier l'isolation effective par des tests de refus une fois la configuration complète.
+- **Aucune bucket policy encore créée ou appliquée.**
