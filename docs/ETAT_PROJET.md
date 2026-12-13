@@ -189,3 +189,18 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Correction :** une réponse précédente mentionnait à tort le 8 mars 2027 ; la date affichée par Scaleway sur la capture est bien le **6 mars 2027**.
 - **Prochaines vérifications :** onglet Settings du second bucket (région, visibilité, classe, versionnement, Object Lock), revue IAM de l'API et du worker existants, choix de la durée de rétention avant toute activation irréversible, adaptation Codex PR #23, tests de copie/restauration S3 et mesure des coûts.
 - **Autorisations :** création du bucket exécutée par l'utilisateur ; aucune autorisation implicite de modifier IAM, activer Object Lock ou déployer un nouveau Job.
+
+## 12. Journal — Vérification du bucket secondaire dans Settings (13 décembre 2026)
+
+**Source : capture Scaleway du bucket `og-mariage-backup-2026`, onglet Settings, fournie par l'utilisateur.** Cette vérification remplace les seules hypothèses de configuration consignées lors de la création.
+
+| Paramètre visible | Valeur constatée |
+| --- | --- |
+| Bucket visibility | **Private** |
+| Bucket encryption (configuration spécifique) | **Disabled** ; Scaleway indique un chiffrement par défaut, ne pas déduire une absence de chiffrement physique |
+| Bucket versioning | **Disabled** (bouton « Enable versioning ») |
+| Object lock | **Disabled** (bouton d'activation grisé à ce stade) |
+| Bucket website | Pas de site web activé (« Enable bucket website » proposé) |
+| Offre promotionnelle | **750 Go gratuits**, Standard Multi-AZ/One Zone, organisation, expiration le **6 mars 2027** |
+
+**Conclusion :** visibilité privée confirmée ; aucune copie sauvegardée ni protection Object Lock activée à ce stade. La classe de stockage et les restrictions IAM effectives n'ont pas été vérifiées sur cette capture. Ne pas activer Object Lock avant validation explicite de la durée Compliance et des tests réels. Étape préparatoire possible : versionnement, après vérification des conséquences/coûts ; vérifier également que la PR #23 sera adaptée avant de déployer le Job.
