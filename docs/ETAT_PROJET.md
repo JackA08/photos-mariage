@@ -1081,3 +1081,11 @@ Parcours idéal à tester :
 - La répétition générale est **fixée au samedi 19/12/2026**.
 
 **Prochaine action recommandée à l'utilisateur :** ouvrir la console Scaleway > Serverless Containers > `og-mariage-backend` > Settings > Image et montrer le tag complet de l'image actuellement en exécution, SANS ouvrir ni divulguer de secrets. Aucune fusion avant cette vérification.
+
+## 74. Capture Scaleway — image API actuellement configurée, tag tronqué à confirmer (13/12/2026)
+
+**Source : capture utilisateur Scaleway Serverless Containers > `og-mariage-backend` > Settings > Image.**
+
+- Source de l'image sélectionnée : **Scaleway Container Registry**. Champ image visible : `rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api:04995f051414aa05154d6c4601cc4a9f2625312d-478840...`, **texte tronqué visuellement** à droite par la largeur du champ. Port 3000 confirmé.
+- Le préfixe correspond à l'ancienne image de secours référencée par Codex, tag complet **attendu** `04995f051414aa05154d6c4601cc4a9f2625312d-47884080807-1` et digest antérieurement relevé dans Container Registry `sha256:77ce70430acd572933540519149baed4bef7952fbcac53364fff3016ec218aea`. **Ne pas affirmer l'identité exacte du tag à partir de cette seule capture**.
+- **Prochaine action demandée** : utiliser le bouton **Copier** à droite du champ Image (pas `Edit`) puis coller le nom d'image complet dans le chat. Confirmer ensuite la disponibilité de cette image/digest dans Container Registry. **Aucune modification de configuration, fusion ou publication autorisée à ce stade.**
