@@ -213,3 +213,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Prochaine action conseillée :** activer d'abord le versionnement du bucket `og-mariage-backup-2026`, vérifier son état, puis préparer l'activation d'Object Lock et la **rétention par défaut COMPLIANCE 30 jours**, à configurer via un outil compatible S3 (Scaleway mentionne AWS CLI). Ne pas confondre l'activation du verrouillage du bucket avec l'application de la rétention par défaut aux futurs objets.
 - **Source fournisseur :** https://www.scaleway.com/en/docs/object-storage/how-to/use-object-lock/ ; vérifiée le 13/12/2026.
 - **Limite financière :** versionnement et nouvelles versions peuvent augmenter le stockage ; aucune politique de purge ne doit supprimer une version encore protégée.
+
+## 14. Journal — Versionnement activé sur le bucket de sauvegarde (13 décembre 2026)
+
+**Source : capture Scaleway transmise par l'utilisateur**, section « Bucket versioning » du bucket `og-mariage-backup-2026`.
+
+- **Versioning : Enabled**, bouton affiché « Suspend versioning ». Cette configuration est **confirmée**, et non plus simplement envisagée.
+- Bucket secondaire toujours à protéger au moyen d'Object Lock ; aucune activation d'Object Lock ou de rétention Compliance 30 jours confirmée à ce stade.
+- Les droits IAM et l'automatisation S3 vers S3 restent à configurer/tester ; versionnement ne signifie pas que les originaux ont été copiés.
+- Décision préexistante confirmée : rétention Compliance de 30 jours, mais son activation effective reste à réaliser après examen des paramètres réels et de l'irréversibilité.
