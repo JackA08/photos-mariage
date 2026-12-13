@@ -329,3 +329,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - La capture ne montre **aucune règle de cycle de vie** sur ce bucket (compteur 0). Elle ne permet pas de conclure à l'existence ou à l'absence de **bucket policy** ; ces fonctionnalités sont distinctes.
 - Selon la documentation Scaleway, les **Bucket policies** sont consultables depuis la page générale **Object Storage**, via l'onglet du même nom. Depuis cette liste, vérifier l'existence éventuelle d'une politique appliquée à `og-mariage-backup-2026`.
 - **Aucune modification effectuée** : ne pas créer de lifecycle rule ni de bucket policy tant que les identités autorisées et le maintien de l'accès administrateur n'ont pas été vérifiés.
+
+## 23. Journal — Audit Bucket policies, région Paris (13 décembre 2026)
+
+**Source : capture Scaleway Object Storage → région PAR → onglet « Bucket policies » transmise par l'utilisateur.**
+
+- La console affiche **2 buckets** et **0 Bucket policy** dans la région Paris au moment de la capture. L'onglet est vide et propose « Create bucket policy ».
+- Les permissions IAM de `og-mariage-backend` sont `ObjectStorageObjectsRead`, `ObjectStorageObjectsWrite` à portée **projet `Mariage-311226`**, sans restriction par bucket démontrée. La confidentialité « Private » du bucket ne suffit **pas** à isoler le backend qui dispose de droits IAM au niveau du projet.
+- **Conclusion provisoire :** absence de policy spécifique visible pour les buckets de Paris ; isolation de `og-mariage-backup-2026` vis-à-vis du backend **non établie**. Ne pas appliquer une politique au bucket principal de production à l'aveugle.
+- Documentation officielle : https://www.scaleway.com/en/docs/object-storage/api-cli/combining-iam-and-object-storage/ et https://www.scaleway.com/en/docs/object-storage/api-cli/bucket-policy/ . Lorsqu'une Bucket policy est posée, **les identités autorisées doivent être explicitement incluses**, faute de quoi elles peuvent perdre l'accès ; IAM et Bucket policy se combinent.
+- **Prochaine action recommandée :** inventorier les identités S3 qui doivent accéder au backup (Job dédié à créer et propriétaire/administrateur de secours), puis **préparer une policy uniquement sur le bucket secondaire**, avec lecture/écriture strictement nécessaires et refus implicite du backend/worker. Ne pas enregistrer de policy tant qu'un accès administrateur de secours et la matrice des permissions n'ont pas été vérifiés.
