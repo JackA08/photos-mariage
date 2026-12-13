@@ -75,7 +75,7 @@ Région Scaleway : **fr-par**. Projet connu : **Mariage-311226**. Ne jamais publ
 6. Un incident sur le Job de sauvegarde ne doit pas refermer toute la galerie après son ouverture.
 7. Le **retrait logique est réservé au navigateur détenteur du reçu d'envoi** de la photo. L'administrateur peut restaurer la visibilité. Le retrait n'efface ni original ni sauvegarde.
 8. La disponibilité à 09:00 implique un **risque accepté** : certaines photos peuvent temporairement n'exister qu'en un seul exemplaire physique.
-9. La rétention **Object Lock Compliance de 30 jours n'a PAS encore été définitivement approuvée** ; son activation est irréversible pour les versions protégées. Ne pas l'activer sans décision.
+9. **Rétention Object Lock Compliance de 30 jours approuvée par l'utilisateur le 13/12/2026** ; activation technique sur Scaleway non exécutée, à préparer avec précautions.
 10. L'offre promotionnelle mentionnée de **750 Go** et les frais de transferts, requêtes, Jobs, secrets et PostgreSQL restent **à vérifier sur le compte réel**.
 
 ## 5. Worker : CRON et rappel déjà programmés
@@ -204,3 +204,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 | Offre promotionnelle | **750 Go gratuits**, Standard Multi-AZ/One Zone, organisation, expiration le **6 mars 2027** |
 
 **Conclusion :** visibilité privée confirmée ; aucune copie sauvegardée ni protection Object Lock activée à ce stade. La classe de stockage et les restrictions IAM effectives n'ont pas été vérifiées sur cette capture. Ne pas activer Object Lock avant validation explicite de la durée Compliance et des tests réels. Étape préparatoire possible : versionnement, après vérification des conséquences/coûts ; vérifier également que la PR #23 sera adaptée avant de déployer le Job.
+
+## 13. Journal — Validation de la rétention (13 décembre 2026)
+
+- **Décision utilisateur explicite : OUI pour protéger les sauvegardes en mode Object Lock Compliance pendant 30 jours.** Chaque version d'objet sauvegardée doit être protégée pendant 30 jours à compter de son écriture, sous réserve de configuration effective et vérification.
+- La protection est **irrévocable pour la version et la durée de rétention concernées** ; le bucket ne pourra plus désactiver Object Lock une fois activé, ni suspendre le versionnement. La durée d'une version Compliance ne peut être raccourcie. La rétention expire sans effacer automatiquement la copie.
+- **Attention : la décision sur la durée ne signifie pas que Object Lock a été activé.** La dernière capture montre encore Versioning et Object Lock désactivés ; aucun objet n'a été sauvegardé dans ce bucket à ce stade.
+- **Prochaine action conseillée :** activer d'abord le versionnement du bucket `og-mariage-backup-2026`, vérifier son état, puis préparer l'activation d'Object Lock et la **rétention par défaut COMPLIANCE 30 jours**, à configurer via un outil compatible S3 (Scaleway mentionne AWS CLI). Ne pas confondre l'activation du verrouillage du bucket avec l'application de la rétention par défaut aux futurs objets.
+- **Source fournisseur :** https://www.scaleway.com/en/docs/object-storage/how-to/use-object-lock/ ; vérifiée le 13/12/2026.
+- **Limite financière :** versionnement et nouvelles versions peuvent augmenter le stockage ; aucune politique de purge ne doit supprimer une version encore protégée.
