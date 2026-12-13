@@ -594,3 +594,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Aucune liste de noms d'images, tags ou digest** n'est encore affichée sur la capture. La présence du code `archive.js` ou du commit `79e32ea` dans une image déployable **n'est pas démontrée**. Ne pas conclure que la PR #23 est déployée.
 - **Prochaine vérification :** ouvrir `og-mariage-registry`, relever le nom de l'image référencée, ses tags/digests, date, taille et éventuellement l'image configurée dans les ressources Container et Jobs actuelles. Ne rien effacer ni reconfigurer.
 - **Pré-requis pour le Job S3 :** une image contenant le code de la PR #23 et une base SQL compatible avec la migration `009_s3_backup.sql`, à tester sur environnement isolé avant toute utilisation en production.
+
+## 50. Journal — Image Container Registry identifiée (13 décembre 2026)
+
+**Source : capture Scaleway > Container Registry > `og-mariage-registry` > Images, région PAR.**
+
+- **Une seule image référencée visible : `og-mariage-api`**, avec icône de confidentialité privée.
+- Taille affichée par la console : **2,94 Ko** ; date relative de modification : **« 6 days ago »** au moment de la capture. Tag long affiché, commençant par `04995f051414aa05154d6c4601cc4a9f...` (tronqué par la console) ; **ne pas interpréter le tag comme un digest ou un commit sans vérification**.
+- L'interface ne démontre ni les couches complètes de l'image ni le code contenu ; **on ne sait pas si cette image contient les modifications de la PR #23** (commit `79e32ea`). Il n'est pas démontré non plus que cette image est celle réellement utilisée par les Serverless Containers/Jobs actuellement opérationnels.
+- **Prochaine vérification :** ouvrir `og-mariage-api`, lire tags/digests/taille/horodatage, puis comparer aux références d'images déployées. Ne pas supprimer ni remplacer l'image en production.
+- **Pré-requis recette sauvegarde :** publier une image intégrant `backend/src/archive.js` de la PR #23 dans un environnement isolé et exécuter la migration `009_s3_backup.sql` seulement sur une base de recette avant toute mise en service réelle.
