@@ -412,3 +412,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **La capture ne prouve pas encore la création effective** : le bouton « Create Policy » est encore visible. L'utilisateur est invité à créer cette politique puis à vérifier son attachement à l'application.
 - **Risque temporaire important :** si la création est confirmée, les permissions de lecture/écriture des objets s'étendent au projet entier tant que des politiques de bucket restrictives ne sont pas effectives. **Ne pas créer de clé API ni utiliser l'identité `og-mariage-backup` avant d'avoir isolé et vérifié les buckets**, et notamment empêché l'accès de l'API principale au second bucket.
 - Ne pas attribuer à cette capture la preuve d'une isolation du bucket secondaire. La prochaine vérification sera la confirmation dans « Groups & Policies ».
+
+## 32. Journal — Politique IAM de sauvegarde effectivement créée (13 décembre 2026)
+
+**Source : capture Scaleway IAM → Applications → `og-mariage-backup` → Groups & Policies.**
+
+- **Politique `og-mariage-backup-access` créée et attachée**, identifiant affiché `f2c4a582-0207-4e90-ab02-bf6d29008738` (ID de politique non secret). La capture montre **1 règle, 1 scope et 2 permission sets**. Aucun groupe visible.
+- Récapitulatif vérifié avant soumission : règle **Allow**, permission sets `ObjectStorageObjectsRead` et `ObjectStorageObjectsWrite`, scope `Mariage-311226`, aucune condition. Ce sont des droits au niveau **projet**, pas un cloisonnement au niveau du bucket.
+- **Aucune clé API du nouveau principal n'a été confirmée comme créée ni utilisée.** L'identité ne doit pas servir au Job tant que les permissions et refus effectifs n'ont pas été vérifiés.
+- **Prochaine action :** préparer une **bucket policy uniquement pour `og-mariage-backup-2026`**, avec accès de l'identité de sauvegarde et de l'utilisateur/identité de secours, refus du backend existant par omission ; garder l'option « Maintain access to bucket » activée et examiner le JSON final avant enregistrement. **Ne pas toucher aux policies du bucket principal** pour l'instant.
+- **Avertissement fournisseur :** les Bucket policies refusent implicitement les actions non explicitement autorisées et peuvent exclure l'opérateur. Documentation Scaleway : https://www.scaleway.com/en/docs/object-storage/how-to/create-bucket-policy/ et https://www.scaleway.com/en/docs/object-storage/troubleshooting/lost-bucket-access-bucket-policy/ .
