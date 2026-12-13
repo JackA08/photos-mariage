@@ -1132,3 +1132,13 @@ Parcours idéal à tester :
 - **Prochaine étape recommandée avant fusion :** prendre une fenêtre sans essais des deux testeurs, verrouiller la galerie via administration et vérifier qu'elle est effectivement inaccessible, puis demander **un accord distinct de fusion**. Une fusion sur main peut déclencher une mise à jour automatique GitHub Pages ; publication Docker et migrations PostgreSQL restent manuelles. Les anciens retraits logiques ne sont pas respectés par l'API de secours ; en rollback la galerie doit rester verrouillée.
 - Des paramètres additionnels worker (commande, arguments, timeout) ne figurent pas dans les captures ; ne pas bloquer indéfiniment pour ces champs si l'image de secours et les principales ressources sont connues, mais signaler explicitement l'incertitude. Ne pas modifier le Job de traitement actuel.
 - **Aucune fusion ni aucun déploiement effectué à cette étape.**
+
+## 78. Galerie verrouillée par l'administrateur avant fusion PR23 (13/12/2026)
+
+**Source : déclaration de l'utilisateur « c'est bon c'est vérouillé » après ouverture du panneau admin `https://jacka08.github.io/photos-mariage/?admin=1` et demande de verrouillage.**
+
+- **L'utilisateur confirme que la galerie O&G a été verrouillée dans l'administration** en préparation d'une possible fusion de PR23. Pas encore de test indépendant d'un accès public donnant HTTP 423 ; **ne pas inventer ce contrôle**. Le verrou de galerie n'empêche **pas automatiquement l'envoi de photos**. Les deux testeurs doivent interrompre leurs essais avant la fusion ; cela reste à confirmer.
+- Dernier contrôle GitHub simultané : PR23 **`open`**, merged **`false`**, mergeable **`true`**, head **`64b912a19777db8b45f28394ee860a1e18685299`**.
+- Références de secours : même image API et worker `rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api:04995f051414aa05154d6c4601cc4a9f2625312d-47884080807-1` ; présence de tag Registry confirmée par utilisateur ; publication/déploiement non engagés.
+- **Prochaine décision : demander séparément l'autorisation explicite de fusionner la PR23** après vérification des éventuels derniers contrôles. Attention : une fusion `main` peut déclencher automatiquement GitHub Pages et rendre l'interface incohérente avec l'ancienne API jusqu'au déploiement. **Ce verrouillage n'autorise pas à lui seul un merge**.
+- Stratégie « CE N'EST PAS LE JOUR J » reste prioritaire : deux testeurs et photos jetables, retour arrière de la dernière version de code fonctionnelle exigé. Répétition générale samedi 19/12.
