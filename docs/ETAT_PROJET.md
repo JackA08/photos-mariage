@@ -1262,3 +1262,12 @@ Parcours idéal à tester :
 - **Prochaine action utilisateur :** dans GitHub Settings → Environments → `scaleway-registry-publish` → Deployment branches and tags → **Add deployment branch or tag rule** ; choisir `Branch`, saisir **`main`** (motif exact), **Add rule**. **Ne pas supprimer `develop-v2.1`**, ne pas ajouter de tags.
 - Le workflow API GitHub Actions `49172477930` a été exécuté avec succès (verify PostgreSQL16 et 18 ; publish skipped) et celui de sauvegarde `49172668966` a été validé (verify success ; publish-backup skipped). **Aucune image publiée ni modification du runtime Scaleway**.
 - Après l'ajout de main, vérifier la disponibilité du secret attendu `SCW_REGISTRY_SECRET_KEY` (peut être de niveau repo, bien qu'aucun secret propre à l'environnement ne soit présent). La seconde publication nécessite encore l'adaptation de `scaleway-backup-test` et le secret `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY` non attesté.
+
+## 86. Branche main autorisée pour publication API — confirmation utilisateur (13/12/2026)
+
+**Source : réponse utilisateur « ok » à la consigne d'ajouter la règle de branche exacte `main` dans l'environnement GitHub `scaleway-registry-publish`.**
+
+- **Confirmation déclarative** que `main` apparaît désormais comme branche autorisée pour cet environnement, en plus de `develop-v2.1` (sans retirer la branche existante). **Pas de capture après sauvegarde**, et aucune modification réalisée par l'assistant dans les réglages GitHub.
+- Les protections Required reviewers / `JackA08`, contournement administrateur décoché, avaient été déclarées enregistrées à l'étape précédente, sans capture post-enregistrement.
+- **Prochaine action recommandée :** ouvrir l'environnement `scaleway-backup-test`, où la branche `feature/22-protection-galerie` était autorisée, et y ajouter **`main`** comme nouvelle règle de branche sans retirer l'existante, conserver les protections. Ensuite inspecter la **présence des secrets GitHub** : `SCW_REGISTRY_SECRET_KEY` (API, peut être au niveau repository) et `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY` (backup, possiblement absent). Ne pas afficher ni communiquer leurs valeurs.
+- Les runs de vérification sont réussis : API `49172477930` (verify PG16/18 success, publish skipped), sauvegarde `49172668966` (verify success, publish-backup skipped). **Aucune image publiée dans le registre ni API/Job déployé.**
