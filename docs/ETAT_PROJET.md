@@ -866,3 +866,14 @@ Consulter **GitHub Settings > Environments**, sans encore créer de secret ni pu
 - **Aucun secret GitHub d'environnement ni publication d'image n'a encore été attesté.** Le workflow Codex de `feature/22-protection-galerie` attend `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY` et doit publier exclusivement `rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-backup-test:pr23-79e32ea` après nouvelle autorisation.
 - **Prochaine action en lecture seule :** auditer dans Scaleway IAM l'application existante `og-mariage-github`, en particulier ses politiques, scopes et permission sets Container Registry, puis déterminer si une identité de publication isolée est nécessaire. Ne pas réutiliser les secrets S3 (`og-mariage-backup-access-key-id`, `og-mariage-backup-secret-access-key`) pour la publication Docker. Éviter de créer des clés nouvelles ou de réutiliser celles de production sans analyser la portée.
 - **Les deux services de production doivent demeurer inchangés :** conteneur `og-mariage-backend` et Job `og-mariage-photo-worker`. Aucun SQL 009 exécuté, aucun Object Lock activé, aucune image de recette publiée.
+
+## 66. Journal — Identité IAM de publication GitHub inspectée (13/12/2026)
+
+**Source : capture Scaleway IAM > Applications > `og-mariage-github` > Groups & Policies, communiquée par l'utilisateur.**
+
+- Identité existante **`og-mariage-github`** ; aucun groupe visible dans la section Groups.
+- Une seule politique affichée : **`og-mariage-registry-access`** (ID de politique non secret `8d873d64-ba1b-48bc-8df9-6590321b8f45`), avec **1 règle, 1 scope et 1 permission set**.
+- Cette seule capture **ne montre pas le contenu du permission set ni la portée du scope**. Ne pas supposer que la politique autorise uniquement la publication d'images Docker ou qu'elle limite l'identité à l'image de recette ; la portée doit être examinée.
+- **Prochaine action en lecture seule :** ouvrir `og-mariage-registry-access` et relever les valeurs exactes des sections Permission sets et Scope. Ne pas modifier la politique historique, ne pas consulter ni publier de clé secrète.
+- **Contexte de reprise :** environnement GitHub `scaleway-backup-test` créé, reviewers et restriction à `feature/22-protection-galerie` enregistrés selon confirmations de l'utilisateur ; secret `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY` non encore créé dans GitHub, publication Docker non effectuée.
+- **Règle de sécurité :** aucune publication ou modification de `og-mariage-api`, de `og-mariage-backend` ou du worker `og-mariage-photo-worker` sans accord spécifique. L'image de recette envisagée reste `og-mariage-backup-test:pr23-79e32ea`.
