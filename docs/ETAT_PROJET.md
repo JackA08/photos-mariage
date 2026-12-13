@@ -492,3 +492,15 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - L'écran affiche **JSON policy document**, mais son contenu est **replié** derrière « Show ». Le JSON effectif complet n'est **pas encore relu après création** ; ne pas assimiler cette capture au contrôle de chaque règle/action/ressource/principal.
 - **Prochaine action de lecture seule :** cliquer « Show » et confronter le JSON à l'aperçu précréation du §36. Ne pas employer « Edit policy », « Apply to another bucket », ni « Delete bucket policy » lors de la vérification.
 - **État :** policy créée et affectée ; efficacité des refus S3 backend, autorisations Job et accès de secours à une version réelle **pas encore testée**. Aucun Object Lock activé.
+
+## 40. Journal — Vérification du JSON réellement enregistré de la Bucket policy (13 décembre 2026)
+
+**Source : capture Scaleway du JSON policy document développé, pour `og-mariage-backup-policy`, après création.**
+
+- **Version `2023-04-17`**, Policy ID `og-mariage-backup-policy`.
+- **Statement `allow-backup-job`** : `Effect=Allow`; `Principal.SCW` sélectionne exclusivement l'identité application `og-mariage-backup` (ID applicatif visible sur la capture) ; actions réellement enregistrées : **`s3:GetObject`**, **`s3:GetObjectRetention`**, **`s3:GetObjectVersion`**, **`s3:ListBucket`** et **`s3:PutObject`**. Ressources : `og-mariage-backup-2026` et `og-mariage-backup-2026/*`.
+- **Statement `Scaleway secure statement`** : `Effect=Allow`, `Action="*"`, principal utilisateur Scaleway de secours, ressources limitées au bucket secondaire et à ses objets. Le propriétaire conserve son accès console (déjà confirmé par Files) ; cette règle de secours est volontairement plus large pour cet utilisateur.
+- **Comparaison :** le JSON effectivement enregistré correspond à la prévisualisation contrôlée avant création. Il ne contient pas de principal `og-mariage-backend` ni de permission `s3:DeleteObject` pour l'application de sauvegarde.
+- **Limites de la preuve :** validité syntaxique et enregistrement de la policy vérifiés en console ; **les refus/permissions S3 réels ne sont pas encore testés** avec les identités IAM : refus d'accès depuis backend, lecture/copie/version/retention par le futur Job, tentative de suppression refusée, et restauration par une identité de secours. L'absence d'une permission explicite dans la bucket policy ne suffit pas à démontrer toute la sécurité sans une recette d'accès.
+- **Configuration restant à réaliser :** clés et secrets de l'identité backup dans un gestionnaire sécurisé, connexion PostgreSQL Serverless, migration `009` de la PR #23 en environnement de recette, définition et déclenchement du Job de sauvegarde. **Object Lock Compliance 30 jours n'est pas activé** ; attendre la purge finale des objets test et la validation de la recette isolée.
+- **Prochaine opération recommandée :** préparer un test d'autorisation S3 non destructif sur un objet artificiel exclusivement dans un environnement de recette. Ne pas modifier le bucket principal en production pour conduire ce test.
