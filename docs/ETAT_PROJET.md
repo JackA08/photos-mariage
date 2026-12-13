@@ -1319,3 +1319,17 @@ Sources : captures du formulaire, Secret Manager, PostgreSQL et politique IAM en
 - Base og-mariage-db PostgreSQL 18 disponible à Paris. Deux secrets S3 visibles, connexion SQL dédiée au Job non confirmée. Pour PGUSER utiliser l’ID de l’application IAM associée à la clé. Le propriétaire possède une entrée « API BACKUP STORAGE » à rapprocher localement de la clé section 43. Ne communiquer aucune valeur.
 - Suite : vérifier la correspondance de la clé, préparer DATABASE_URL dans Secret Manager, contrôler TLS et schema_migrations en lecture seule. État de 008 et 009 inconnu. Accord distinct avant migration, création ou exécution du Job. Aucun test de copie ou de restauration confirmé. Surcoût TTC inconnu. Aucun changement de code ni de PR.
 - Consigne réitérée par le propriétaire : mettre à jour ce journal à chaque décision importante selon la section 10.
+
+## 92. Secret PostgreSQL du Job de sauvegarde (14/12/2026 à 00 h 20 Europe/Paris)
+
+Le propriétaire confirme la création de `og-mariage-backup-db-url` après préparation du formulaire Secret Manager à Paris, chemin racine. La valeur reste confidentielle. La connexion à og-mariage-db, TLS et les droits effectifs restent à tester.
+
+Prochaine étape dans le formulaire du Job sans déclencheur : associer les références suivantes comme variables d’environnement.
+
+| Variable | Secret |
+| --- | --- |
+| DATABASE_URL | og-mariage-backup-db-url |
+| BACKUP_ACCESS_KEY_ID | og-mariage-backup-access-key-id |
+| BACKUP_SECRET_ACCESS_KEY | og-mariage-backup-secret-access-key |
+
+Vérifier les dates et les migrations 008 et 009 avant exécution. En cas d’erreur de connexion, contrôler la référence et l’identité IAM sans exposer la valeur. Aucune création ni exécution du Job confirmée. Aucun changement de code ou de PR. Coût TTC supplémentaire inconnu.
