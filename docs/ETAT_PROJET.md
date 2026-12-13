@@ -1,0 +1,126 @@
+# O&G — État du projet et plan de reprise
+
+**Dernière consolidation : 13 décembre 2026 (heure de Paris)**  
+**Dépôt :** [JackA08/photos-mariage](https://github.com/JackA08/photos-mariage)  
+**Statut :** état documenté à partir du dépôt GitHub et des essais rapportés par l'utilisateur. Ce document **n'est pas** une preuve de l'état temps réel de Scaleway. Vérifier la console avant tout changement.
+
+> **Règle de sécurité :** aucune fusion, aucun déploiement, aucune suppression de fichiers ou données, aucun changement de permissions, de ressources Scaleway ou de rétention Object Lock sans autorisation explicite. Distinguer strictement code sur branche, tests locaux et fonctions réellement disponibles en production.
+
+## 1. Objectif et échéances
+
+- Application mobile PWA **O&G** de collecte et de galerie photo pour le mariage du **31 décembre 2026**.
+- Environ **200 invités**, cible **4 000 photos**, scénario haut **20 000**.
+- Ouverture de galerie prévue **le 1er janvier 2027 à 08:00 Europe/Paris**.
+- Budget global visé : **20 € TTC, tests compris**. Ne jamais présenter ce coût comme garanti sans relevé de facturation et vérification des tarifs.
+- Application : https://jacka08.github.io/photos-mariage/
+- Interface mobile sans installation obligatoire ; upload photo, galerie, recherche et administration.
+
+## 2. Architecture opérationnelle connue
+
+| Élément | Rôle | Situation |
+| --- | --- | --- |
+| GitHub Pages | PWA | Application accessible et utilisée lors des essais |
+| Scaleway Serverless Containers | API Node.js | Envoi fonctionnel constaté dans les essais |
+| Scaleway Serverless SQL PostgreSQL | Métadonnées, statuts | Base consultée avec DBeaver |
+| Scaleway Object Storage | Originaux, stage, dérivés | Stockage principal fonctionnel |
+| Scaleway Serverless Job `og-mariage-photo-worker` | Dérivés et passage `stored` → `ready` | Exécution manuelle et automatique vérifiées |
+| **Second bucket de sauvegarde** | Copie indépendante des originaux | **Non créé / non déployé à la dernière confirmation** |
+| **Second Job de sauvegarde** | Copies et vérifications | **Non créé / non déployé à la dernière confirmation** |
+
+Région Scaleway : **fr-par**. Projet connu : **Mariage-311226**. Ne jamais publier les clés IAM, mots de passe, URL de connexion SQL ni secrets du runtime.
+
+## 3. Tests réalisés et niveau de preuve
+
+### Essais réels sur téléphones
+
+- **30 photos depuis un iPhone : 30/30**, durée relevée **157 s**.
+- **Deux téléphones avec 10 photos chacun** : envoi A **54 s**, B **82 s**, aucun échec déclaré.
+- **Deux téléphones avec 20 photos chacun** : envoi A **54 s**, B **109 s**, aucun échec déclaré.
+- Total des séries rapportées : **90/90 envois réussis** en réseau mobile. Ce total ne démontre ni 200 invités simultanés ni un débit maximal garanti.
+- **60 photos supplémentaires** ont été envoyées et consultées dans PostgreSQL : **60 `stored`** avant traitement manuel, puis **60 `ready`** après lancement du worker, avec aucun `stored` dans cette série.
+- L'exécution manuelle du worker ayant traité ces 60 photos a duré **1 min 18 s**.
+- **13 décembre 2026** : un trigger automatique à cinq minutes a été créé et testé ; les photos sont ensuite apparues en `ready` sans lancement manuel, avec aucun `stored` restant selon DBeaver. Ce point valide le **déclenchement automatique de ce worker**, pas celui d'un futur job de sauvegarde.
+
+### Tests de charge de la PR #24 (non déployés)
+
+[PR #24 — Tests de charge](https://github.com/JackA08/photos-mariage/pull/24) : ouverte, non fusionnée au relevé du 13 décembre.
+
+- Environnement **local isolé**, avec **10, 25, 50 invités simulés**, 10 photos chacun.
+- **100/100 en 1 min 09 s**, **250/250 en 2 min 11 s**, **500/500 en 2 min 56 s**.
+- Les **850 originaux** ont été relus et leurs empreintes vérifiées, sans doublons au retry.
+- **337 réponses 429** lors des confirmations dans le scénario de 50 invités ; elles ont été réessayées. Ce chiffre demande une analyse avant d'en extrapoler la performance.
+- **Worker de dérivés peu sollicité** dans ces simulations : environ 30 photos traitées par scénario, donc retard de traitement à grande échelle **non validé**.
+- Aucun test de 200 invités simultanés sur l'infrastructure Scaleway réelle. Voir `docs/RAPPORT-CHARGE-ENVOIS.md` et `docs/REPRODUIRE-CHARGE-ENVOIS.md` sur la branche de PR #24.
+
+### Protection de galerie / PR #23 (non déployée)
+
+[PR #23 — Protection galerie](https://github.com/JackA08/photos-mariage/pull/23), branche `feature/22-protection-galerie` : ouverte et non fusionnée au relevé.
+
+- Code de retrait par **reçu d'envoi dans le navigateur** ; un homonyme ou un autre navigateur sans reçu ne peut pas retirer une photo.
+- Retrait logique et restauration administrateur prévus.
+- **46 tests automatisés locaux réussis** dans la première implémentation ; **aucune validation réelle du second bucket / Object Lock**.
+- La première version de la PR proposait une sauvegarde physique sur machine Linux externe. **Cette architecture doit être remplacée** par l'étude de sauvegarde 100 % Scaleway.
+- Codex a rédigé une étude favorable à un **second bucket privé**, **Job dédié**, IAM restreint, `CopyObject`, vérification SHA-256, versionnement et Object Lock Compliance **sous réserve de validation réelle et des coûts**.
+- **Ne pas fusionner la PR #23 dans son état initial.** Une nouvelle adaptation du code a été demandée à Codex, mais sa réalisation et les tests futurs ne sont **pas attestés** ici.
+
+## 4. Décisions fonctionnelles validées le 13 décembre 2026
+
+**Référence la plus récente :** [`CAHIER_DES_CHARGES.md` §10 — branche PR #23](https://github.com/JackA08/photos-mariage/blob/feature/22-protection-galerie/CAHIER_DES_CHARGES.md). À la date de ce document, **cette section n'est pas sur `main`**.
+
+1. **31 décembre 2026** : sauvegarde progressive des originaux sur un **second bucket privé**, avec reprise automatique des échecs.
+2. **1er janvier à 07:00** : contrôle général de complétude, relance des copies manquantes.
+3. **À 08:00** : la galerie **ouvre quoi qu'il arrive** côté sauvegarde. Seules les photos **`ready` et avec sauvegarde secondaire vérifiée** sont visibles jusqu'à 09:00.
+4. **À 09:00** : toutes les photos **`ready` deviennent visibles**, même si leur sauvegarde secondaire est encore en échec. La sauvegarde continue ; les photos non `ready` restent invisibles.
+5. Les photos envoyées après 08:00 suivent la même logique horaire.
+6. Un incident sur le Job de sauvegarde ne doit pas refermer toute la galerie après son ouverture.
+7. Le **retrait logique est réservé au navigateur détenteur du reçu d'envoi** de la photo. L'administrateur peut restaurer la visibilité. Le retrait n'efface ni original ni sauvegarde.
+8. La disponibilité à 09:00 implique un **risque accepté** : certaines photos peuvent temporairement n'exister qu'en un seul exemplaire physique.
+9. La rétention **Object Lock Compliance de 30 jours n'a PAS encore été définitivement approuvée** ; son activation est irréversible pour les versions protégées. Ne pas l'activer sans décision.
+10. L'offre promotionnelle mentionnée de **750 Go** et les frais de transferts, requêtes, Jobs, secrets et PostgreSQL restent **à vérifier sur le compte réel**.
+
+## 5. Worker : CRON et rappel déjà programmés
+
+- Job : `og-mariage-photo-worker` — c'est le **worker de traitement des images**, **pas** le futur Job de sauvegarde.
+- Une fois le test automatique du 13 décembre réussi, l'utilisateur a remplacé le CRON par **`0 3 1 * *`** (le 1er de chaque mois à 03:00, Europe/Paris), plutôt que supprimer le trigger.
+- **Le 30 décembre 2026 à 18:00**, remettre le CRON à **`*/5 * * * *`** (toutes les cinq minutes, Europe/Paris), puis vérifier le lancement automatique et le passage `stored` → `ready`.
+- **Un rappel ChatGPT pour le 30/12/2026 à 18:00 Europe/Paris a été créé et confirmé.**
+- Attention : sans réactivation, le CRON mensuel lancerait aussi le job le **1er janvier 2027 à 03:00**, mais cela ne remplace pas un fonctionnement toutes les cinq minutes pendant le mariage.
+- Le **futur Job de sauvegarde** aura sa propre planification, distincte du worker ci-dessus.
+
+## 6. PR et références GitHub
+
+| Ressource | Lien | Précaution |
+| --- | --- | --- |
+| CDC principal de `main` | [Cahier des charges](https://github.com/JackA08/photos-mariage/blob/main/CAHIER_DES_CHARGES.md) | Ne contient pas encore la section 10 décidée dans la PR #23 |
+| CDC actualisé de PR #23 | [Section 10](https://github.com/JackA08/photos-mariage/blob/feature/22-protection-galerie/CAHIER_DES_CHARGES.md) | Référence fonctionnelle des décisions de décembre |
+| PR #23 | [Sauvegarde / retrait / restauration](https://github.com/JackA08/photos-mariage/pull/23) | Refonte backup Scaleway encore à recetter |
+| PR #24 | [Charge upload](https://github.com/JackA08/photos-mariage/pull/24) | Tests locaux seulement, non fusionnée |
+| Expérience de partage groupé | [`codex/og-share-five`](https://github.com/JackA08/photos-mariage/tree/codex/og-share-five) | Web Share API prototype ; aucun comportement universel confirmé sur iPhone/Android |
+| Rapport budget existant | [Budget Scaleway](https://github.com/JackA08/photos-mariage/blob/main/docs/BUDGET-SCALEWAY.md) | Hypothèses à tarifer ; chiffres promotionnels à contrôler |
+
+**À vérifier à chaque reprise :** état exact des branches, commits récents de Codex, résultat des tests, nombre de photos en base, triggers et facturation Scaleway. Ne pas déduire qu'une PR ouverte est déployée.
+
+## 7. Travail restant, ordre proposé
+
+1. **PR #23** : récupérer les modifications de Codex, confirmer qu'elles respectent la section 10, vérifier scénarios de 07:00 / 08:00 / 09:00, retrait/restauration, reprise d'erreur, absence de régression de l'upload. Vérifier que la logique d'ouverture et les API de galerie appliquent les mêmes restrictions.
+2. **Sécurité et coûts sauvegarde** : confirmer connectivité Serverless Job → PostgreSQL Serverless, permissions IAM, second bucket, Object Lock sur recette isolée, disponibilité réelle des 750 Go et coût complet. Décider de la durée Compliance **avant** activation.
+3. **Recette réelle** : tester des copies d'originaux, la vérification d'intégrité et une restauration physique, puis scénarios de charge réalistes avec limites budgétaires. Aucun changement de production sans accord.
+4. **PR #24** : examiner les 429/retries, limites de finalisation et retard de worker. Ne pas extrapoler les essais locaux à 200 invités réels.
+5. **Galerie** : recette fonctionnelle réelle sur iPhone/Android et tests de l'ouverture, retrait, recherche, téléchargements.
+6. **Exploitation du mariage** : surveillances, déclencheurs, règles de fin d'exécution, procédure de secours, QR code, information aux invités, répétition générale.
+7. **Après l'événement** : télécharger les originaux, vérifier quantités et empreintes sur **deux supports personnels indépendants** avant toute purge des ressources.
+
+## 8. Points qui ne doivent jamais être confondus
+
+- `stored` / `ready` = **traitement** des photos ; **ce n'est pas une preuve de sauvegarde secondaire**.
+- Bucket principal = conservation normale des photos ; **second bucket** = sauvegarde indépendante prévue, pas encore validée en production.
+- `docs/protection-22.md` de la PR initiale décrit une copie Linux : **ce document peut être obsolète** après le travail de Codex.
+- Le tableau d'avancement `docs/AVANCEMENT-LOTS-2-7.md` décrit surtout des **tests locaux anciens** ; ne pas en conclure que toutes les étapes sont en production.
+- Les changements du CDC §10 existent **sur la branche PR #23**, pas nécessairement sur `main`.
+- Les données de tests sont susceptibles de changer ; vérifier les chiffres via DBeaver plutôt que reprendre les comptes ci-dessus comme état courant.
+
+## 9. Mode d'emploi pour actualiser ce document
+
+Après **chaque jalon important** : mettre à jour date, décisions validées, étapes réalisées, preuves de test, PR/commits, état Scaleway confirmé, risques et prochaines actions. Ne jamais publier de secrets. Si une situation n'est pas vérifiée, la marquer **« à vérifier »** et ne pas la présenter comme certaine.
+
+Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de reprise d'une nouvelle conversation.
