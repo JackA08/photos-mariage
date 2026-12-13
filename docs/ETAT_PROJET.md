@@ -584,3 +584,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Portée du constat :** les deux conteneurs de secret existent avec une version chacun. La validité des valeurs, la possibilité de les référencer depuis Serverless Jobs, l'identité autorisée à les lire et les coûts réels ne sont **pas encore vérifiés**.
 - **Prochaine priorité :** vérifier l'image de backend réellement disponible sur Scaleway et y intégrer la version de PR #23 **en environnement isolé**, ainsi que la migration SQL `009_s3_backup.sql` sur une base de recette avant toute action en production. Le fichier `backend/src/archive.js` et les tables de 009 sont nécessaires au Job de sauvegarde.
 - Ne pas lancer le Job avec une image ancienne ; ne pas appliquer la migration 009 en production sans recette et autorisation spécifiques ; ne pas activer Object Lock Compliance 30 jours sur le bucket final avant purge des données de test.
+
+## 49. Journal — Inventaire initial Container Registry O&G (13 décembre 2026)
+
+**Source : capture Scaleway Container Registry → région PAR, liste Namespaces, transmise par l'utilisateur.**
+
+- **Namespace du registre privé :** `og-mariage-registry`, région `PAR` (Paris), pictogramme de cadenas affiché.
+- **Un namespace**, indicateur **Images : 1** ; données utilisées affichées **2,94 Ko** et frais estimés affichés **0,06 €** dans l'écran de registre. Ces chiffres sont des indicateurs de la console et ne permettent pas de connaître la taille réelle, le contenu ni l'état de déploiement d'une image.
+- **Aucune liste de noms d'images, tags ou digest** n'est encore affichée sur la capture. La présence du code `archive.js` ou du commit `79e32ea` dans une image déployable **n'est pas démontrée**. Ne pas conclure que la PR #23 est déployée.
+- **Prochaine vérification :** ouvrir `og-mariage-registry`, relever le nom de l'image référencée, ses tags/digests, date, taille et éventuellement l'image configurée dans les ressources Container et Jobs actuelles. Ne rien effacer ni reconfigurer.
+- **Pré-requis pour le Job S3 :** une image contenant le code de la PR #23 et une base SQL compatible avec la migration `009_s3_backup.sql`, à tester sur environnement isolé avant toute utilisation en production.
