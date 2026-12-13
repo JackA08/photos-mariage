@@ -1339,3 +1339,9 @@ Vérifier les dates et les migrations 008 et 009 avant exécution. En cas d’er
 La capture du propriétaire montre le passage de 0 à 3 références sur 20, toutes en version 1 et de type Environment Variable. DATABASE_URL est lisible. Les noms S3 sont tronqués. Vérifier les trois associations de la section 92 au crayon, sans afficher les valeurs. La capture indique 0,03 € pour 10 000 appels, coût TTC réel inconnu.
 
 Proposition pour les essais manuels selon backend/src/archive.js au commit 4d21be2 : début le 13/12/2026 à minuit et fin provisoire le 04/01/2027 à midi, heure de Paris. Ces bornes ne programment aucun lancement. Retirer BACKUP_START_AT avant le mariage et réévaluer la fin selon les copies restantes. Aucune validation des dates définitives, création ou exécution attestée. Contrôler TLS et migrations 008/009 avant exécution. Aucun changement de code ni de PR.
+
+## 94. Marge après la répétition du 19 décembre (14/12/2026 à 00 h 26 Europe/Paris)
+
+Le propriétaire propose de garder les 20, 21 et 22 décembre inclus pour corriger et retester si nécessaire. Pour ces essais, conserver le Job sans déclencheur et arrêter les lancements manuels après le 22. Cet arrêt repose sur le planning, sans blocage automatique.
+
+Le [code de sauvegarde](https://github.com/JackA08/photos-mariage/blob/4d21be22385dd734312d3517d0be69ec01c0618d/backend/src/archive.js) rejette toute fin antérieure ou égale au 03/01/2027 à 20 h Paris. Conserver la proposition du 04/01 à midi pour BACKUP_END_AT. Avant le mariage, retirer BACKUP_START_AT de test et revoir la fin selon le rattrapage. Aucune modification Scaleway, exécution ou PR à cette étape. Coût TTC des essais éventuels inconnu.
