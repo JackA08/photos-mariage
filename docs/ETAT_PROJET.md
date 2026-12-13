@@ -823,3 +823,16 @@ Consulter **GitHub Settings > Environments**, sans encore créer de secret ni pu
 - **Wait timer** apparaît décoché. L'option « Allow administrators to bypass configured protection rules » était cochée sur l'écran précédent, son état actuel n'étant pas visible entièrement sur cette nouvelle capture.
 - **Étape suivante :** rechercher et sélectionner le compte GitHub `JackA08` comme reviewer si l'utilisateur gère seul la publication, vérifier qu'il apparaît dans la sélection ; puis examiner la case de contournement administrateur et la restriction aux seuls déploiements de la branche `feature/22-protection-galerie`, avant de sauvegarder.
 - **Aucun secret GitHub ajouté et aucune image publiée à ce stade.** La protection doit être effectivement enregistrée et vérifiée avant tout lancement de `publish=true`.
+
+## 62. Journal — Reviewer JackA08 sélectionné avant sauvegarde des règles GitHub (13/12/2026)
+
+**Source : capture GitHub Settings → Environments → Configure `scaleway-backup-test`, fournie par l'utilisateur.**
+
+- **Required reviewers** coché et **`JackA08` sélectionné comme reviewer**. La zone « Add up to 5 more reviewers » montre qu'un reviewer est ajouté.
+- **Prevent self-review** décoché : l'utilisateur peut potentiellement approuver un workflow qu'il a lancé, sous réserve des règles GitHub applicables. **Ce n'est pas une approbation indépendante**.
+- **Wait timer** décoché.
+- **Allow administrators to bypass configured protection rules** coché sur la capture : recommandation de le **décocher** pour éviter le contournement des règles, puis cliquer **Save protection rules**.
+- **Deployment branches and tags : No restriction** ; la branche **`feature/22-protection-galerie`** n'est donc pas encore la seule autorisée. Configurer ensuite la restriction à cette branche exacte.
+- **Environment secrets : aucun**, **Environment variables : aucune** ; aucun secret de publication `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY` n'a encore été ajouté.
+- **Statut important :** les choix sont **visibles dans le formulaire, pas encore confirmés comme enregistrés** par une capture après sauvegarde. Aucun workflow de publication lancé, aucune image poussée vers Container Registry, aucun changement de l'API/worker en production.
+- **Étape précise pour reprendre :** décocher l'option de contournement administrateur, conserver Required reviewers / JackA08 et Prevent self-review décoché, enregistrer les règles. Ensuite examiner « Deployment branches and tags » et limiter la branche avant toute configuration d'identifiants ou publication.
