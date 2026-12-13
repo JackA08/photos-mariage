@@ -359,3 +359,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Il faut maintenant préparer ses accès minimaux : lecture des originaux du bucket principal, copie et vérification des versions du bucket secondaire, connexion PostgreSQL Serverless selon les nécessités du Job.
 - **Risque à éviter :** attribuer une politique projet trop large sans bucket policy restrictive permettrait potentiellement l'accès à plusieurs buckets. Préparer les restrictions avant tout essai et confirmer séparément que le backend existant ne lit ni n'écrit dans la sauvegarde.
 - **Étape suivante :** consultation du formulaire IAM Create policy (sans soumission) et définition de la matrice des permissions. Aucun changement de permission, aucune clé API ni aucun Job de sauvegarde n'est confirmé par cette capture.
+
+## 26. Journal — Formulaire de création de politique IAM backup (13 décembre 2026)
+
+**Source : capture Scaleway « Create IAM Policy » transmise par l'utilisateur ; documentation officielle** https://www.scaleway.com/en/docs/iam/policies-permissions/create-policy/ .
+
+- **Politique non encore créée.** La fenêtre permet de préciser Name, Description, principal, puis des règles Allow/Deny, Permission sets, Scope et Conditions.
+- Paramètres préconisés pour le formulaire : `og-mariage-backup-access`, description du Job ; principal de type **Application** → `og-mariage-backup`, première règle **Allow**. La sélection des permissions/scope n'est pas terminée et **ne doit pas être enregistrée prématurément**.
+- Étape suivante : afficher les choix **Select permission sets** via Next et vérifier les droits précis. Les permission sets IAM peuvent avoir une portée projet et doivent être complétés par une **bucket policy restrictive spécifique au bucket secondaire**, avec accès de secours prévu.
+- Ne pas modifier le backend existant, ni attribuer des permissions IAM générales de suppression, de gestion des politiques ou de rétention sans vérification.
