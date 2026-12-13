@@ -402,3 +402,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Documentation officielle Scaleway [produits prenant en charge les conditions au niveau ressource](https://www.scaleway.com/en/docs/iam/policies-permissions/supported-products-resource-level/) : Object Storage ne figure pas parmi les intégrations mentionnées au relevé ; les restrictions de bucket devront donc passer par une **Bucket policy S3** plutôt que par une condition IAM de ressource.
 - Choix recommandé : **aucune condition IAM**, puis « Confirm rule » pour afficher le récapitulatif, et vérifier avant « Create Policy » le principal `og-mariage-backup`, les seules permissions `ObjectStorageObjectsRead` / `ObjectStorageObjectsWrite` et le scope `Mariage-311226`.
 - **Précaution :** IAM au niveau projet ne garantit pas la séparation. La politique de bucket restrictive et la vérification des refus du backend restent des étapes bloquantes avant d'utiliser les clés du nouveau Job. **Aucune création effective de policy attestée à cette étape.**
+
+## 31. Journal — Validation du récapitulatif IAM backup (13 décembre 2026)
+
+**Source : capture Scaleway du récapitulatif « Create IAM Policy », fournie par l'utilisateur.**
+
+- **Nom affiché :** `og-mariage-backup-access` ; **principal :** application `og-mariage-backup`.
+- Règle #1 **Allow**, permission sets **`ObjectStorageObjectsRead`** et **`ObjectStorageObjectsWrite`**, scope **`Mariage-311226`**, **No condition set**. Aucun permission set explicite de suppression ou d'administration de bucket sélectionné dans ce récapitulatif.
+- **La capture ne prouve pas encore la création effective** : le bouton « Create Policy » est encore visible. L'utilisateur est invité à créer cette politique puis à vérifier son attachement à l'application.
+- **Risque temporaire important :** si la création est confirmée, les permissions de lecture/écriture des objets s'étendent au projet entier tant que des politiques de bucket restrictives ne sont pas effectives. **Ne pas créer de clé API ni utiliser l'identité `og-mariage-backup` avant d'avoir isolé et vérifié les buckets**, et notamment empêché l'accès de l'API principale au second bucket.
+- Ne pas attribuer à cette capture la preuve d'une isolation du bucket secondaire. La prochaine vérification sera la confirmation dans « Groups & Policies ».
