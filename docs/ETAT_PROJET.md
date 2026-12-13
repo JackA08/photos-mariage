@@ -633,3 +633,15 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Coût affiché dans Options :** simulation mensuelle **9,20 €** avec le réglage de l'estimateur **12 hours/day** ; le détail à l'écran montre mémoire environ **2,63 €** et CPU environ **6,57 €**. **Ne pas confondre simulation avec facturation réelle**, et vérifier la période et les franchises du budget global de 20 € TTC.
 - **Limite de la capture :** aucune référence d'image OCI/Docker dans Overview ; elle n'est pas encore comparée au digest du registre `sha256:77ce70430acd572933540519149baed4bef7952fbcac53364fff3016ec218aea`.
 - **Prochaine vérification :** ouvrir uniquement **Settings du conteneur**, consulter la référence d'image active, sans modifier la configuration, déployer ou remplacer l'image.
+
+## 54. Journal — Référence d'image du conteneur API identifiée (13 décembre 2026)
+
+**Source : capture Scaleway Serverless Containers > `og-mariage-backend` > Settings > Image, fournie par l'utilisateur.**
+
+- Source d'image sélectionnée : **Scaleway Container Registry**.
+- Référence configurée dans le conteneur : **`rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api`**, tag visible commençant par **`04995f051414aa05154d6c4601cc4a9f...`**, cohérent avec le tag observé dans Container Registry lors des étapes précédentes. La capture montre le champ de référence tronqué à droite ; **ne pas inventer le suffixe du tag**.
+- **Port configuré : 3000**. Cette capture est celle des paramètres du conteneur API opérationnel `og-mariage-backend`, pas d'un Job de sauvegarde.
+- Une version de l'image existe dans le registre, digest précédemment relevé : **`sha256:77ce70430acd572933540519149baed4bef7952fbcac53364fff3016ec218aea`**. La correspondance exacte du tag complet/digest et le contenu du filesystem de l'image ne sont pas prouvés par cette seule capture ; le début du tag correspond.
+- **Ne pas remplacer ni redéployer cette image** : les envois fonctionnent actuellement. Le nouveau code de la PR #23 (commit `79e32ea`) doit être construit dans une image de test **séparément taguée**, sans écraser le tag existant. Un Job de sauvegarde pourra ensuite utiliser cette nouvelle image à condition que l'entrée `node src/archive.js`, les secrets, les droits IAM et la migration `009_s3_backup.sql` soient préparés et testés en recette isolée.
+- **Action suivante proposée :** déterminer comment GitHub Actions publie aujourd'hui les images et s'il est possible de construire/pousser automatiquement une image de recette à partir de la branche PR #23, sans déployer l'API ou le worker actuels ni exposer de secrets.
+- **Aucune modification de conteneur ou registre n'a été effectuée pendant cet inventaire.**
