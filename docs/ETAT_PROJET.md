@@ -1007,3 +1007,39 @@ Consulter **GitHub Settings > Environments**, sans encore créer de secret ni pu
 - Protéger la distinction **« CE N'EST PAS LE JOUR J »** : 2 testeurs, photos actuelles jetables ; priorité au rollback de l'application, pas à la préservation des photos de test.
 - **Ne pas confondre** « livré », « prêt dans une branche/PR », « infrastructure configurée » et « idée non spécifiée ».
 - Aucune mise en production ni développement de la nouvelle idée admin engagé par cette demande de Kanban ; le seul changement est **la mise à jour autorisée du journal**.
+
+
+## 72. Planning corrigé — RÉPÉTITION GÉNÉRALE IMPÉRATIVE LE 19/12/2026
+
+**Décision explicite de l'utilisateur le 13/12/2026 : « revoit ton planning la répétition générale doit se faire le 19/12 ». Cette date PRÉVAUT sur le planning indicatif de la section 71 (24–29 décembre) qui est désormais obsolète pour la répétition générale.**
+
+### Jalon fixé
+
+- **SAMEDI 19 DÉCEMBRE 2026 : RÉPÉTITION GÉNÉRALE O&G**. Il ne faut plus la repousser aux 24–29 décembre.
+- L'application reste en **phase de tests** le 19/12 : les photos d'essai ne sont pas à conserver ; consulter en priorité la section **« CE N'EST PAS LE JOUR J »**.
+
+### Planning révisé, proposé autour du jalon ferme
+
+| Dates | Travaux / livrables visés | Caractère |
+| --- | --- | --- |
+| 13–15/12 | Réponse de Codex sur la PR #23 : rollback, corrections du workflow Registry historique, tests PostgreSQL manquants, finalisation code, fusion et déploiement seulement après accord explicite. | Préparation urgente / objectif |
+| 16–18/12 | Recette réelle : copie vers deuxième bucket, intégrité, reprise/restauration, ouverture de galerie et retrait, admin, smartphones, premiers essais de charge ; correction des blocages. | Objectif préalable à la répétition |
+| **19/12** | **RÉPÉTITION GÉNÉRALE** du parcours de bout en bout avec plusieurs téléphones : identification, prises/sélections, uploads, reprise, dérivés, sauvegardes, consultation et ouverture de galerie, scénarios administrateur. Observer temps, erreurs, coût, et consigner résultats. | **Date imposée par l'utilisateur** |
+| 20–23/12 | Corriger les défauts de la répétition, refaire les contrôles ciblés et sécuriser la réversibilité. | Correctifs |
+| 24–29/12 | Stabilisation, contrôles et préparatifs invités (QR code/consignes), coût, seuils et monitoring ; éviter de grandes évolutions. | Préparation |
+| 30/12 | Nettoyage complet des photos test PostgreSQL et deux buckets **y compris versions S3**, contrôle « zéro photo », activation Object Lock Compliance 30 jours **après** purge et seulement après validation, vérification config définitive ; reminder réactivation worker à 18 h. | Bascule sous validation |
+| **31/12** | **JOUR J** : application figée, aucune perte de photo réelle acceptable. | Exploitation réelle |
+
+**Cette répartition des travaux est une proposition de planning, pas un engagement d'achèvement ou une preuve de réussite.** Si une fonctionnalité indispensable ne peut pas être livrée avant le 19, **maintenir la répétition le 19** en indiquant explicitement les scénarios non testables et les blocages ; ne pas présenter le test partiel comme une recette complète.
+
+### Priorité de validation le 19 décembre
+
+Parcours idéal à tester :
+1. Ouvrir la PWA depuis un iPhone et un Android, s'identifier.
+2. Prendre/choisir plusieurs photos, en envoyer en réseau normal, provoquer une interruption puis reprendre.
+3. Vérifier intégrité de l'original, métadonnées et états PostgreSQL ; exécuter le worker `og-mariage-photo-worker` pour produire les dérivés.
+4. Si PR #23 déployée et Job créé avec accord, contrôler la copie dans `og-mariage-backup-2026`, sa version et son empreinte, et la restitution d'un original depuis la sauvegarde.
+5. Contrôler que la galerie est verrouillée avant l'heure ; tester l'ouverture 08:00/09:00 par horloge de test contrôlée ou procédure non destructive appropriée, et les fonctions d'administration/retrait si déployées.
+6. Relever les erreurs/latences et la consommation Scaleway ; documenter les tests réussis, non réalisables et échoués.
+
+**Ne pas créer un deuxième projet de recette. Ne pas déclencher de merge, déploiement, migration, suppression ou changement Object Lock sur la seule base de ce planning.**
