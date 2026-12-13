@@ -387,3 +387,11 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - L'encadrement violet autour de `ObjectStorageBucketPolicyFullAccess` sur la capture ne permet pas de confirmer avec certitude si cette option est cochée : **faire vérifier explicitement sa désélection** avant validation.
 - **Limite majeure :** permissions IAM Object Storage au scope du projet `Mariage-311226` ne limitent pas à elles seules le Job aux deux buckets ni les opérations spécifiques de copie ; les bucket policies et les essais de refus effectif restent obligatoires. La simple absence de permission `ObjectsDelete` ne prouve pas l'absence de toute capacité de suppression S3.
 - **Prochaine action :** consulter « Select scope » sans créer encore la politique. Aucun nouveau droit n'est confirmé comme attribué dans les captures.
+
+## 29. Journal — Scope de la future politique IAM backup (13 décembre 2026)
+
+**Source : capture Scaleway Create IAM Policy, étape 3 « Select scope ».**
+
+- **Specific Projects** est sélectionné ; seul **`Mariage-311226`** apparaît dans « Select Projects ». **All Projects** n'est pas sélectionné.
+- Ce scope est cohérent avec le futur Job O&G mais **ne restreint pas les accès à un bucket donné** ; la future bucket policy et les tests des refus d'accès restent indispensables pour isoler `og-mariage-backup-2026` de `og-mariage-backend`.
+- La politique IAM `og-mariage-backup-access` n'est **pas encore confirmée comme créée**. Étape suivante : afficher « Add conditions (optional) », vérifier les éventuelles conditions sans soumettre le formulaire prématurément.
