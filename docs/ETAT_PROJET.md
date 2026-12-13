@@ -534,3 +534,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - Projet préféré explicitement sélectionné : **`Mariage-311226`**.
 - **La capture ne démontre pas encore la génération** : le bouton « Generate API key » est visible. L'utilisateur est autorisé à cliquer puis doit conserver **Access Key ID** et **Secret Access Key** hors du chat, avant fermeture de la fenêtre.
 - **Prochaine étape :** stockage séparé et sécurisé des deux valeurs dans Scaleway Secret Manager pour le futur Job ; ne pas communiquer les secrets à ChatGPT, ni aux fichiers GitHub, captures ou logs. Aucune clé générée ou stockée n'est encore confirmée dans cette conversation.
+
+## 44. Journal — Génération de la clé API de sauvegarde déclarée (13 décembre 2026)
+
+**Source : confirmation textuelle « c'est fait » par l'utilisateur après la consigne de générer la clé API de l'application `og-mariage-backup`.**
+
+- Clé API dédiée à l'identité `og-mariage-backup` **déclarée comme générée** par l'utilisateur. Paramètres préalablement vérifiés : description `Sauvegarde automatique O&G - Job Scaleway`, expiration 1 an, utilisation Object Storage, preferred project `Mariage-311226`.
+- **Aucun identifiant de clé ni secret n'a été transmis dans ChatGPT**. La conservation de la Secret Access Key et la création des secrets Scaleway ne sont pas encore confirmées.
+- **Prochaine action prioritaire :** stocker Access Key ID et Secret Access Key dans **Scaleway Secret Manager, région `fr-par`**, sous deux secrets distincts, sans les exposer dans des captures, des logs, GitHub ou le chat. Les futurs Serverless Jobs ne peuvent référencer que des secrets de leur région ; l'accès à Secret Manager est facturé selon les appels et doit être pris en compte dans le budget. Documentation : https://www.scaleway.com/en/docs/serverless-jobs/how-to/reference-secret-in-job/ et https://www.scaleway.com/en/docs/secret-manager/quickstart/ .
+- L'enregistrement de la clé **ne prouve pas** l'accès effectif à S3. Contrôles à suivre : refus du backend, permission du Job, connexion SQL et copie/restauration de test en recette isolée.
+- **Object Lock Compliance 30 jours** reste volontairement inactif pour permettre une remise à zéro complète des photos tests avant le mariage.
