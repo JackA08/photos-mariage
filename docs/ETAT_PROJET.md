@@ -912,3 +912,37 @@ Consulter **GitHub Settings > Environments**, sans encore créer de secret ni pu
 - **Autre blocage de qualité :** 18 tests PostgreSQL ont été ignorés dans l'exécution Docker de recette ; exécuter des tests SQL dans une base de test contrôlée, sans appliquer la migration 009 aveuglément à la base actuelle. Vérifier également l'authentification S3 et la lecture/écriture/récupération réelles, les règles 08:00/09:00 et les retraits.
 - **Protection des photos :** garder les originaux du bucket principal ; ne pas activer Object Lock Compliance 30 jours sur des photos de test ; maintenir la possibilité de nettoyage intégral avant le mariage. **Aucune suppression des photos en cas de rollback**.
 - **Prochaine décision explicite à obtenir** : approbation par l'utilisateur du plan précis de mise en production après audit des risques et de la procédure de retour arrière. Ne pas traiter la question exploratoire comme ordre de fusionner/déployer.
+
+
+## 70. Décision majeure — Environnement de tests jusqu'au 31/12, zéro conservation obligatoire avant le mariage (13/12/2026)
+
+**Source : déclaration explicite de l'utilisateur, à considérer comme arbitrage prioritaire pour les futures décisions de déploiement et de rollback.**
+
+### Phases du projet et valeur des données
+
+**Avant le 31 décembre 2026 — Phase de tests/évolution**
+- L'application O&G est **actuellement utilisée par seulement deux personnes** pour la tester, faire évoluer les fonctionnalités et valider les déploiements.
+- **Aucune photo présente ou transmise pendant cette phase ne nécessite de conservation définitive.** La perte de l'intégralité des photos de test est **explicitement acceptable** pour l'utilisateur.
+- **Conséquence importante :** ne pas imposer des sauvegardes/restaurations complexes de données de test comme prérequis automatique à tout déploiement. La priorité est de **pouvoir revenir rapidement à la dernière version fonctionnelle du code et de l'infrastructure** si une évolution casse l'application.
+- Un déploiement défectueux qui entraîne une perte des photos de test **n'est pas un incident bloquant en lui-même**. Il faut en revanche préserver l'accès au code, les configurations essentielles, les identifiants et un chemin éprouvé de redéploiement de la dernière version fonctionnelle. Les clés/secrets ne doivent jamais être exposés dans GitHub.
+- **Les suppressions de données doivent rester délibérées et contrôlées** : la tolérance à la perte autorise la stratégie technique mais ne constitue pas un ordre immédiat de supprimer des fichiers ou des tables sans avertissement ni validation spécifique.
+
+**Avant ouverture du jour J — Préparation indispensable**
+- **Objectif impératif : zéro photo de test dans les deux buckets définitifs** `og-mariage-photos` et `og-mariage-backup-2026`, **y compris toutes les versions S3, delete markers et multipart uploads de tests**, et zéro ligne de test dans PostgreSQL (`photos`, `upload_grants` et données techniques associées, à vérifier selon schéma).
+- Vérifier les comptages réels et leur cohérence ; ne pas se contenter d'une liste « Files » vide dans la console (un bucket versionné peut conserver des versions cachées). Contrôler que les ressources et les Jobs ne recréent pas des données de test après la purge.
+- Finaliser l'application, les permissions, le parcours d'envoi et le pipeline backup **avant le début réel des envois du mariage le 31/12/2026** ; faire les essais, préparer le rollback et figer la version finale.
+- **Object Lock Compliance 30 jours** a été accepté pour les **vraies photos du mariage**, mais son activation dans le bucket définitif est différée **jusqu'après la purge complète des tests et avant les premiers envois réels**, avec vérification de la politique de rétention sans créer de photo de test verrouillée.
+
+**À compter du 31 décembre 2026 — Exploitation réelle**
+- **Le 31 décembre est le jour J.** L'application sera finalisée et **gelée** : l'utilisateur ne souhaite plus de changements ni de déploiements fonctionnels pendant l'événement et la collecte des photos, sauf éventuelle intervention d'urgence strictement nécessaire et explicitement validée.
+- **Aucune perte de photo réelle n'est acceptable.** À partir des premiers envois des invités, la priorité devient la sécurité, l'intégrité, la rétention, la récupération et la disponibilité des originaux. Ne pas appliquer la tolérance à la perte des photos de tests aux photos du mariage.
+- Les invités peuvent continuer à envoyer jusqu'au **03/01/2027 20:00 Europe/Paris** (décision distincte déjà actée), les Jobs pouvant continuer après cette heure pour terminer les opérations acceptées avant la clôture.
+- Les règles d'ouverture de galerie prévues restent : **01/01/2027 08:00**, puis publication de toutes les photos `ready` non retirées à **09:00**, avec les contrôles de sauvegarde progressifs établis.
+
+### Conséquences pour PR #23 et stratégie de déploiement
+
+- **Stratégie de déploiement simplifiée désormais privilégiée :** jusqu'au jour J, autoriser des déploiements d'essai sur **l'infrastructure actuelle**, puisque les photos présentes sont jetables. Une infrastructure de recette Scaleway totalement doublée **n'est pas requise uniquement pour éviter la perte de données de tests**. Le nouveau Job peut être testé progressivement et désactivé si besoin ; prévoir des tests réels de copies/versions/permissions et un nettoyage final.
+- **Condition essentielle de rollback :** noter le commit GitHub, le digest/tag immuable de l'ancienne image Docker de l'API/worker, les variables/configurations et le chemin pour remettre en service cette version. **Ne pas confondre rollback du code et restauration SQL**. Puisque les données tests sont jetables, une remise à zéro SQL est possible **si** elle est nécessaire et explicitement décidée.
+- **PR #23 ne doit pas être fusionnée aveuglément** : vérifier les effets sur le workflow historique `registry-manual.yml`, les migrations SQL et leur ordre, l'exécution du Job. Les 18 tests PostgreSQL ignorés au dernier build doivent être traités par une étape de recette adaptée, mais l'objectif n'est plus d'exiger la sauvegarde intégrale des photos actuelles.
+- **Aucun déploiement, merge, suppression, migration ou activation irréversible d'Object Lock n'est autorisé par cette simple décision de principe** : l'utilisateur a demandé de **consigner** les arbitrages, pas d'exécuter ces opérations immédiatement.
+- **Ce point prime sur les anciennes recommandations excessivement conservatrices** imposant une copie/restitution de toutes les photos de test avant le 31/12. Seule la capacité de restaurer rapidement la **dernière version fonctionnelle de l'application** est indispensable pendant la phase de tests.
