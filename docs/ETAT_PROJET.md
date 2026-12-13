@@ -1353,3 +1353,9 @@ Capture du propriétaire : Job og-mariage-backup-test à Paris, 1 024 Mo, dix va
 ## 96. Image et commande du Job vérifiées (14/12/2026 à 00 h 28 Europe/Paris)
 
 La capture du propriétaire confirme la sélection dans le formulaire de Paris de `og-mariage-registry/og-mariage-backup-test:pr23-3861368`, commande `node`, argument `src/archive.js`, durée maximale 10 minutes et mémoire 1 024 Mo. Le point signalé en section 95 est résolu. Vérifier la conservation des références et variables avant de créer uniquement la définition sans déclencheur ni lancement immédiat. Création non confirmée. Avant le premier essai, contrôler TLS et les migrations 008 et 009 en lecture seule. Aucune sauvegarde attestée. Coût TTC inconnu.
+
+## 97. Job de sauvegarde créé sans déclencheur (14/12/2026 à 00 h 29 Europe/Paris)
+
+La capture Overview du propriétaire confirme la création de `og-mariage-backup-test` à Paris le 14 décembre. Le Job affiche 560 mVCPU (correction des 580 indiqués en section 91), 1 024 Mo de mémoire, 1 000 Mo de stockage temporaire et trois références de secrets. Aucun déclencheur et aucune exécution. Le nom complet de l’image est tronqué sur cet écran, voir la sélection en section 96.
+
+L’estimateur Scaleway affiche 0,82 € par mois pour une heure active par jour. Coût réel TTC inconnu. Garder le Job inactif pendant le contrôle en lecture seule de schema_migrations dans DBeaver sur og-mariage-db. Les migrations 008 et 009, la connexion TLS du Job et la copie des photos restent à vérifier. Aucune migration ni exécution autorisée par la seule création. Aucun changement de code ou de PR.
