@@ -441,3 +441,13 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Choix visé :** principal `og-mariage-backup` seulement ; jamais « All Principals », « Select all », ni l'API backend. Examiner une liste minimale d'actions S3 : `s3:PutObject`, `s3:GetObject`, `s3:GetObjectVersion`, `s3:GetObjectRetention`, et `s3:ListBucket` seulement si indispensable, sous réserve de disponibilité dans l'interface et de compatibilité avec le code PR #23.
 - **Ne sélectionner aucune action de suppression, d'administration ou « All Actions (*) »** pour le Job. Maintenir un accès de secours utilisateur et relire le JSON final avant enregistrement ; vérifier l'isolation effective par des tests de refus une fois la configuration complète.
 - **Aucune bucket policy encore créée ou appliquée.**
+
+## 35. Journal — Identité et actions sélectionnées pour la bucket policy (13 décembre 2026)
+
+**Source : capture Scaleway du générateur de bucket policy `og-mariage-backup-2026`.**
+
+- Statement effect : **Allow**. Principal catégorie **Applications**, seule application visiblement choisie : **`og-mariage-backup`**.
+- Actions visibles dans la capture : **`s3:PutObject`**, **`s3:GetObject`**, **`s3:GetObjectVersion`**, **`s3:GetObjectRetention`**, plus un élément masqué sous **+1**. L'utilisateur rapporte avoir sélectionné cinq actions ; **vérifier que la cinquième est exactement `s3:ListBucket`**.
+- Le formulaire affiche le bucket **`og-mariage-backup-2026`** et un champ **Resource** encore vide : **la configuration n'est pas terminée et n'a pas été appliquée**.
+- La syntaxe Scaleway distingue la ressource bucket `og-mariage-backup-2026` nécessaire à `s3:ListBucket` des objets `og-mariage-backup-2026/*` pour PutObject/GetObject/GetObjectVersion/GetObjectRetention. Voir https://www.scaleway.com/en/docs/object-storage/api-cli/bucket-policy/ . Il faut vérifier dans la prévisualisation JSON que les deux portées sont correctement représentées, éventuellement par deux statements.
+- **Vigilance :** ne pas activer un accès public (All Principals) ni une suppression S3, et préserver l'accès de secours du propriétaire. Ne pas enregistrer la bucket policy avant revue de son JSON complet.
