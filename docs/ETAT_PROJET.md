@@ -1349,3 +1349,7 @@ Le [code de sauvegarde](https://github.com/JackA08/photos-mariage/blob/4d21be223
 ## 95. Contrôle du formulaire avant création (14/12/2026 à 00 h 27 Europe/Paris)
 
 Capture du propriétaire : Job og-mariage-backup-test à Paris, 1 024 Mo, dix variables dont les deux dates de test et trois références en version 1. Les champs Registry namespace, Image et Tag sont encore vides. Sélectionner og-mariage-registry puis og-mariage-backup-test et pr23-3861368. Vérifier ensuite dans Execution la commande node, l’argument src/archive.js et la limite de 10 minutes. Aucune création ni exécution confirmée. Maintenir les contrôles SQL avant lancement et les essais manuels sans déclencheur.
+
+## 96. Image et commande du Job vérifiées (14/12/2026 à 00 h 28 Europe/Paris)
+
+La capture du propriétaire confirme la sélection dans le formulaire de Paris de `og-mariage-registry/og-mariage-backup-test:pr23-3861368`, commande `node`, argument `src/archive.js`, durée maximale 10 minutes et mémoire 1 024 Mo. Le point signalé en section 95 est résolu. Vérifier la conservation des références et variables avant de créer uniquement la définition sans déclencheur ni lancement immédiat. Création non confirmée. Avant le premier essai, contrôler TLS et les migrations 008 et 009 en lecture seule. Aucune sauvegarde attestée. Coût TTC inconnu.
