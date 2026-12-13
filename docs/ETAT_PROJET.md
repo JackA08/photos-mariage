@@ -604,3 +604,12 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - L'interface ne démontre ni les couches complètes de l'image ni le code contenu ; **on ne sait pas si cette image contient les modifications de la PR #23** (commit `79e32ea`). Il n'est pas démontré non plus que cette image est celle réellement utilisée par les Serverless Containers/Jobs actuellement opérationnels.
 - **Prochaine vérification :** ouvrir `og-mariage-api`, lire tags/digests/taille/horodatage, puis comparer aux références d'images déployées. Ne pas supprimer ni remplacer l'image en production.
 - **Pré-requis recette sauvegarde :** publier une image intégrant `backend/src/archive.js` de la PR #23 dans un environnement isolé et exécuter la migration `009_s3_backup.sql` seulement sur une base de recette avant toute mise en service réelle.
+
+## 51. Journal — Identifiant de version image Registry identifié (13 décembre 2026)
+
+**Source : capture Scaleway > Container Registry > `og-mariage-registry` > `og-mariage-api` > versioning.**
+
+- **Une version visible** de l'image `og-mariage-api`. Tag affiché tronqué commençant par `04995f051414aa05154d6c4601cc4a9f...`. **Version ID digest complet affiché : `sha256:77ce70430acd572933540519149baed4bef7952fbcac53364fff3016ec218aea`**.
+- Date relative : « 6 days ago » au 13/12/2026. **Ne pas confondre ce digest d'image avec un commit GitHub, une preuve de contenu ou une version de la PR #23.** La taille de 2,94 Ko affichée sur l'écran précédent demeure à expliquer ; elle ne suffit pas à caractériser les couches réelles de l'image.
+- **Prochaine vérification :** consulter dans Scaleway Serverless Containers la référence exacte de l'image active de l'API (puis celle du worker si nécessaire), comparer leurs tags/digests à celui de Registry. Ce contrôle est **en lecture seule**.
+- Aucun remplacement d'image, aucune publication, suppression ou modification de Job/Container n'a été effectué pendant cette étape. La PR #23 reste une modification sur branche, pas une image déployée démontrée.
