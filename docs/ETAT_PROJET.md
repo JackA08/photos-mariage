@@ -395,3 +395,10 @@ Voir aussi [`REPRISE_CHATGPT.md`](REPRISE_CHATGPT.md) pour la procédure de repr
 - **Specific Projects** est sélectionné ; seul **`Mariage-311226`** apparaît dans « Select Projects ». **All Projects** n'est pas sélectionné.
 - Ce scope est cohérent avec le futur Job O&G mais **ne restreint pas les accès à un bucket donné** ; la future bucket policy et les tests des refus d'accès restent indispensables pour isoler `og-mariage-backup-2026` de `og-mariage-backend`.
 - La politique IAM `og-mariage-backup-access` n'est **pas encore confirmée comme créée**. Étape suivante : afficher « Add conditions (optional) », vérifier les éventuelles conditions sans soumettre le formulaire prématurément.
+
+## 30. Journal — Conditions IAM de la politique backup (13 décembre 2026)
+
+- Capture Scaleway du formulaire IAM, étape 4 « Add conditions (optional) », avec Resource-level conditions et Request-level conditions tous deux **vides**.
+- Documentation officielle Scaleway [produits prenant en charge les conditions au niveau ressource](https://www.scaleway.com/en/docs/iam/policies-permissions/supported-products-resource-level/) : Object Storage ne figure pas parmi les intégrations mentionnées au relevé ; les restrictions de bucket devront donc passer par une **Bucket policy S3** plutôt que par une condition IAM de ressource.
+- Choix recommandé : **aucune condition IAM**, puis « Confirm rule » pour afficher le récapitulatif, et vérifier avant « Create Policy » le principal `og-mariage-backup`, les seules permissions `ObjectStorageObjectsRead` / `ObjectStorageObjectsWrite` et le scope `Mariage-311226`.
+- **Précaution :** IAM au niveau projet ne garantit pas la séparation. La politique de bucket restrictive et la vérification des refus du backend restent des étapes bloquantes avant d'utiliser les clés du nouveau Job. **Aucune création effective de policy attestée à cette étape.**
