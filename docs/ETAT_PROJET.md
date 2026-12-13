@@ -799,3 +799,17 @@ Consulter **GitHub Settings > Environments**, sans encore créer de secret ni pu
 5. Nettoyer les photos/versions et tables SQL de test avant le mariage ; obtenir accord distinct pour migration, fusion/déploiement et activation définitive de Compliance 30 jours. Aucune étape de production n'est autorisée par la seule création d'un environnement GitHub.
 
 **Consigne permanente de l'utilisateur :** tenir ce fichier à jour automatiquement après chaque jalon, sans demander d'autorisation pour l'écriture documentaire ; **mais aucune fusion, publication, création de ressource payante, migration, suppression, ni déploiement sans accord spécifique**. Toujours préciser « confirmé par capture », « déclaré par Codex », « testé localement » ou « vérifié sur Scaleway réel ».
+
+
+## 60. Journal — Environnement GitHub scaleway-backup-test créé, protections à configurer (13/12/2026)
+
+**Source : capture utilisateur GitHub Settings → Environments → Configure scaleway-backup-test, reçue après création de l'environnement.**
+
+- **Environnement GitHub `scaleway-backup-test` désormais créé**, page « Configure scaleway-backup-test » ouverte.
+- Dans « Deployment protection rules », **Required reviewers** décoché, **Wait timer** décoché ; **Allow administrators to bypass configured protection rules** coché. Bouton « Save protection rules » visible.
+- Dans « Deployment branches and tags », menu **No restriction** : aucune limitation de branche actuellement enregistrée.
+- Dans « Environment secrets », message **This environment has no secrets** ; le secret de registre `SCW_BACKUP_TEST_REGISTRY_SECRET_KEY` n'existe pas encore dans cet environnement (et le statut de tout éventuel secret repository/organization reste à contrôler).
+- Dans « Environment variables », message **This environment has no variables**.
+- **Prochaine action en interface :** cocher **Required reviewers** et examiner les utilisateurs/équipes sélectionnables **sans enregistrer immédiatement**. Vérifier si une revue indépendante est réalisable : l'auteur d'un déploiement ne peut pas forcément approuver sa propre exécution, selon les paramètres GitHub et le compte. Ne pas présumer que l'administrateur peut approuver lui-même. Examiner ensuite la désactivation du contournement administrateur et la restriction à `feature/22-protection-galerie`, puis enregistrer les règles validées.
+- **Important :** le nom de l'environnement existe, **pas encore ses protections ni son secret**. Ne pas lancer le workflow avec `publish=true` ni créer de clé GitHub/Scaleway supplémentaire avant revue des permissions de publication.
+- **Protéger l'API en service :** ne pas modifier `scaleway-registry-publish`, `github-pages`, les tags existants ou le conteneur `og-mariage-backend`.
