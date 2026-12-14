@@ -1574,3 +1574,7 @@ DBeaver confirme la lecture des cinq tables. Les captures indiquent 63 lignes da
 ## 115. Originaux référencés et disponibilité du verrou (14/12/2026 à 11 h 41 Europe/Paris)
 
 La capture DBeaver indique 62 lignes avec original_object_key renseigné et un verrou disponible au moment du contrôle. Le relevé précédent comptait 63 lignes dans photos. À données inchangées, une ligne sans référence est exclue de la sélection du Job. Aucun fichier manquant sur S3 ne peut être déduit de cet écart. La confirmation du principal IAM dans DBeaver et le feu vert pour un premier essai manuel restent attendus. Aucun lancement signalé.
+
+## 116. Identifiant DBeaver vérifié (14/12/2026 à 12 h 08 Europe/Paris)
+
+Le propriétaire confirme que l’utilisateur de la connexion DBeaver commence par 5890ed52, préfixe de l’application og-mariage-backup. Le menu Actions propose Run job pour un essai manuel unique avec la configuration enregistrée, sans planification. L’exécution et les accès effectifs du Job à SQL et S3 restent à confirmer.
