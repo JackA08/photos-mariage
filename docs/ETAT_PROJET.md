@@ -1411,3 +1411,132 @@ Le propriétaire confirme zéro ligne dans information_schema.tables pour les se
 ## 106. Quatre contrôles de droits positifs (14/12/2026 à 11 h 09 Europe/Paris)
 
 La capture DBeaver montre quatre valeurs vraies pour la session opérateur : CREATE sur public, SELECT sur photos, INSERT sur schema_migrations et droits du rôle propriétaire de public.photos via pg_has_role. Les droits du Job restent à tester séparément. Ces contrôles ne prouvent ni la stabilité de la session ni la réussite de la migration. Prochaine décision du propriétaire : autoriser 008 puis 009 sur og-mariage-db sous réserve de TLS et d’exclusion des migrations concurrentes (§105). Aucune migration, exécution du Job ou modification applicative effectuée.
+
+## 107. Accord et procédure DBeaver pour 008 puis 009 (14/12/2026 à 11 h 11 Europe/Paris)
+
+Le propriétaire a autorisé les deux migrations sur og-mariage-db. **Exécution Scaleway en attente de confirmation.** Aucun lancement du Job ou déploiement autorisé par cette étape.
+
+Les deux scripts de backend/migrations au [commit validé](https://github.com/JackA08/photos-mariage/tree/4d21be22385dd734312d3517d0be69ec01c0618d/backend/migrations) sont intégrés sans modification dans une seule instruction PostgreSQL. Adaptation au §105 : le bloc verrouille la table de suivi pour la transaction et vérifie l’historique avant toute modification. Il inscrit chaque migration après son SQL. En cas d’erreur, PostgreSQL annule tout le bloc. Tests locaux PGlite sur 001–007 avec nom de base adapté : succès 7 → 9, rejet de mauvaise base et de seconde application, retour à 7 après erreur simulée durant 009. Aucun changement de code applicatif. Coût SQL réel inconnu.
+
+### Installation unique dans DBeaver
+
+Utiliser un nouvel éditeur sur la connexion TLS og-mariage-db en auto-commit, sans transaction ouverte. Pendant un moment sans envoi ni autre migration, copier **tout le bloc ci-dessous** et exécuter la sélection en une instruction avec Ctrl + Entrée. La table photos peut être brièvement verrouillée. En cas d’erreur ou de coupure, contrôler l’historique avant toute reprise. Ne jamais ajouter de ligne à la main.
+
+```sql
+DO $migration$
+BEGIN
+  IF current_database() <> 'og-mariage-db' THEN
+    RAISE EXCEPTION 'Base incorrecte';
+  END IF;
+  SET LOCAL search_path = public, pg_temp;
+  SET LOCAL lock_timeout = '4s';
+  LOCK TABLE public.schema_migrations IN EXCLUSIVE MODE NOWAIT;
+  IF (SELECT array_agg(name ORDER BY name) FROM public.schema_migrations)
+    IS DISTINCT FROM ARRAY['001_initial_schema.sql',
+    '002_uploads.sql',
+    '003_derivatives.sql',
+    '004_gallery_lock.sql',
+    '005_admin.sql',
+    '006_backup_inventory.sql',
+    '007_upload_grant_integrity.sql'] THEN
+    RAISE EXCEPTION 'Historique différent de 001 à 007';
+  END IF;
+  IF EXISTS (SELECT FROM pg_attribute WHERE attrelid='public.photos'::regclass
+    AND attname IN ('hidden_at','withdrawal_nonce') AND NOT attisdropped)
+    OR to_regprocedure('public.gallery_time()') IS NOT NULL
+    OR EXISTS (SELECT FROM pg_class WHERE relnamespace='public'::regnamespace
+      AND relname IN ('archive_runs','archived_photos','visibility_audit',
+      'photos_archive_cutoff','archive_health','backup_runs','backup_lease','s3_backups'))
+  THEN RAISE EXCEPTION 'Objets déjà présents, vérifier le schéma'; END IF;
+  SET LOCAL search_path = public, pg_temp;
+-- 008_gallery_protection.sql
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS hidden_at timestamptz,
+  ADD COLUMN IF NOT EXISTS withdrawal_nonce uuid NOT NULL DEFAULT gen_random_uuid();
+
+CREATE TABLE IF NOT EXISTS archive_runs (
+  id uuid PRIMARY KEY,
+  verified_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  manifest_sha256 text NOT NULL CHECK (manifest_sha256 ~ '^[0-9a-f]{64}$'),
+  photo_count integer NOT NULL CHECK (photo_count >= 0),
+  total_bytes bigint NOT NULL CHECK (total_bytes >= 0)
+);
+CREATE TABLE IF NOT EXISTS archived_photos (
+  photo_id uuid PRIMARY KEY REFERENCES photos(id),
+  run_id uuid NOT NULL REFERENCES archive_runs(id)
+);
+CREATE TABLE IF NOT EXISTS visibility_audit (
+  photo_id uuid NOT NULL REFERENCES photos(id),
+  action text NOT NULL CHECK (action IN ('withdraw','restore')),
+  occurred_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS photos_archive_cutoff ON photos(original_stored_at)
+  WHERE original_stored_at IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS archive_health (
+  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+  healthy boolean NOT NULL
+);
+INSERT INTO archive_health(healthy) VALUES(false) ON CONFLICT DO NOTHING;
+
+INSERT INTO public.schema_migrations(name) VALUES ('008_gallery_protection.sql');
+-- 009_s3_backup.sql
+-- Separate ledger: local archive attestations from 008 never certify an S3 version.
+CREATE OR REPLACE FUNCTION gallery_time() RETURNS timestamptz
+LANGUAGE sql STABLE AS $$ SELECT statement_timestamp() $$;
+
+CREATE TABLE IF NOT EXISTS backup_runs (
+  id uuid PRIMARY KEY,
+  started_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  finished_at timestamptz,
+  audit_due boolean NOT NULL,
+  copied_bytes bigint NOT NULL DEFAULT 0,
+  verified integer NOT NULL DEFAULT 0,
+  failures integer NOT NULL DEFAULT 0,
+  pending integer,
+  outcome text NOT NULL DEFAULT 'running'
+);
+
+CREATE TABLE IF NOT EXISTS backup_lease (
+  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+  holder uuid,
+  expires_at timestamptz
+);
+INSERT INTO backup_lease DEFAULT VALUES ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS s3_backups (
+  photo_id uuid PRIMARY KEY REFERENCES photos(id),
+  bucket text NOT NULL,
+  object_key text NOT NULL,
+  version_id text,
+  digest text,
+  bytes bigint,
+  protection text,
+  retain_until timestamptz,
+  verified_at timestamptz,
+  checked_at timestamptz,
+  previously_public boolean NOT NULL DEFAULT false,
+  attempts integer NOT NULL DEFAULT 0,
+  last_attempt timestamptz NOT NULL DEFAULT clock_timestamp(),
+  last_error text,
+  run_id uuid NOT NULL REFERENCES backup_runs(id),
+  CHECK (verified_at IS NULL OR (
+    version_id IS NOT NULL AND version_id NOT IN ('','null')
+    AND digest IS NOT NULL AND digest ~ '^[0-9a-f]{64}$'
+    AND bytes IS NOT NULL AND bytes > 0
+    AND protection IS NOT NULL AND (protection = 'VERSIONED' OR
+      (protection = 'COMPLIANCE' AND retain_until IS NOT NULL AND retain_until > verified_at))
+  ))
+);
+
+INSERT INTO public.schema_migrations(name) VALUES ('009_s3_backup.sql');
+END;
+$migration$;
+```
+
+### Vérification après exécution
+
+```sql
+SELECT name, applied_at FROM public.schema_migrations ORDER BY name;
+```
+
+Attendu : neuf lignes de 001 à 009. Laisser le Job arrêté en attendant la vérification du schéma et des accès.
