@@ -1662,3 +1662,7 @@ Après accord pour un lancement manuel sans options, Scaleway indique Succeeded 
 ## 137. Sélection pour le test de récupération (14/12/2026 à 19 h 19 Europe/Paris)
 
 La requête sur la plus petite sauvegarde vérifiée renvoie une ligne du bucket og-mariage-backup-2026 avec identifiant de version. La capture tronque la clé et le SHA-256. Comparer les métadonnées à celles de photos et utiliser les valeurs complètes de DBeaver pour récupérer la version exacte dans un dossier privé. Aucun téléchargement ni contrôle local confirmé.
+
+## 138. Échantillon de récupération de plus de 1 Mo (14/12/2026 à 19 h 20 Europe/Paris)
+
+DBeaver affiche 1 005 775 octets et les deux comparaisons positives entre photos et s3_backups pour l’objet sélectionné. Les métadonnées SQL concordent. La vérification indépendante du fichier reste à faire par téléchargement privé de la version exacte puis comparaison de la taille et du SHA-256 local. Aucune modification de la source ou de la visibilité.
