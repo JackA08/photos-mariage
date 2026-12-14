@@ -1598,3 +1598,7 @@ Le propriétaire confirme la terminaison attendue sans antislash ni option TLS. 
 ## 121. Utilisateur SQL du secret de sauvegarde confirmé (14/12/2026 à 17 h 27 Europe/Paris)
 
 Le propriétaire confirme que l’URL du secret commence par le protocole PostgreSQL et l’identifiant de l’application og-mariage-backup attendus. L’authentification du Job reste à vérifier. Contrôler les associations des trois références, dont les deux noms de variables S3 étaient tronqués à l’écran. Une variable absente peut faire échouer loadConfig avant toute requête SQL. Aucune modification ni relance signalée.
+
+## 122. Références de secrets contrôlées (14/12/2026 à 17 h 32 Europe/Paris)
+
+Le propriétaire confirme les trois associations attendues en variables d’environnement, version 1. La cause reste inconnue. Examiner les options d’exécution ponctuelle pour tester le chargement de la configuration et une lecture SQL depuis le Job, sans afficher de secrets ni appeler la copie S3. Aucun changement de configuration ni nouvel essai signalé.
