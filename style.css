@@ -368,15 +368,8 @@ input::placeholder { opacity: 1; color: var(--muted); }
 
 .screen--locked { padding-top: max(clamp(185px, 36svh, 336px), env(safe-area-inset-top)); }
 .lock-screen { max-width: 320px; margin-inline: auto; }
-.lock-screen h1 { margin-top: 16px; }
-.lock-screen p { margin: 3px 0 0; font-size: 18px; line-height: 1.25; }
-.unlock-date {
-  display: block;
-  margin: 5px 0;
-  color: var(--gold);
-  font-size: clamp(22px, 7vw, 30px);
-  font-weight: normal;
-}
+.lock-screen h1 { margin-top: 16px; font-size: clamp(24px, 6.8vw, 30px); line-height: 1.24; text-wrap: balance; }
+#downloadPhoto { -webkit-tap-highlight-color: transparent; }
 
 .screen--gallery {
   --side: clamp(12px, 4vw, 22px);
@@ -478,3 +471,10 @@ input::placeholder { opacity: 1; color: var(--muted); }
   .screen--compact .ornament { margin-block: 8px; }
   .screen--identity .ornament { margin-block: 7px; }
 }
+
+#withdrawals { margin: 14px 0; padding: 14px; border: 1px solid #ba9569; border-radius: 14px; }
+#withdrawals summary { cursor: pointer; color: #860f24; font-weight: bold; }
+#withdrawals p { font-size: .94rem; line-height: 1.4; margin: 10px 0; overflow-wrap: anywhere; }
+#withdrawList article { border-top: 1px solid #d6bd9e; padding: 14px 0; }
+#withdrawList img { display: block; width: 100%; max-height: 190px; object-fit: contain; border-radius: 10px; }
+#withdrawMore[hidden], #withdrawals[hidden] { display: none; }

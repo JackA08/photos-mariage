@@ -2,7 +2,7 @@
 
 const { scrypt, timingSafeEqual, randomBytes } = require("node:crypto");
 const { promisify } = require("node:util");
-const { ApiError, sha256, invalid, photoId } = require("./http");
+const { ApiError, sha256, invalid, photoId, uuidPattern } = require("./http");
 const { restorable, galleryStatus } = require("./gallery");
 const { verifyObject } = require("./object-transfer");
 const { transaction } = require("./uploads");
@@ -135,6 +135,33 @@ function installAdmin(app, { pool, storage, adminPasswordHash, corsOrigins }) {
 
   app.get("/v1/admin/gallery", async (request, response) => {
     response.json(await withAdmin(pool, request, adminGallery));
+  });
+
+  app.get("/v1/admin/withdrawals", async (request, response) => {
+    response.set("Cache-Control", "private, no-store");
+    const rows = await withAdmin(pool, request, async (db) => {
+      const after = request.query.after;
+      if (after !== undefined && (typeof after !== "string" || !uuidPattern.test(after))) {
+        throw invalid("Curseur invalide.");
+      }
+      const result = await db.query(`
+        SELECT id, guest_first_name, guest_last_name, hidden_at, thumbnail_object_key,
+               (${restorable}) AS eligible
+        FROM photos
+        WHERE hidden_at IS NOT NULL AND ($1::uuid IS NULL OR id > $1)
+        ORDER BY id LIMIT 13
+      `, [after ?? null]);
+      return result.rows;
+    });
+    const photos = await Promise.all(rows.slice(0, 12).map(async (row) => ({
+      id: row.id,
+      guest: [row.guest_first_name, row.guest_last_name].filter(Boolean).join(" "),
+      hiddenAt: row.hidden_at,
+      eligible: row.eligible,
+      thumbnail: row.thumbnail_object_key
+        ? await storage.signRead(row.thumbnail_object_key, { seconds: 120 }) : null
+    })));
+    response.json({ photos, next: rows.length > 12 ? rows[11].id : null });
   });
 
   app.post("/v1/admin/photos/:photoId/restore", async (request, response) => {

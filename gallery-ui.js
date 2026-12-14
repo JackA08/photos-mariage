@@ -1,16 +1,48 @@
 "use strict";
 
 (() => {
-  function parisOpeningDate(value) {
-    const date = new Date(value);
-    if (!value || !Number.isFinite(date.getTime())) return "01/01/2027 à 8H";
-    const day = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris" }).format(date);
-    const time = new Intl.DateTimeFormat("fr-FR", {
-      timeZone: "Europe/Paris", hour: "numeric", minute: "2-digit", hourCycle: "h23"
-    }).formatToParts(date);
-    const hour = Number(time.find((part) => part.type === "hour").value);
-    const minute = time.find((part) => part.type === "minute").value;
-    return `${day} à ${hour}H${minute === "00" ? "" : minute}`;
+  // L’iPad peut se présenter comme un Mac en mode ordinateur.
+  function appleMobile() {
+    return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  let saving = false;
+  let nextSave = 0;
+  async function saveOriginal(load, current) {
+    if (saving || Date.now() < nextSave) return;
+    saving = true;
+    nextSave = Date.now() + 500;
+    try {
+      const { blob, name, type } = await load();
+      if (!current()) return;
+      if (appleMobile() && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+        try {
+          const files = [new File([blob], name, { type: type || blob.type })];
+          if (navigator.canShare({ files })) {
+            await navigator.share({ files });
+            return;
+          }
+        } catch (error) {
+          if (error.name === "AbortError" || !current()) return;
+          // Partage indisponible pour ce fichier ou ce navigateur.
+        }
+      }
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.href = url;
+      link.download = name;
+      link.hidden = true;
+      document.body.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+    } finally {
+      saving = false;
+    }
   }
 
   function create({ api, receipt, getGuest, onLock }) {
@@ -24,7 +56,6 @@
     const photoStatus = get("photoNotice");
     const download = get("downloadPhoto");
     const withdraw = get("withdrawPhoto");
-    const share = get("sharePhoto");
     const search = get("rechercheGalerie");
     let history = [null];
     let page = 0;
@@ -157,7 +188,7 @@
       checkOwnership(photo.id, request).catch(() => { /* Lecture seule sans preuve. */ });
       if (!modal.open) modal.showModal();
       image.removeAttribute("src");
-      download.hidden = share.hidden = true;
+      download.hidden = true;
       download.style.display = "none";
       photoStatus.textContent = "Chargement de l’aperçu…";
 
@@ -168,7 +199,6 @@
           photoStatus.textContent = "";
           download.hidden = false;
           download.style.display = "block";
-          share.hidden = !navigator.canShare;
         };
         image.onerror = () => {
           if (!retried) {
@@ -187,32 +217,22 @@
       }
     }
 
-    async function original(asShare = false) {
+    async function original() {
       const photo = selected;
-      if (!photo) return;
-      download.disabled = share.disabled = true;
+      const revision = previewRevision;
+      const current = () => revision === previewRevision && selected === photo;
+      if (!photo || download.hidden) return;
       try {
-        const access = await api.getPhotoAccess(photo.id, "original");
-        if (selected !== photo) return;
-        const href = safeUrl(access.url);
-        if (asShare) {
-          const response = await fetch(href, { cache: "no-store" });
+        await saveOriginal(async () => {
+          photoStatus.textContent = "";
+          const access = await api.getPhotoAccess(photo.id, "original");
+          if (!current()) return {};
+          const response = await fetch(safeUrl(access.url), { cache: "no-store" });
           if (!response.ok) throw new Error("Téléchargement interrompu.");
-          const file = new File([await response.blob()], access.fileName, { type: access.contentType });
-          if (navigator.canShare?.({ files: [file] })) {
-            await navigator.share({ files: [file] });
-            return;
-          }
-        }
-        const link = document.createElement("a");
-        link.href = href;
-        link.download = access.fileName;
-        link.rel = "noreferrer";
-        link.click();
+          return { blob: await response.blob(), name: access.fileName, type: access.contentType };
+        }, current);
       } catch (error) {
-        if (error.name !== "AbortError") await showError(error, photoStatus, "Téléchargement interrompu. Réessayez.");
-      } finally {
-        download.disabled = share.disabled = false;
+        if (current()) await showError(error, photoStatus, "Téléchargement interrompu. Réessayez.");
       }
     }
 
@@ -224,7 +244,6 @@
       image.onload = image.onerror = null;
       image.removeAttribute("src");
       photoStatus.textContent = "";
-      share.hidden = true;
     }
 
     function leave() {
@@ -240,7 +259,6 @@
       load(page + 1);
     });
     get("refreshPhotos").addEventListener("click", () => load());
-    share.addEventListener("click", () => original(true));
 
     return {
       refresh, original, close, leave,
@@ -252,5 +270,5 @@
     };
   }
 
-  window.OGGallery = Object.freeze({ create, parisOpeningDate });
+  window.OGGallery = Object.freeze({ create, saveOriginal });
 })();

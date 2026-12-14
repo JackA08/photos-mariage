@@ -224,3 +224,24 @@ test("non-HTTPS remote API URLs are rejected", () => {
     /must use HTTPS/
   );
 });
+
+test("admin withdrawals use authenticated, uncached requests and handle restore 204", async () => {
+  const calls = [];
+  const client = create({
+    provider: "scaleway", baseUrl: "https://api.example.invalid",
+    fetchImpl: async (url, opts) => {
+      calls.push([new URL(url), opts]);
+      return opts.method === "GET" ? jsonResponse({ photos: [], next: null }) : new Response(null, { status: 204 });
+    }
+  });
+  assert.deepEqual(await client.getWithdrawals("token", "cursor"), { photos: [], next: null });
+  await client.restorePhoto("photo", "token");
+  assert.equal(calls[0][0].pathname, "/v1/admin/withdrawals");
+  assert.equal(calls[0][0].search, "?after=cursor");
+  assert.equal(calls[1][0].pathname, "/v1/admin/photos/photo/restore");
+  assert.equal(calls[1][1].method, "POST");
+  for (const [, opts] of calls) {
+    assert.equal(opts.headers.Authorization, "Bearer token");
+    assert.equal(opts.cache, "no-store");
+  }
+});

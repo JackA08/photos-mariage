@@ -30,7 +30,7 @@ test("activation deletes only stale caches owned by this application", async () 
         return [
           "photos-mariage-v1-5",
           "photos-mariage-v2-7-scaleway",
-          "photos-mariage-v2-23-sauvegarde",
+          "photos-mariage-v2-23-retraits",
           "another-app-v1"
         ];
       },

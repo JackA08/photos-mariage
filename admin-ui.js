@@ -34,7 +34,23 @@
     let expiryTimer;
     let busy = false;
 
+    const removed = get("withdrawals");
+    const list = get("withdrawList");
+    const more = get("withdrawMore");
+    const message = get("withdrawStatus");
+    let cursor;
+    function resetPhotos() {
+      list.replaceChildren();
+      cursor = null;
+      message.textContent = "";
+      more.hidden = true;
+    }
+
     function clearSession() {
+      if (removed) {
+        removed.open = false;
+        resetPhotos();
+      }
       session = null;
       clearTimeout(expiryTimer);
       login.hidden = false;
@@ -97,6 +113,83 @@
     });
 
     const actions = [...panel.querySelectorAll("button")];
+    if (removed && api.getWithdrawals && api.restorePhoto) {
+      removed.hidden = false;
+      const paris = new Intl.DateTimeFormat("fr-FR", {
+        timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short"
+      });
+
+      function card(photo) {
+        const article = document.createElement("article");
+        const name = photo.guest || "Invité";
+        const detail = document.createElement("p");
+        detail.textContent = name + " · Retrait le " + paris.format(new Date(photo.hiddenAt)) + " (Paris)";
+        if (photo.thumbnail && /^https:\/\//i.test(photo.thumbnail)) {
+          const image = document.createElement("img");
+          image.alt = "Photo retirée de " + name;
+          image.referrerPolicy = "no-referrer";
+          image.onerror = () => { image.replaceWith("Aperçu indisponible. Actualisez la liste."); };
+          image.src = photo.thumbnail;
+          article.append(image);
+        } else {
+          article.append("Aperçu indisponible.");
+        }
+        article.append(detail);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "big-button";
+        button.textContent = photo.eligible ? "Restaurer" : "Restauration indisponible";
+        button.disabled = !photo.eligible;
+        button.onclick = () => {
+          if (busy || !session || !window.confirm("Restaurer la photo de " + name +
+              " ? Elle sera visible aux invités dès que la galerie sera ouverte.")) return;
+          run(async () => {
+            const current = session;
+            message.textContent = "Vérification de l’original…";
+            try {
+              await api.restorePhoto(photo.id, current.token);
+            } catch (error) {
+              if (session === current) message.textContent = "Restauration non confirmée. Actualisez la liste.";
+              throw error;
+            }
+            if (session !== current || !removed.open) return;
+            article.remove();
+            message.textContent = "Photo restaurée." +
+              (!list.childElementCount && !cursor ? " Aucune autre photo retirée." : "");
+          }, [...actions, button]);
+        };
+        article.append(button);
+        return article;
+      }
+
+      function loadPhotos(append) {
+        run(async () => {
+          const current = session;
+          if (!current) return;
+          if (!append) resetPhotos();
+          message.textContent = "Chargement…";
+          try {
+            const page = await api.getWithdrawals(current.token, cursor);
+            if (current !== session || !removed.open) return;
+            list.append(...page.photos.map(card));
+            cursor = page.next;
+            more.hidden = !cursor;
+            message.textContent = list.childElementCount ? "" : "Aucune photo retirée.";
+          } catch (error) {
+            if (session === current) message.textContent = "Liste indisponible. Réessayez.";
+            throw error;
+          }
+        }, actions);
+      }
+
+      removed.addEventListener("toggle", () => {
+        if (removed.open) loadPhotos(false);
+        else resetPhotos();
+      });
+      get("withdrawRefresh").onclick = () => loadPhotos(false);
+      more.onclick = () => loadPhotos(true);
+    }
+
     const change = (operation, resultMessage) => run(async () => {
       if (!session) return;
       settings(await operation(session.token));
