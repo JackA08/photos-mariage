@@ -1399,3 +1399,7 @@ La capture DBeaver confirme og-mariage-db sous PostgreSQL 18.7. Les appels à to
 ## 103. Troisième résultat du contrôle SQL (14/12/2026 à 11 h 06 Europe/Paris)
 
 Le propriétaire indique NULL pour la dernière colonne de la requête de la section 102, nommée `s3_backups`. Les trois tables de 009 ne sont donc pas trouvées dans le chemin de recherche courant. Le contrôle distinct des sept tables dans public reste à confirmer. Aucune migration ni exécution du Job.
+
+## 104. Contrôle des sept tables (14/12/2026 à 11 h 07 Europe/Paris)
+
+Le propriétaire confirme zéro ligne dans information_schema.tables pour les sept tables de 008 et 009 dans public. Résultat cohérent avec l’historique 001–007, limité aux tables visibles du compte. Préparer la migration depuis le commit vérifié, contrôler droits et compatibilité du verrou de session avec le mode de connexion. Accord explicite encore requis avant modification. Job maintenu à l’arrêt.
