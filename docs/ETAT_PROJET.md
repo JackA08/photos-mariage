@@ -1630,3 +1630,7 @@ CMD présente un argument --eval avec lecture de la base, du rôle et du schéma
 ## 129. Diagnostic SQL réussi depuis le Job (14/12/2026 à 19 h 10 Europe/Paris)
 
 La capture de l’exécution 2b11f9f2 montre og-mariage-db, role_readwrite et public, puis VERROU, SUIVI, INSERTION et DIAGNOSTIC_OK à 19 h 09 min 20. Les trois EXPLAIN simplifiés passent. Les écritures et les copies S3 restent à vérifier. Cause du premier échec non établie. Proposition sous réserve d’accord du propriétaire pour un seul nouvel essai manuel VERSIONED avec journalisation des étapes et codes d’erreur sans secrets, sans déclencheur.
+
+## 130. Deuxième essai manuel autorisé (14/12/2026 à 19 h 12 Europe/Paris)
+
+Le propriétaire donne son accord pour un essai unique VERSIONED avec traces des étapes SQL et codes d’erreur S3 sans secrets, via les options ponctuelles. Aucun nouveau résultat Scaleway à ce stade. Concernant l’hypothèse d’une galerie vide, le dernier contrôle SQL indiquait 63 lignes et 62 références, sans preuve de présence des fichiers. Simulation de la fonction archive de référence avec réponses SQL simulées et sélection vide, résultat success avec zéro copie. Le suivi précède la sélection. Une source vide ne suffit donc pas à expliquer le premier échec.
