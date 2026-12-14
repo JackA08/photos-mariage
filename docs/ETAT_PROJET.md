@@ -1403,3 +1403,7 @@ Le propriétaire indique NULL pour la dernière colonne de la requête de la sec
 ## 104. Contrôle des sept tables (14/12/2026 à 11 h 07 Europe/Paris)
 
 Le propriétaire confirme zéro ligne dans information_schema.tables pour les sept tables de 008 et 009 dans public. Résultat cohérent avec l’historique 001–007, limité aux tables visibles du compte. Préparer la migration depuis le commit vérifié, contrôler droits et compatibilité du verrou de session avec le mode de connexion. Accord explicite encore requis avant modification. Job maintenu à l’arrêt.
+
+## 105. Verrou de migration sur Scaleway (14/12/2026 à 11 h 08 Europe/Paris)
+
+[Scaleway](https://www.scaleway.com/en/docs/serverless-sql-databases/reference-content/known-differences/) ne garantit pas pg_advisory_lock, utilisé par backend/src/db/migrate.js au commit 4d21be2. Risque si deux migrations concurrentes. Avant accord, vérifier les droits et prévoir une exclusion des migrations concurrentes indépendante du verrou de session. Piste à valider : verrou de table transactionnel sur schema_migrations avec relecture de l’historique sous verrou. Aucun script modifié ou exécuté.
