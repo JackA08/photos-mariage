@@ -1670,3 +1670,7 @@ DBeaver affiche 1 005 775 octets et les deux comparaisons positives entre photos
 ## 139. Contrôle visuel de l’échantillon (14/12/2026 à 19 h 22 Europe/Paris)
 
 La capture Scaleway affiche un objet de 1,01 Mo et le propriétaire fournit une image lisible. La taille arrondie concorde avec le §138. La version exacte et l’intégrité du fichier téléchargé restent à confirmer par comparaison de version_id, de la taille en octets et du SHA-256 calculé localement avec les valeurs PostgreSQL.
+
+## 140. Intégrité de la photo récupérée vérifiée localement (14/12/2026 à 19 h 25 Europe/Paris)
+
+Le résultat PowerShell communiqué indique 1 005 775 octets, comme en base. Les 64 caractères du SHA-256 local correspondent au nom de l’objet affiché dans Scaleway, à la casse près. Le code forme ce nom avec l’empreinte de l’original. Le contrôle des métadonnées SQL du §138 et la lecture visuelle du §139 complètent ce test sur un échantillon. La version S3 effectivement téléchargée reste à confirmer séparément. Aucune remise en place ni modification de visibilité signalée.
