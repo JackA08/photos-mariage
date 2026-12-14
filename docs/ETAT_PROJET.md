@@ -1606,3 +1606,7 @@ Le propriétaire confirme les trois associations attendues en variables d’envi
 ## 123. Diagnostic ponctuel proposé (14/12/2026 à 19 h 04 Europe/Paris)
 
 La fenêtre Scaleway permet de remplacer commande et arguments pour une seule exécution. Proposition de vérifier le chargement de la configuration, la construction du client de stockage et SELECT(1) via le pool du Job. Ne pas appeler archive.js ni afficher les valeurs des secrets. Aucun diagnostic lancé à ce stade.
+
+## 124. Aperçu des arguments du diagnostic (14/12/2026 à 19 h 04 Europe/Paris)
+
+La capture montre node comme point d’entrée mais le formulaire découpe le JavaScript en plusieurs arguments et retire les apostrophes. Ne pas exécuter cette saisie. Entourer l’argument complet de guillemets doubles et vérifier que CMD présente un seul élément avec les apostrophes internes conservées. Aucun résultat de diagnostic à ce stade.
