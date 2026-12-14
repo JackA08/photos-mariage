@@ -1570,3 +1570,7 @@ Les deux captures DBeaver montrent og-mariage-db et le rôle SQL role_readwrite.
 ## 114. État initial avant essai manuel (14/12/2026 à 11 h 33 Europe/Paris)
 
 DBeaver confirme la lecture des cinq tables. Les captures indiquent 63 lignes dans photos (recette), 1 dans gallery_settings, 0 dans backup_runs, 1 dans backup_lease et 0 dans s3_backups. La ligne de verrou est prévue par la migration. Sa disponibilité dépend du titulaire et de l’expiration. Le nombre d’originaux référencés reste à contrôler avec original_object_key. Ces résultats ne prouvent ni le contenu des buckets ni l’identité IAM de la connexion. Aucun lancement du Job signalé.
+
+## 115. Originaux référencés et disponibilité du verrou (14/12/2026 à 11 h 41 Europe/Paris)
+
+La capture DBeaver indique 62 lignes avec original_object_key renseigné et un verrou disponible au moment du contrôle. Le relevé précédent comptait 63 lignes dans photos. À données inchangées, une ligne sans référence est exclue de la sélection du Job. Aucun fichier manquant sur S3 ne peut être déduit de cet écart. La confirmation du principal IAM dans DBeaver et le feu vert pour un premier essai manuel restent attendus. Aucun lancement signalé.
