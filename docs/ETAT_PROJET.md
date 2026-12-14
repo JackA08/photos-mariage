@@ -1777,3 +1777,9 @@ La capture du navigateur sur GET /v1/photos montre GALLERY_LOCKED et « La galer
 La capture indique 0 en attente, 0 en erreur, dernier passage terminé à 19 h 53 min 14 s (Paris). À 20 h 17, le seuil de 15 minutes de admin-ui.js suffit à expliquer « Sauvegarde à contrôler ». Ce délai est attendu en cadence mensuelle.
 
 Le verrou manuel reste actif malgré la date affichée du 01/01/2027 à 08 h (Paris). Il bloque l’ouverture automatique. Enregistrer cette date future via l’administration remet forced_locked à false selon backend/src/admin.js. Vérifier le message de programmation automatique avant le mariage. Aucune modification signalée. Prochain test proposé sous verrou manuel, envoyer une photo de test inédite et vérifier le compteur avant sauvegarde.
+
+## 161. Ouverture automatique programmée et rappel du 30 décembre complété (14/12/2026)
+
+Le propriétaire a cliqué sur « Enregistrer la date ». La capture confirme que la galerie est verrouillée avec ouverture automatique le 01/01/2027 à 08 h 00, heure de Paris. Le compteur est passé de 0 à 1 en attente, avec 0 erreur. Dernier passage affiché à 19 h 53 min 14 s. Le retour à zéro après sauvegarde reste à vérifier.
+
+Le rappel existant du 30/12/2026 à 18 h Europe/Paris reste actif. Une cinquième étape demande de contrôler la programmation après les dernières manipulations, de réenregistrer la date si la galerie a été manipulée ou reverrouillée et de vérifier le message après actualisation. Aucun changement automatique de la galerie.
