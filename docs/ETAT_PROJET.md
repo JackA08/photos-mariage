@@ -1558,3 +1558,7 @@ Contrôler les droits de l’identité du Job sur photos, gallery_settings, back
 ## 111. Identité IAM et contrôle PostgreSQL (14/12/2026 à 11 h 23 Europe/Paris)
 
 Capture DBeaver : aucun rôle nommé exactement comme l’UUID de og-mariage-backup dans pg_roles. Ce résultat ne démontre pas un refus IAM. La [documentation Scaleway](https://www.scaleway.com/en/docs/serverless-sql-databases/how-to/manage-permissions/) inclut SELECT, UPDATE, INSERT et DELETE dans ServerlessSQLDatabaseDataReadWrite. Ne pas élargir les droits ni créer de rôle SQL. Prochain contrôle proposé : connexion TLS distincte depuis DBeaver avec le principal du Job, sans enregistrer la clé, puis tests de lecture. La configuration réelle du Job et les accès S3 resteront à tester. Aucune exécution ou modification SQL.
+
+## 112. Connexion DBeaver de test déclarée réussie (14/12/2026 à 11 h 27 Europe/Paris)
+
+Le propriétaire indique être connecté après la préparation de la copie O&G - TEST BACKUP. Vérifier que la copie utilise bien le principal de sauvegarde et non les identifiants personnels hérités. Contrôler en lecture seule la base et les privilèges SQL déclarés sur les cinq tables du §110. Ce test ne valide pas encore les secrets injectés dans Scaleway ni les accès S3. Aucun lancement du Job ou changement de droits signalé.
