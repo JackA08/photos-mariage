@@ -1887,3 +1887,7 @@ La capture du propriétaire confirme la présence de la section Photos retirées
 ## 183. Validation complète de la restauration administrative PR25
 
 Le propriétaire confirme sur appareil réel que la photo restaurée a disparu de la liste Photos retirées et qu’elle peut être enregistrée normalement depuis la galerie. Ces confirmations complètent le §182 : recette fonctionnelle de la restauration administrative entièrement validée. Le téléchargement Android demeure reporté au 19/12/2026. Corrections graphiques et textuelles du §177 à traiter via Codex. La remise en état du verrouillage et de l’ouverture automatique à 08 h reste à confirmer. Aucun changement de code ni d’infrastructure effectué par l’assistant.
+
+## 184. Remise en état de la galerie après recette PR25
+
+Le propriétaire confirme le verrouillage de la galerie et l’ouverture automatique programmée au 01/01/2027 à 08 h Europe/Paris après les tests de restauration. La recette iPhone et administrative PR25 est terminée ; Android reste reporté au 19/12. Les ajustements graphiques et textuels du §177 sont confiés à Codex, sans fusion ni déploiement autorisés. Aucun changement de code ni d’infrastructure effectué par l’assistant.
