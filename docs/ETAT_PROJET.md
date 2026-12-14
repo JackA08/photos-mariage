@@ -1741,3 +1741,7 @@ Aucun déploiement effectué par ce workflow. Contrôler l’image active de og-
 ## 152. Contrôle du conteneur avant déploiement (14/12/2026)
 
 La capture des paramètres montre le port 3000 et le préfixe de l’image de secours du §75. La fin du tag est tronquée. Vérifier la disponibilité des deux tags et leurs empreintes dans Container Registry avant de modifier le conteneur. Aucun déploiement effectué à cette étape.
+
+## 153. Vue des images du registre Scaleway (14/12/2026)
+
+La capture de og-mariage-registry montre og-mariage-api en privé avec le préfixe du nouveau tag 4d21be2238… et un second tag signalé par « +1 ». L’identité du second tag et les empreintes ne sont pas visibles. Vérifier le détail avant déploiement.
