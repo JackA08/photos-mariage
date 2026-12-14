@@ -2016,3 +2016,7 @@ Le propriétaire confirme que le bouton Sélectionner est visible sur PC mais ab
 Tests locaux réussis, 20/20 tests Node ciblés, npm run check, git diff --check et parcours Chromium 156 aux quatre formats. Partage mobile simulé, erreur puis reprise, annulation, blocage des téléchargements, cinq fichiers téléchargés localement, enregistrement individuel et retrait/restauration simulés. Cache PWA v2-fin-partage, rechargement à l’installation, 25 ressources vérifiées en local dont le JS corrigé, ancien cache O&G retiré et cache tiers conservé. Aucun effacement des reçus ni d’IndexedDB.
 
 La recette iPhone du §197 concerne la PR #28. Après autorisation de publication, contrôler la mise à jour en session Safari normale et PWA, puis le retour après partage et le maintien des choix après annulation. Aucun test Scaleway, aucune fusion ni aucun déploiement.
+
+## 199. Recette iPhone PR28 — lot de vingt photos
+
+Le propriétaire confirme le succès de l'enregistrement de 20 photos sur iPhone. Demande ergonomique supplémentaire : rendre explicite la limite de vingt photos simultanément près du bouton Enregistrer. Proposition : compteur dynamique « Enregistrer (X/20) » et mention « 20 photos maximum à la fois » sous le bouton. Maintenir le plafond de 100 Mo. Regrouper avec la désélection après partage réussi (§197) dans le prochain correctif Codex ; aucune modification du code ou de l'infrastructure effectuée. Durée, formats exacts et poids du lot non mesurés. Recette Android et annulation du partage multiple encore à confirmer.
