@@ -1590,3 +1590,7 @@ La capture Scaleway montre une exécution de og-mariage-backup-test (préfixe 3a
 ## 119. Vérification du suffixe de connexion (14/12/2026 à 12 h 16 Europe/Paris)
 
 Le suffixe transmis ne montre pas de paramètre sslmode. Des antislashs apparaissent dans le message. Vérifier localement s’ils figurent dans la version 1 du secret ou proviennent du formatage du message. Si présents, ils peuvent invalider l’hôte ou modifier le nom de base. Aucune correction ni relance confirmée.
+
+## 120. Suffixe SQL confirmé (14/12/2026 à 12 h 19 Europe/Paris)
+
+Le propriétaire confirme la terminaison attendue sans antislash ni option TLS. Conserver la version actuelle. Vérifier localement que l’utilisateur de l’URL correspond à l’application de sauvegarde, car le modèle de connexion Scaleway affiché précédemment indiquait un autre principal. Vérifier ensuite les noms complets des variables de secrets du Job. Cause encore inconnue.
