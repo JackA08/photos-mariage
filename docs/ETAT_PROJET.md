@@ -1859,3 +1859,7 @@ Le propriétaire a corrigé le lien d’administration : https://jacka08.github.
 ## 176. Contrôles API après déploiement PR25 (14/12/2026, Europe/Paris)
 
 Les deux captures navigateur transmises par le propriétaire montrent `/readyz` avec `{"status":"ready"}` et `/v1/photos` avec `GALLERY_LOCKED` et le message « La galerie ouvrira bientôt. ». Les corps JSON attendus sont confirmés ; codes HTTP et tag actif complet non affichés. La galerie reste verrouillée. Prochain test : actualiser la PWA sur iPhone et contrôler le nouveau message fixe annonçant 9 h, avant toute ouverture temporaire. Aucun autre changement d’infrastructure ni de données. Coût non mesuré.
+
+## 177. Recette du message de galerie verrouillée et ajustements demandés (14/12/2026, Europe/Paris)
+
+La capture du propriétaire confirme l’affichage du nouveau message de la PR25 dans la PWA. Le propriétaire demande de descendre le texte et le symbole de verrouillage, jugés trop hauts, et de remplacer exactement le message par « Rendez-vous demain (01/01) à 9h pour voir toutes les photos ! ». Proposition assistant : déplacer également le petit cœur avec le bloc, d’environ 10 à 12 % de la hauteur de l’écran, avec adaptation responsive ; position précise à valider visuellement. Conserver la charte graphique. Correction frontend à réaliser ultérieurement, sans changement des règles d’ouverture 8 h / 9 h ni de l’API. Aucun changement de code ou déploiement effectué. Poursuivre les tests Enregistrer et restauration avant de regrouper les correctifs. Coût non mesuré.
