@@ -1745,3 +1745,7 @@ La capture des paramètres montre le port 3000 et le préfixe de l’image de se
 ## 153. Vue des images du registre Scaleway (14/12/2026)
 
 La capture de og-mariage-registry montre og-mariage-api en privé avec le préfixe du nouveau tag 4d21be2238… et un second tag signalé par « +1 ». L’identité du second tag et les empreintes ne sont pas visibles. Vérifier le détail avant déploiement.
+
+## 154. Identification du second tag API dans le registre (14/12/2026)
+
+Sur la capture, l’infobulle Additional montre 04995f051414aa05154d6c4601cc4a9f… en complément de 4d21be22385dd734312d3517d0be69e… sur og-mariage-api. Les préfixes correspondent aux références des §75 et 151. Les suffixes et les empreintes restent à contrôler dans le détail des tags. Aucun changement de conteneur signalé.
