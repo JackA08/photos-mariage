@@ -1682,3 +1682,7 @@ Le propriétaire confirme avoir envoyé trois nouvelles photos. Le dernier relev
 ## 142. État SQL avant le test incrémental
 
 La capture DBeaver confirme 65 originaux référencés, 62 vérifications enregistrées, 3 photos sans ligne de sauvegarde et 0 erreur. Pour un passage manuel standard à périmètre inchangé, attendre 3 vérifications, 0 échec et 0 en attente, puis confirmer 65 sauvegardes vérifiées en base. Aucun résultat de ce passage à ce stade.
+
+## 143. Passage incrémental réussi sur trois originaux (14/12/2026 à 19 h 53 Europe/Paris)
+
+Scaleway affiche Succeeded en 2 secondes pour le lancement standard 5f35cb6e. Le bilan applicatif bac5249c indique audit=false, copiedBytes et readBytes de 1 210 603 chacun, verified=3, failures=0 et pending=0. Ces compteurs concordent avec les trois nouveaux originaux du §142. À confirmer avec la même requête DBeaver après passage, 65 originaux, 65 vérifiés, 0 nouveau et 0 erreur. Aucun autre lancement nécessaire pour ce contrôle.
