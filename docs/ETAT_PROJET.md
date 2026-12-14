@@ -1638,3 +1638,7 @@ Le propriétaire donne son accord pour un essai unique VERSIONED avec traces des
 ## 131. Préfixes du stockage source et préparation du second essai (14/12/2026 à 19 h 13 Europe/Paris)
 
 La capture de og-mariage-photos montre derivatives, health, originals et stage. Elle ne confirme pas la présence des 62 originaux référencés. La commande ponctuelle appelle archive avec traces SQL et S3. Simulation avec la fonction de référence et des réponses fictives sur un objet, succès puis erreur S3 404 avec bilan partial. Ces simulations ne testent pas Scaleway. Le deuxième essai réel autorisé reste à lancer.
+
+## 132. Présence de photos confirmée dans originals (14/12/2026 à 19 h 14 Europe/Paris)
+
+Le propriétaire confirme après ouverture du dossier que des photos sont présentes. Le rapprochement avec les 62 références SQL et la lecture par le Job restent à vérifier pendant l’essai.
