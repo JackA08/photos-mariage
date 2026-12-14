@@ -1614,3 +1614,7 @@ La capture montre node comme point d’entrée mais le formulaire découpe le Ja
 ## 125. Aperçu du diagnostic corrigé (14/12/2026 à 19 h 05 Europe/Paris)
 
 La capture montre un seul argument --eval avec les apostrophes conservées. Le diagnostic prévu initialise le client de stockage et exécute SELECT 1, sans tester les accès aux objets ni lancer la copie. Exécution et résultat non confirmés.
+
+## 126. Connexion SQL réussie depuis le Job (14/12/2026 à 19 h 07 Europe/Paris)
+
+La capture du diagnostic a9004569 affiche CONFIG, STORAGE, SQL puis SQL_OK à 19 h 05 min 57. Le chargement de la configuration, la construction du client S3 et SELECT 1 ont réussi lors de cet essai. Les dates de la fenêtre de sauvegarde, les écritures SQL et les accès aux objets restent à vérifier. La cause du premier échec reste ouverte. Contrôler les deux dates enregistrées avant une nouvelle sauvegarde.
