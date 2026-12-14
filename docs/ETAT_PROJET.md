@@ -1783,3 +1783,7 @@ Le verrou manuel reste actif malgré la date affichée du 01/01/2027 à 08 h (Pa
 Le propriétaire a cliqué sur « Enregistrer la date ». La capture confirme que la galerie est verrouillée avec ouverture automatique le 01/01/2027 à 08 h 00, heure de Paris. Le compteur est passé de 0 à 1 en attente, avec 0 erreur. Dernier passage affiché à 19 h 53 min 14 s. Le retour à zéro après sauvegarde reste à vérifier.
 
 Le rappel existant du 30/12/2026 à 18 h Europe/Paris reste actif. Une cinquième étape demande de contrôler la programmation après les dernières manipulations, de réenregistrer la date si la galerie a été manipulée ou reverrouillée et de vérifier le message après actualisation. Aucun changement automatique de la galerie.
+
+## 162. Retour à zéro du compteur de sauvegarde (14/12/2026)
+
+La capture de l’administration affiche 0 en attente et 0 en erreur après le passage terminé à 20 h 21 min 13 s (Paris). L’alerte a disparu. Le cycle 0 → 1 → 0 du compteur est confirmé. La galerie reste verrouillée avec ouverture automatique prévue le 01/01/2027 à 08 h (Paris). Le statut de traitement de la dernière photo et les références de ses deux dérivés restent à contrôler séparément.
