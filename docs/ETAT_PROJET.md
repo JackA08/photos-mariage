@@ -1690,3 +1690,15 @@ Scaleway affiche Succeeded en 2 secondes pour le lancement standard 5f35cb6e. Le
 ## 144. Test incrémental confirmé en base (14/12/2026 à 19 h 55 Europe/Paris)
 
 La capture DBeaver après le passage standard du §143 confirme 65 originaux référencés, 65 sauvegardes vérifiées, 0 nouvelle photo sans sauvegarde et 0 erreur. Le test incrémental sur trois ajouts est validé. Ce contrôle ne nécessite aucune relance. La planification du Job de sauvegarde reste distincte de celle du worker de dérivés. Aucun déclencheur ajouté.
+
+## 145. Préparation du calendrier de sauvegarde (14/12/2026 à 19 h 55 Europe/Paris)
+
+Le contrôle du §144 a été effectué sur la connexion O&G - TEST BACKUP. Conserver les essais manuels pour la répétition du 19 et les reprises éventuelles jusqu’au 22 décembre inclus. Aucune activation aujourd’hui.
+
+Le 30 décembre, après accord, purge des tests et contrôle à zéro, vérifier Object Lock COMPLIANCE 30 jours, le mode du Job et le retrait du démarrage anticipé. Préparer séparément du worker les déclencheurs de sauvegarde en Europe/Paris. Proposition de trois règles pour aligner les lancements sur la fin configurée à midi le 4 janvier 2027, sous réserve de disponibilité dans la console.
+
+- 31 décembre 2026 avec `*/5 * 31 12 *`.
+- 1er au 3 janvier 2027 avec `*/5 * 1-3 1 *`.
+- 4 janvier de 00 h à 11 h 55 avec `*/5 0-11 4 1 *`.
+
+Vérifier les prochaines dates avant activation, premier passage le 31 à minuit. Contrôler l’audit du 1er janvier à 7 h. Si nécessaire prolonger avant échéance la fenêtre du Job et les déclencheurs avec accord. Après bilan sans erreur ni attente, retirer les règles récurrentes pour éviter une relance annuelle. Aucun déclencheur créé.
