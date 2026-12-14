@@ -1755,3 +1755,7 @@ Sur la capture, l’infobulle Additional montre 04995f051414aa05154d6c4601cc4a9f
 La capture Versions de og-mariage-api confirme les deux empreintes SHA256 complètes. La ligne 04995f… correspond à la référence de secours du §75 et la ligne 4d21be… à la publication du §151. Les tags sont affichés en abrégé. Le registre contient les deux versions. Aucun redéploiement de secours testé à cette étape.
 
 Préparer la sélection du nouveau tag dans les paramètres du conteneur existant og-mariage-backend, port 3000 et autres réglages inchangés. Aucun déploiement effectué à cette étape.
+
+## 156. Nouvelle image sélectionnée dans le formulaire du backend (14/12/2026)
+
+La capture des paramètres de og-mariage-backend montre la région PAR, og-mariage-registry, l’image og-mariage-api, le tag sélectionné 4d21be22385dd734312d3517d0be69ec01c061… et le port 3000. Le champ supérieur affiche encore 04995f… . Le préfixe sélectionné concorde avec le §151. Enregistrement et déploiement non confirmés. Après enregistrement par le propriétaire, vérifier la révision active, Ready, /readyz (200) et le verrou de galerie.
