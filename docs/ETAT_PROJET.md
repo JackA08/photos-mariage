@@ -1566,3 +1566,7 @@ Le propriétaire indique être connecté après la préparation de la copie O&G 
 ## 113. Sept contrôles de privilèges SQL positifs (14/12/2026 à 11 h 31 Europe/Paris)
 
 Les deux captures DBeaver montrent og-mariage-db et le rôle SQL role_readwrite. PostgreSQL confirme SELECT sur photos et gallery_settings, INSERT et UPDATE sur backup_runs et s3_backups, UPDATE sur backup_lease. Le rôle affiché ne suffit pas à identifier le principal IAM. Vérifier localement l’utilisateur de la connexion de test et lire les cinq tables pour relever les compteurs avant essai. Les écritures, les secrets du Job et les accès S3 restent à tester. Aucun lancement du Job signalé.
+
+## 114. État initial avant essai manuel (14/12/2026 à 11 h 33 Europe/Paris)
+
+DBeaver confirme la lecture des cinq tables. Les captures indiquent 63 lignes dans photos (recette), 1 dans gallery_settings, 0 dans backup_runs, 1 dans backup_lease et 0 dans s3_backups. La ligne de verrou est prévue par la migration. Sa disponibilité dépend du titulaire et de l’expiration. Le nombre d’originaux référencés reste à contrôler avec original_object_key. Ces résultats ne prouvent ni le contenu des buckets ni l’identité IAM de la connexion. Aucun lancement du Job signalé.
