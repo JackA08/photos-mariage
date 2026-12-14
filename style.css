@@ -140,7 +140,7 @@ button:disabled { opacity: .6; cursor: default; }
 .screen--locked .paper-flourish::after {
   right: auto;
   left: -91px;
-  bottom: 76px;
+  bottom: clamp(5px, 100svh - 690px, 76px);
   transform: rotate(45deg);
 }
 .screen--home .paper-flourish::after { bottom: 9px; }
@@ -366,7 +366,15 @@ input::placeholder { opacity: 1; color: var(--muted); }
 .offline { display: none; }
 .upload-notices .notice { margin-top: 10px; }
 
-.screen--locked { padding-top: max(clamp(185px, 36svh, 336px), env(safe-area-inset-top)); }
+.screen--locked {
+  /* Sur écran court, réserver la place du bloc avant de dimensionner le feuillage. */
+  --canopy-width: min(100%, 430px, max(100px, 100svh - 250px));
+  padding-top: max(
+    env(safe-area-inset-top),
+    var(--canopy-width) - 36px,
+    min(47svh, 456px, 100svh - 286px)
+  );
+}
 .lock-screen { max-width: 320px; margin-inline: auto; }
 .lock-screen h1 { margin-top: 16px; font-size: clamp(24px, 6.8vw, 30px); line-height: 1.24; text-wrap: balance; }
 #downloadPhoto { -webkit-tap-highlight-color: transparent; }
