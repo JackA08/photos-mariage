@@ -1678,3 +1678,7 @@ Le résultat PowerShell communiqué indique 1 005 775 octets, comme en base. Les
 ## 141. Envoi de trois photos pour la recette incrémentale
 
 Le propriétaire confirme avoir envoyé trois nouvelles photos. Le dernier relevé comptait 62 sauvegardes vérifiées. Avant tout lancement, contrôler dans PostgreSQL les originaux référencés, les nouvelles lignes sans sauvegarde et les éventuelles reprises. À périmètre inchangé, on attend 65 originaux dont 62 déjà vérifiés et 3 nouveaux. Aucun lancement supplémentaire signalé.
+
+## 142. État SQL avant le test incrémental
+
+La capture DBeaver confirme 65 originaux référencés, 62 vérifications enregistrées, 3 photos sans ligne de sauvegarde et 0 erreur. Pour un passage manuel standard à périmètre inchangé, attendre 3 vérifications, 0 échec et 0 en attente, puis confirmer 65 sauvegardes vérifiées en base. Aucun résultat de ce passage à ce stade.
