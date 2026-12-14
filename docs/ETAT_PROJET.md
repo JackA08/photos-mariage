@@ -1831,3 +1831,9 @@ Le propriétaire confirme les cinq essais dans « Toutes les photos » avec le p
 ## 172. Retrait confirmé sur iPhone et contrôle sur la photo d’un tiers (14/12/2026)
 
 Le propriétaire indique avoir confirmé le retrait de sa photo dans la fenêtre prévue et constaté sa disparition. Il ne pouvait pas retirer la photo d’un autre invité depuis l’interface. Ces observations concernent le parcours invité. Vérifier ensuite hidden_at, la référence de l’original et la sauvegarde en lecture seule. La restauration existe dans backend/src/admin.js, sans bouton dédié identifié dans le panneau admin actuel. Aucune restauration effectuée.
+
+## 173. Conservation après retrait et préparation de la section Photos retirées (14/12/2026)
+
+Le propriétaire approuve la visualisation et la restauration dans l’administration. La capture DBeaver donne 1 dans les cinq colonnes pour la photo retirée. Elle conserve les références de l’original, de la miniature et de la consultation, ainsi que la trace de sauvegarde vérifiée. Aucune relecture S3 déduite de ce comptage.
+
+Correctif local photos-retirees.patch préparé sur 4d21be22385dd734312d3517d0be69ec01c0618d. Liste paginée authentifiée, aperçus temporaires, confirmation et appel de la restauration administrative existante. Huit tests client API et service worker réussis. Parcours Chromium mobile simulé, essai SQL local PGlite sur schéma réduit avec stockage simulé. Suite PostgreSQL complète, essais sur téléphone et restauration réelle à faire. Aucun code poussé, aucune publication ni restauration réelle. Prévoir la mise à jour API avant l’interface et rétablir la programmation de la galerie après les essais.
