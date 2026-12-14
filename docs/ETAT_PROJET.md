@@ -1544,3 +1544,7 @@ Attendu : neuf lignes de 001 à 009. Laisser le Job arrêté en attendant la vé
 ## 108. Arrêt contrôlé de la tentative 008–009 (14/12/2026 à 11 h 15 Europe/Paris)
 
 Capture DBeaver : P0001, historique différent de 001 à 007, ligne 17 du bloc. Le contrôle a interrompu cette tentative avant toute modification du schéma ou de l’historique. La liste du §107 correspond aux sept fichiers du commit 4d21be2. Cause de l’écart à déterminer dans public.schema_migrations. Ne pas relancer, contourner le contrôle ni modifier les lignes. Comparer les noms exacts et leur ordre en lecture seule. Job maintenu à l’arrêt.
+
+## 109. Neuf migrations visibles après le refus (14/12/2026 à 11 h 17 Europe/Paris)
+
+La capture DBeaver de public.schema_migrations montre maintenant neuf lignes, dont 008 et 009 (longueurs 26 et 17). Une exécution réussie avant la tentative refusée expliquerait P0001, sans certitude sur la chronologie. Ne pas rejouer le bloc du §107. Vérifier en lecture seule les horodatages et les objets SQL avant tout essai du Job. Aucun lancement attesté.
