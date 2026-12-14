@@ -1610,3 +1610,7 @@ La fenêtre Scaleway permet de remplacer commande et arguments pour une seule ex
 ## 124. Aperçu des arguments du diagnostic (14/12/2026 à 19 h 04 Europe/Paris)
 
 La capture montre node comme point d’entrée mais le formulaire découpe le JavaScript en plusieurs arguments et retire les apostrophes. Ne pas exécuter cette saisie. Entourer l’argument complet de guillemets doubles et vérifier que CMD présente un seul élément avec les apostrophes internes conservées. Aucun résultat de diagnostic à ce stade.
+
+## 125. Aperçu du diagnostic corrigé (14/12/2026 à 19 h 05 Europe/Paris)
+
+La capture montre un seul argument --eval avec les apostrophes conservées. Le diagnostic prévu initialise le client de stockage et exécute SELECT 1, sans tester les accès aux objets ni lancer la copie. Exécution et résultat non confirmés.
