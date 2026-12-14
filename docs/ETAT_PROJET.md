@@ -1871,3 +1871,7 @@ Le propriétaire confirme le succès du parcours demandé sur iPhone : bouton un
 ## 179. Annulation du partage iOS validée
 
 Le propriétaire confirme que l’annulation du partage natif après Enregistrer fonctionne sur son iPhone, sans téléchargement ni nouvelle page Safari. Prochain test : clics répétés, absence de changement visuel, ouverture unique du partage puis réutilisation du bouton. Android et restauration administrative restent à tester. Aucun changement de code ou d’infrastructure.
+
+## 180. Protection contre les clics multiples validée sur iPhone (Europe/Paris)
+
+Le propriétaire confirme le succès du test de clics répétés sur Enregistrer : pas d’assombrissement, un seul menu de partage et bouton réutilisable après fermeture. Validation déclarative sur appareil réel. Restent la recette Android et la restauration administrative. Aucun changement de code ni d’infrastructure. Après les essais, rétablir l’ouverture automatique du 01/01/2027 à 08 h Paris et vérifier le verrouillage.
