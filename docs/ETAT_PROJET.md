@@ -1650,3 +1650,7 @@ La capture montre un argument --eval avec contrôle du mode VERSIONED, appel à 
 ## 134. Deuxième essai manuel réussi avec traces (14/12/2026 à 19 h 16 Europe/Paris)
 
 Scaleway affiche Succeeded pour le run 24a8f171 (19 h 14 à 19 h 15, 22 secondes). Le bilan applicatif 9556bcd4 indique audit=false, copiedBytes et readBytes de 160 164 328 chacun, verified=62, failures=0. Les champs pending et outcome sont coupés sur la capture. Confirmer le bilan dans backup_runs et les preuves de versions dans s3_backups. La commande ponctuelle a appelé archive en mode VERSIONED. La cause du premier échec reste indéterminée. La commande standard, la restauration et la protection COMPLIANCE restent à valider séparément. Aucune nouvelle exécution autorisée par ce constat.
+
+## 135. Suivi des sauvegardes confirmé en base (14/12/2026 à 19 h 17 Europe/Paris)
+
+La capture DBeaver de public.s3_backups confirme 62 lignes, 62 dates de vérification, 62 identifiants de version renseignés, aucune erreur enregistrée et 160,16 Mo. Ces totaux concordent avec le §134. Reste à confirmer le bilan final de backup_runs. Prochaine étape proposée sous réserve d’accord, un passage manuel standard sans options pour tester la commande enregistrée. À données et configuration inchangées hors audit, attendre zéro octet copié et zéro élément en attente. Aucun nouveau lancement ni déclencheur confirmé.
