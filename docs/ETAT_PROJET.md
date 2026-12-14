@@ -1867,3 +1867,7 @@ La capture du propriétaire confirme l’affichage du nouveau message de la PR25
 ## 178. Recette réelle du bouton Enregistrer sur iPhone (14/12/2026, Europe/Paris)
 
 Le propriétaire confirme le succès du parcours demandé sur iPhone : bouton unique Enregistrer, ouverture du partage natif et enregistrement dans la photothèque. Validation déclarative sur appareil réel, sans comparaison binaire du fichier ni mesure de durée. Annulation du partage, clics répétés, Android et restauration administrative restent à tester. Après recette, rétablir l’ouverture automatique du 01/01/2027 à 08 h Paris et contrôler le verrouillage. Aucun changement de code ni d’infrastructure effectué par l’assistant. Coût non mesuré.
+
+## 179. Annulation du partage iOS validée
+
+Le propriétaire confirme que l’annulation du partage natif après Enregistrer fonctionne sur son iPhone, sans téléchargement ni nouvelle page Safari. Prochain test : clics répétés, absence de changement visuel, ouverture unique du partage puis réutilisation du bouton. Android et restauration administrative restent à tester. Aucun changement de code ou d’infrastructure.
