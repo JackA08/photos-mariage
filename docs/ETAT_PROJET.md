@@ -1540,3 +1540,7 @@ SELECT name, applied_at FROM public.schema_migrations ORDER BY name;
 ```
 
 Attendu : neuf lignes de 001 à 009. Laisser le Job arrêté en attendant la vérification du schéma et des accès.
+
+## 108. Arrêt contrôlé de la tentative 008–009 (14/12/2026 à 11 h 15 Europe/Paris)
+
+Capture DBeaver : P0001, historique différent de 001 à 007, ligne 17 du bloc. Le contrôle a interrompu cette tentative avant toute modification du schéma ou de l’historique. La liste du §107 correspond aux sept fichiers du commit 4d21be2. Cause de l’écart à déterminer dans public.schema_migrations. Ne pas relancer, contourner le contrôle ni modifier les lignes. Comparer les noms exacts et leur ordre en lecture seule. Job maintenu à l’arrêt.
