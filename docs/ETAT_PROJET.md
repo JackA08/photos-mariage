@@ -1702,3 +1702,7 @@ Le 30 décembre, après accord, purge des tests et contrôle à zéro, vérifier
 - 4 janvier de 00 h à 11 h 55 avec `*/5 0-11 4 1 *`.
 
 Vérifier les prochaines dates avant activation, premier passage le 31 à minuit. Contrôler l’audit du 1er janvier à 7 h. Si nécessaire prolonger avant échéance la fenêtre du Job et les déclencheurs avec accord. Après bilan sans erreur ni attente, retirer les règles récurrentes pour éviter une relance annuelle. Aucun déclencheur créé.
+
+## 146. Formulaire de planification Scaleway contrôlé (14/12/2026 à 19 h 57 Europe/Paris)
+
+La capture de og-mariage-backup-test indique Triggers 0. Le formulaire accepte plusieurs déclencheurs, le type CRON et Europe/Paris. Fermer par Cancel pendant la recette manuelle. Pour le 30 décembre, après les contrôles du §145 et accord, prévoir backup-31-dec, backup-01-03-jan et backup-04-jan avec les trois expressions respectives du §145. Laisser Command et Arguments vides si l’image conserve le démarrage vérifié node src/archive.js. Le champ horaire affiché 0 * * * * ne correspond pas au calendrier prévu. Aucun déclencheur créé.
