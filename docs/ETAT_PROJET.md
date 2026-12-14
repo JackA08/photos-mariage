@@ -1771,3 +1771,9 @@ La capture du navigateur du propriétaire après ouverture de /readyz affiche `{
 ## 159. Liste publique des photos verrouillée (14/12/2026)
 
 La capture du navigateur sur GET /v1/photos montre GALLERY_LOCKED et « La galerie ouvrira bientôt. ». Aucune liste de photos renvoyée. Le code HTTP 423 attendu ne figure pas sur la capture. Ce contrôle porte sur la liste publique uniquement. Vérifier ensuite dans l’administration le mode de verrouillage et le bilan de sauvegarde sans modifier l’ouverture.
+
+## 160. Administration accessible et suivi de sauvegarde visible (14/12/2026)
+
+La capture indique 0 en attente, 0 en erreur, dernier passage terminé à 19 h 53 min 14 s (Paris). À 20 h 17, le seuil de 15 minutes de admin-ui.js suffit à expliquer « Sauvegarde à contrôler ». Ce délai est attendu en cadence mensuelle.
+
+Le verrou manuel reste actif malgré la date affichée du 01/01/2027 à 08 h (Paris). Il bloque l’ouverture automatique. Enregistrer cette date future via l’administration remet forced_locked à false selon backend/src/admin.js. Vérifier le message de programmation automatique avant le mariage. Aucune modification signalée. Prochain test proposé sous verrou manuel, envoyer une photo de test inédite et vérifier le compteur avant sauvegarde.
