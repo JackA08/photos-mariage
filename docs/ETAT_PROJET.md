@@ -1912,3 +1912,7 @@ Test Android réel prévu le 19 décembre. Aucune intervention sur l’infrastru
 ## 187. Fusion PR26 — correction graphique galerie verrouillée (Europe/Paris)
 
 Après contrôle du diff et accord explicite du propriétaire (« go »), GitHub confirme la fusion de la PR #26 dans main au commit `9f0abcd480c4b889d8ce162eae48e16bd1a11fcc`, HEAD contrôlé `c1c593f636026a39c7f2ce88831cfdfe2ad4c2ef`. Les 20 tests locaux et les mesures graphiques sont déclarés par Codex (§186), non réexécutés par l’assistant. Aucun changement de backend ni de Scaleway. La publication effective GitHub Pages et le rendu sur iPhone restent à confirmer. Prochain contrôle : actualiser la PWA, vérifier le texte exact et le positionnement du cadenas/texte/cœur, sans ouvrir la galerie. La programmation automatique à 08 h reste inchangée. PR24 non modifiée par cette intervention ; coût non mesuré.
+
+## 188. Validation visuelle de la PR26
+
+Le propriétaire confirme que la première capture après fusion affichait encore l’ancienne version. Après actualisation, il confirme que la nouvelle version est visible et accepte de conserver le positionnement actuel pour le moment. Correction graphique validée pour la suite du projet, sans nouveau développement demandé. Aucun changement de code ni d’infrastructure effectué. Poursuivre le cadrage de l’export global administrateur pendant les travaux Codex sur la PR24.
