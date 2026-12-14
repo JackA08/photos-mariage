@@ -1674,3 +1674,7 @@ La capture Scaleway affiche un objet de 1,01 Mo et le propriétaire fournit une 
 ## 140. Intégrité de la photo récupérée vérifiée localement (14/12/2026 à 19 h 25 Europe/Paris)
 
 Le résultat PowerShell communiqué indique 1 005 775 octets, comme en base. Les 64 caractères du SHA-256 local correspondent au nom de l’objet affiché dans Scaleway, à la casse près. Le code forme ce nom avec l’empreinte de l’original. Le contrôle des métadonnées SQL du §138 et la lecture visuelle du §139 complètent ce test sur un échantillon. La version S3 effectivement téléchargée reste à confirmer séparément. Aucune remise en place ni modification de visibilité signalée.
+
+## 141. Envoi de trois photos pour la recette incrémentale
+
+Le propriétaire confirme avoir envoyé trois nouvelles photos. Le dernier relevé comptait 62 sauvegardes vérifiées. Avant tout lancement, contrôler dans PostgreSQL les originaux référencés, les nouvelles lignes sans sauvegarde et les éventuelles reprises. À périmètre inchangé, on attend 65 originaux dont 62 déjà vérifiés et 3 nouveaux. Aucun lancement supplémentaire signalé.
