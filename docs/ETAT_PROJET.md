@@ -1799,3 +1799,7 @@ La nouvelle capture DBeaver montre les cinq derniers originaux au statut ready, 
 ## 165. Contrôle global des originaux avant le test invité (14/12/2026)
 
 La capture DBeaver indique 66 originaux, 66 au statut ready, 66 références de miniatures, 66 références de consultation, 66 sauvegardes vérifiées et aucune erreur de sauvegarde enregistrée. L’affichage côté invité reste à tester. Après une ouverture temporaire, réenregistrer le 01/01/2027 à 08 h (Paris), puis vérifier la fermeture et la programmation automatique. Aucune ouverture confirmée à cette étape.
+
+## 166. Galerie accessible côté invité pendant le test (14/12/2026)
+
+La capture de « Toutes les photos » montre huit miniatures entièrement visibles sur deux colonnes. La consultation en grand et le téléchargement d’un original restent à tester. Après les essais, réenregistrer le 01/01/2027 à 08 h (Paris) et contrôler le retour à la fermeture programmée.
