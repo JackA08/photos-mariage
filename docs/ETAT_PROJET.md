@@ -1952,3 +1952,46 @@ Décisions explicites du propriétaire : 29 tâches conservées, 5 abandonnées,
 - **Diagnostic.** Les 337 anciens 429 à 50 venaient du créneau unique de confirmation de l’instance locale. L’attente et les reprises expliquent le délai long avant preuve. Le verrou de réservation, les trois connexions du pool, les dérivations et la file de sauvegarde sont des limites séparées. La simulation prolongée 4 000/10 000/20 000 suppose une pointe et une cadence donnée. Les performances Scaleway et 200 simultanés restent à prouver.
 - **19 décembre, répétition maintenue.** Paliers 5/10/25/50/100/200 préparés sur l’infrastructure en place. Le propriétaire doit autoriser le premier lancement puis valider les preuves, la vidange des files et le budget avant chaque hausse. Gardes de date (19–22 décembre selon accord), hôte et bucket, nombre, durée, volume et arrêt. Consultation après ouverture séparément autorisée. Android, iPhone, reprise réseau, vérification de la version S3, rattrapage des dérivés et recouvrement entre les deux Jobs à mesurer. Aucun changement de CRON ou de date d’ouverture demandé par ce jalon. [Protocole](https://github.com/JackA08/photos-mariage/blob/072118f9fefd825e12a6bbe5b4862c52eaa292da/docs/RECETTE-CHARGE-SCALEWAY.md)
 - **Budget.** Dernier relevé connu 1,43 € TTC, 18,57 € de marge sur 20 €. Réserve proposée pour la recette de 2 € TTC comprise dans le plafond. Pour 20 000 photos, l’hypothèse explicite de 0,50 vCPU SQL moyen et les coûts modélisés donnent 18,76 € TTC en comptant le relevé et cette réserve. À 1 vCPU moyen, 27,55 € TTC. Le prix contractuel et le reliquat des franchises restent à confirmer. Les FAQ officielles ont été revues, les grilles publiques étant bloquées dans cet environnement. Priorité au delta SQL d’une période inactive, de passages vides, puis d’un lot avec les deux Jobs avant de fixer le dimensionnement. Dépense Scaleway de cette reprise : 0 €. [Budget et méthode de mesure](https://github.com/JackA08/photos-mariage/blob/072118f9fefd825e12a6bbe5b4862c52eaa292da/docs/BUDGET-CHARGE-O-G.md)
+
+## 194. Backlog définitif — validation des quatre derniers arbitrages (14 décembre 2026)
+
+Le propriétaire valide explicitement : F03 retraitement administratif manuel, F06 nouveau tableau de supervision, F07 alertes automatiques **abandonnés** ; T10 contrôle des permissions de sécurité **conservé**. Aucun arbitrage fonctionnel restant parmi les 38 lignes initiales : **30 conservées, 8 abandonnées**. Les suppressions du backlog ne suppriment aucun mécanisme de reprise automatique, journalisation, outil de supervision existant ni contrôle d’intégrité. L’application doit rester autonome les 31/12 et 01/01 ; aucun nouveau développement de confort hors périmètre sans nouvelle décision explicite.
+
+### Backlog de référence (remplace la vue d’arbitrage du §192, sans effacer l’historique)
+
+| ID | Travail conservé | État / jalon |
+| --- | --- | --- |
+| D01 | PR #24 banc de charge | Actualisée, tests locaux jusqu’à 50 invités ; 100/200 bloqués par garde disque ; revue et autorisation avant recette réelle (§193) |
+| D02 | Outil Windows d’export par invité | Livrable et tests locaux disponibles selon §191 ; validation Windows et Scaleway à faire |
+| D03 | Enregistrement multiple côté invité | Cadré ; état exact du développement à vérifier auprès de Codex/GitHub |
+| T01 | Charge réelle Scaleway | Paliers progressifs autorisés séparément, recette du 19/12 selon §193 |
+| T02 | Traitement massif des miniatures et aperçus | À mesurer pendant la charge |
+| T03 | Sauvegarde massive des originaux | À mesurer pendant la charge |
+| T04 | HEIC/HEIF | Recette physique à compléter |
+| T05 | Photos 48 MP | À compléter |
+| T06 | Photos jusqu’à 50 Mo | À compléter |
+| T07 | Saturation et reprises | À compléter sur Scaleway |
+| T08 | Ouverture automatique 08 h/09 h | À compléter |
+| T09 | Récupération d’un original depuis une version S3 de sauvegarde | À compléter |
+| T10 | Permissions de sécurité | Contrôles résiduels en lecture/essais autorisés : accès galerie, retrait par reçu, séparation IAM et droits de secours/export |
+| T11 | Recette export Windows | À faire sur poste utilisateur et avec données de test, accès réels sur accord |
+| T12 | Enregistrement individuel Android | 19/12 |
+| T13 | Enregistrement multiple iPhone/Android | Après disponibilité du code, recette réelle le 19/12 si prêt |
+| E01 | Procédure de secours | À préparer, sans intervention prévue du propriétaire les 31/12 et 01/01 |
+| E02 | Budget Scaleway 20 € TTC | Suivi, dernier relevé 1,43 € TTC ; projections §193, non garanties |
+| E03 | Répétition générale | 19/12 |
+| E04 | QR code statique | À créer/tester sur https://jacka08.github.io/photos-mariage/ avant impression |
+| E06 | Purge complète des tests | 30/12, accord spécifique requis et zéro données de test prouvé |
+| E07 | Object Lock Compliance 30 jours | 30/12 après purge et accord, coûts résiduels à vérifier |
+| E08 | Deux Jobs toutes les cinq minutes | 30/12, accord et vérification effective |
+| E09 | Vérification programmation galerie | 30/12 |
+| E10 | Gel de l’application | Avant premiers envois réels 31/12 |
+| E11 | Contrôle automatique des sauvegardes | 01/01/2027 07 h Europe/Paris |
+| E12 | Fermeture des envois | 03/01/2027 20 h Europe/Paris |
+| E13 | Finalisation puis arrêt des Jobs | Après vérification des files, fenêtre cible jusqu’au 04/01 midi, à prolonger si nécessaire |
+| E14 | Export et deux copies personnelles indépendantes | Après mariage, intégrité et complétude vérifiées |
+| E15 | Arrêt progressif des ressources payantes | Après contrôles et accord ; conserver versions Compliance jusqu’à expiration individuelle |
+
+**Abandonnés (8)** : F01 albums, F02 favoris, F03 retraitement administratif manuel, F04 export global dans O&G (remplacé par D02), F05 export par date/période, F06 nouveau tableau de supervision, F07 nouvelles alertes automatiques, E05 consignes supplémentaires d’utilisation. Ne pas réintroduire sans arbitrage.
+
+**Planning de référence** : 15–18/12 revue des livrables et préparation des essais, recette export et QR ; 19/12 répétition générale et charge réelle progressive selon protocole §193, dans les limites autorisées ; 20–23/12 correctifs indispensables et non-régression ; 24–29/12 stabilisation, sécurité, budget et secours ; 30/12 mise en service après accords ; 31/12–04/01 exploitation automatique ; ensuite export, contrôles et arrêt progressif. Les dates intermédiaires sont des objectifs, pas des garanties. Aucun changement de code, d’infrastructure, de PR ou de données. Seul ce journal est actualisé.
