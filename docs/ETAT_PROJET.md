@@ -1737,3 +1737,7 @@ Approbation confirmée par le propriétaire. Le [job publish nº 5](https://gith
 - Empreinte `sha256:7c5cf6a8b067ae5c60776834504254f2a34d62bd3f29b12a9c1097a4b0c527bc`
 
 Aucun déploiement effectué par ce workflow. Contrôler l’image active de og-mariage-backend et conserver la référence de secours du §75 avant toute décision de déploiement. Laisser le worker inchangé.
+
+## 152. Contrôle du conteneur avant déploiement (14/12/2026)
+
+La capture des paramètres montre le port 3000 et le préfixe de l’image de secours du §75. La fin du tag est tronquée. Vérifier la disponibilité des deux tags et leurs empreintes dans Container Registry avant de modifier le conteneur. Aucun déploiement effectué à cette étape.
