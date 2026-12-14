@@ -1594,3 +1594,7 @@ Le suffixe transmis ne montre pas de paramètre sslmode. Des antislashs apparais
 ## 120. Suffixe SQL confirmé (14/12/2026 à 12 h 19 Europe/Paris)
 
 Le propriétaire confirme la terminaison attendue sans antislash ni option TLS. Conserver la version actuelle. Vérifier localement que l’utilisateur de l’URL correspond à l’application de sauvegarde, car le modèle de connexion Scaleway affiché précédemment indiquait un autre principal. Vérifier ensuite les noms complets des variables de secrets du Job. Cause encore inconnue.
+
+## 121. Utilisateur SQL du secret de sauvegarde confirmé (14/12/2026 à 17 h 27 Europe/Paris)
+
+Le propriétaire confirme que l’URL du secret commence par le protocole PostgreSQL et l’identifiant de l’application og-mariage-backup attendus. L’authentification du Job reste à vérifier. Contrôler les associations des trois références, dont les deux noms de variables S3 étaient tronqués à l’écran. Une variable absente peut faire échouer loadConfig avant toute requête SQL. Aucune modification ni relance signalée.
