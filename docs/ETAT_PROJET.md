@@ -1618,3 +1618,7 @@ La capture montre un seul argument --eval avec les apostrophes conservées. Le d
 ## 126. Connexion SQL réussie depuis le Job (14/12/2026 à 19 h 07 Europe/Paris)
 
 La capture du diagnostic a9004569 affiche CONFIG, STORAGE, SQL puis SQL_OK à 19 h 05 min 57. Le chargement de la configuration, la construction du client S3 et SELECT 1 ont réussi lors de cet essai. Les dates de la fenêtre de sauvegarde, les écritures SQL et les accès aux objets restent à vérifier. La cause du premier échec reste ouverte. Contrôler les deux dates enregistrées avant une nouvelle sauvegarde.
+
+## 127. Fenêtre de recette vérifiée (14/12/2026 à 19 h 08 Europe/Paris)
+
+Le JSON affiché indique VERSIONED, début le 13/12/2026 à 00 h et fin le 04/01/2027 à 12 h, heure de Paris. Les deux dates respectent les contrôles de archive.js et couvrent le premier essai. Aucun changement proposé au JSON. Prochaine vérification proposée depuis le Job avec SELECT et EXPLAIN sans ANALYZE sur les trois premières opérations SQL, sans copie S3 ni écriture. Cause du premier échec toujours inconnue.
