@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "photos-mariage-";
-const CACHE_NAME = `${CACHE_PREFIX}v2-selection-photos`;
+const CACHE_NAME = `${CACHE_PREFIX}v2-fin-partage`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
@@ -46,7 +46,7 @@ self.addEventListener(
         .then(function(cache) {
 
           return cache.addAll(
-            FICHIERS_A_METTRE_EN_CACHE
+            FICHIERS_A_METTRE_EN_CACHE.map(path => new Request(path, { cache: "reload" }))
           );
 
         })
