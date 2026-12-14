@@ -1718,3 +1718,9 @@ Si cette variante est retenue, elle remplace les trois règles des §145–146. 
 Le rappel existant du 30/12/2026 à 18 h Europe/Paris a été modifié et reste actif. Il couvre la purge des seules données de test après accord, le contrôle à zéro dans PostgreSQL et les deux buckets avec versions, marqueurs et transferts de test, la protection COMPLIANCE 30 jours après validation, la préparation des deux Jobs et le passage des deux déclencheurs à `*/5 * * * *` avec vérification des exécutions. Le rappel ne réalise aucune opération.
 
 La capture du formulaire og-mariage-backup-5min confirme la règle mensuelle `0 3 1 * *`, Europe/Paris et les champs Command et Arguments vides. Création conseillée sur og-mariage-backup-test selon le §147, enregistrement non encore confirmé.
+
+## 149. Préparation de la publication de l’image API pour la répétition du 19 décembre (14/12/2026)
+
+Contrôle GitHub du 14 décembre. La branche main pointe toujours sur `4d21be22385dd734312d3517d0be69ec01c0618d`. Parmi les trois exécutions manuelles de ce commit, seule la sauvegarde a fait l’objet d’une publication confirmée. Pour l’API, le [contrôle réussi](https://github.com/JackA08/photos-mariage/actions/runs/49172477930) avait ignoré la publication (§83).
+
+Prochaine étape proposée au propriétaire, lancer registry-manual.yml sur main avec publication cochée et confirmation PUBLISH-SCALEWAY. Vérifier la révision avant approbation, puis relever le tag et le digest. Le workflow publie et relit l’image privée sans modifier le conteneur actif ni le worker. Aucun lancement effectué à cette étape. Conserver l’image de secours du §75.
