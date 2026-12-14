@@ -1562,3 +1562,7 @@ Capture DBeaver : aucun rôle nommé exactement comme l’UUID de og-mariage-bac
 ## 112. Connexion DBeaver de test déclarée réussie (14/12/2026 à 11 h 27 Europe/Paris)
 
 Le propriétaire indique être connecté après la préparation de la copie O&G - TEST BACKUP. Vérifier que la copie utilise bien le principal de sauvegarde et non les identifiants personnels hérités. Contrôler en lecture seule la base et les privilèges SQL déclarés sur les cinq tables du §110. Ce test ne valide pas encore les secrets injectés dans Scaleway ni les accès S3. Aucun lancement du Job ou changement de droits signalé.
+
+## 113. Sept contrôles de privilèges SQL positifs (14/12/2026 à 11 h 31 Europe/Paris)
+
+Les deux captures DBeaver montrent og-mariage-db et le rôle SQL role_readwrite. PostgreSQL confirme SELECT sur photos et gallery_settings, INSERT et UPDATE sur backup_runs et s3_backups, UPDATE sur backup_lease. Le rôle affiché ne suffit pas à identifier le principal IAM. Vérifier localement l’utilisateur de la connexion de test et lire les cinq tables pour relever les compteurs avant essai. Les écritures, les secrets du Job et les accès S3 restent à tester. Aucun lancement du Job signalé.
