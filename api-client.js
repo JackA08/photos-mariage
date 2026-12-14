@@ -583,6 +583,13 @@
           token
         });
       },
+      getWithdrawals(token, after) {
+        const query = after ? "?after=" + encodeURIComponent(after) : "";
+        return request("/v1/admin/withdrawals" + query, { token });
+      },
+      restorePhoto(id, token) {
+        return request("/v1/admin/photos/" + encodeURIComponent(id) + "/restore", { method: "POST", token });
+      },
       getAdminGallery(token) {
         return request("/v1/admin/gallery", { token });
       },

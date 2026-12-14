@@ -141,6 +141,18 @@ test("receipt ownership, concurrent signatures, idempotent withdrawal and admin-
   assert.equal((await fetch(api + "/v1/admin/backup")).status, 401);
   const inventory = await (await fetch(api + "/v1/admin/backup", { headers: admin })).json();
   assert.ok(inventory.originals.find(item => item.photoId === owner.id).hiddenAt);
+  const withdrawn = async () => {
+    const response = await fetch(api + "/v1/admin/withdrawals", { headers: admin });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    return (await response.json()).photos;
+  };
+  const photos = await withdrawn();
+  assert.equal(photos.length, 1);
+  assert.equal(photos[0].id, owner.id);
+  assert.equal(photos[0].eligible, true);
+  assert.match(photos[0].thumbnail, /thumbnails\/1$/);
+  assert.deepEqual(Object.keys(photos[0]).sort(), ["eligible", "guest", "hiddenAt", "id", "thumbnail"]);
   assert.equal((await post(restore, key)).status, 401);
   storage.objects.delete("originals/1");
   assert.equal((await post(restore, admin)).status, 409);
@@ -150,6 +162,7 @@ test("receipt ownership, concurrent signatures, idempotent withdrawal and admin-
   assert.equal((await post(restore, admin)).status, 404);
   await setTime(pool, "09:00");
   assert.equal((await post(restore, admin)).status, 204);
+  assert.deepEqual(await withdrawn(), []);
   assert.equal((await hide(key)).status, 404);
   assert.equal((await access("original")).status, 200);
   assert.deepEqual([...backup.versions.values()][0].bytes, storage.objects.get("originals/1"));

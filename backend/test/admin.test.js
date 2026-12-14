@@ -30,11 +30,17 @@ test("admin sessions expire and revoke, and settings changes are authenticated a
   });
   const session = "/v1/admin/sessions";
   const gallery = "/v1/admin/gallery";
+  const withdrawals = "/v1/admin/withdrawals";
+  assert.equal((await request(withdrawals, "GET")).status, 401);
   assert.equal((await request(gallery + "/open", "POST")).status, 401);
   assert.equal((await request(session, "POST", null, { password }, "https://unrelated.invalid")).status, 403);
   assert.equal((await request(session, "POST", null, { password: "wrong" })).status, 401);
   const { token, expiresAt } = await (await request(session, "POST", null, { password })).json();
   assert.match(token, /^[A-Za-z0-9_-]{43}$/);
+  const emptyList = await request(withdrawals, "GET", token);
+  assert.equal(emptyList.status, 200);
+  assert.deepEqual(await emptyList.json(), { photos: [], next: null });
+  assert.equal((await request(withdrawals + "?after=invalid", "GET", token)).status, 400);
   assert.ok(Date.parse(expiresAt) - Date.now() > 7_190_000);
   const existing = (await pool.query("SELECT token_hash FROM admin_sessions")).rows[0];
   assert.equal(existing.token_hash, sha256(token));

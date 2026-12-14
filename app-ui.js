@@ -1497,11 +1497,7 @@ const galerieDirecte = directUploads && window.OGGallery.create({
   api: apiClient, receipt: queue.receipt, getGuest: () => utilisateur, onLock: afficherVerrouillage
 });
 
-function afficherVerrouillage(status) {
-  const sansDate = status.forcedLocked;
-  document.getElementById("openingDate").textContent = window.OGGallery.parisOpeningDate(status.opensAt);
-  document.getElementById("lockInvitation").hidden = sansDate;
-  document.getElementById("lockedManually").hidden = !sansDate;
+function afficherVerrouillage() {
   showScreen("galerieVerrouillee");
 }
 
@@ -1991,205 +1987,20 @@ async function ouvrirPhoto(photo) {
 async function enregistrerPhotoTelephone() {
   if (galerieDirecte) return galerieDirecte.original();
 
-  if (!photoActuelle) {
-    return;
-  }
-
-
-  const bouton =
-    document.getElementById(
-      "downloadPhoto"
-    );
-
-  const texteInitial =
-    bouton.innerHTML;
-
-
-  bouton.innerHTML =
-    "⏳ Préparation...";
-
-  bouton.disabled =
-    true;
-
-
+  const photo = photoActuelle;
+  if (!photo) return;
+  const current = () => photoActuelle === photo && document.getElementById("photoModal").open;
   try {
-
-    /*
-     * Récupération de la photo.
-     */
-
-    const resultat =
-      await recupererPhotoAPI(
-        photoActuelle.id
-      );
-
-
-    const reponse =
-      await fetch(
-        resultat.data
-      );
-
-
-    const blob =
-      await reponse.blob();
-
-
-    /*
-     * Détection iPhone / iPad.
-     */
-
-    const estIOS =
-      /iPad|iPhone|iPod/.test(
-        navigator.userAgent
-      );
-
-
-    /*
-     * ==================================
-     * IPHONE
-     * ==================================
-     *
-     * On conserve le partage natif,
-     * qui permet "Enregistrer l'image".
-     */
-
-    if (
-      estIOS &&
-      navigator.share
-    ) {
-
-      const fichier =
-        new File(
-          [blob],
-          resultat.nom,
-          {
-            type:
-              resultat.mimeType ||
-              "image/jpeg"
-          }
-        );
-
-
-      if (
-        !navigator.canShare ||
-        navigator.canShare({
-          files: [fichier]
-        })
-      ) {
-
-        await navigator.share({
-
-          files:
-            [fichier],
-
-          title:
-            "Photo du mariage"
-
-        });
-
-
-        return;
-
-      }
-
-    }
-
-
-    /*
-     * ==================================
-     * ANDROID / SAMSUNG / PC
-     * ==================================
-     *
-     * Téléchargement direct du JPG.
-     */
-
-    const url =
-      URL.createObjectURL(
-        blob
-      );
-
-
-    const lien =
-      document.createElement(
-        "a"
-      );
-
-
-    lien.href =
-      url;
-
-    lien.download =
-      resultat.nom;
-
-    lien.style.display =
-      "none";
-
-
-    document.body.appendChild(
-      lien
-    );
-
-
-    lien.click();
-
-
-    document.body.removeChild(
-      lien
-    );
-
-
-    /*
-     * On attend avant de supprimer
-     * l'URL temporaire.
-     */
-
-    setTimeout(
-      function() {
-
-        URL.revokeObjectURL(
-          url
-        );
-
-      },
-      10000
-    );
-
+    await window.OGGallery.saveOriginal(async () => {
+      const result = await recupererPhotoAPI(photo.id);
+      const response = await fetch(result.data);
+      if (!response.ok) throw new Error("Téléchargement interrompu.");
+      return { blob: await response.blob(), name: result.nom, type: result.mimeType };
+    }, current);
+  } catch {
+    if (current()) alert("Impossible d’enregistrer cette photo.");
   }
-
-
-  catch(erreur) {
-
-    if (
-      erreur.name !==
-      "AbortError"
-    ) {
-
-      console.error(
-        erreur
-      );
-
-
-      alert(
-        "Impossible d'enregistrer cette photo."
-      );
-
-    }
-
-  }
-
-
-  finally {
-
-    bouton.innerHTML =
-      texteInitial;
-
-    bouton.disabled =
-      false;
-
-  }
-
 }
-
 
 function fermerPhoto() {
   if (galerieDirecte) return galerieDirecte.close();
@@ -2218,7 +2029,6 @@ function fermerPhoto() {
 // =====================================================
 
 chargerIdentite();
-if (!directUploads) document.getElementById("downloadPhoto").textContent = "Enregistrer / Partager";
 document.getElementById("photoModal").addEventListener("cancel", (event) => {
   event.preventDefault();
   fermerPhoto();

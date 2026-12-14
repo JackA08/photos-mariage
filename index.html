@@ -122,13 +122,8 @@
       </button></div>
       <div class="lock-screen">
         <img class="lock-icon" src="./assets/icone-lock.svg" alt="">
-        <h1 id="galerieVerrouillee-title" tabindex="-1">La galerie ouvrira bientôt.</h1>
+        <h1 id="galerieVerrouillee-title" tabindex="-1">Rendez vous demain (01/01) pour voir toutes les photos à 9h !</h1>
         <div class="ornament" aria-hidden="true">♥</div>
-        <p id="lockInvitation">Rendez-vous le
-          <strong class="unlock-date" id="openingDate">01/01/2027 à 8H</strong>
-          pour découvrir toutes les photos du mariage.
-        </p>
-        <p id="lockedManually" hidden>L’heure de réouverture sera annoncée ici.</p>
       </div>
     </section>
 
@@ -183,6 +178,14 @@
           <img class="icon" src="./assets/icone-lock.svg" alt="">
           <p id="adminState" role="status"></p>
         </div>
+        <details id="withdrawals" hidden>
+          <summary>Photos retirées</summary>
+          <p>Restaurer une photo la rend visible aux invités lorsque la galerie est ouverte.</p>
+          <button type="button" class="big-button" id="withdrawRefresh">Actualiser</button>
+          <p id="withdrawStatus" role="status"></p>
+          <div id="withdrawList"></div>
+          <button type="button" class="big-button" id="withdrawMore" hidden>Voir la suite</button>
+        </details>
         <div class="admin-actions">
           <button type="button" id="adminLock" class="big-button">Reverrouiller la galerie</button>
           <button type="button" id="adminLogout" class="big-button">Se déconnecter</button>
@@ -210,9 +213,8 @@
           type="button"
           data-action="download"
         >
-          Télécharger l’original
+          Enregistrer
         </button>
-        <button id="sharePhoto" class="download-button" type="button" hidden>Partager</button>
         <button id="withdrawPhoto" class="download-button" type="button" hidden>Retirer de la galerie</button>
       </div>
     </div>
