@@ -1407,3 +1407,7 @@ Le propriétaire confirme zéro ligne dans information_schema.tables pour les se
 ## 105. Verrou de migration sur Scaleway (14/12/2026 à 11 h 08 Europe/Paris)
 
 [Scaleway](https://www.scaleway.com/en/docs/serverless-sql-databases/reference-content/known-differences/) ne garantit pas pg_advisory_lock, utilisé par backend/src/db/migrate.js au commit 4d21be2. Risque si deux migrations concurrentes. Avant accord, vérifier les droits et prévoir une exclusion des migrations concurrentes indépendante du verrou de session. Piste à valider : verrou de table transactionnel sur schema_migrations avec relecture de l’historique sous verrou. Aucun script modifié ou exécuté.
+
+## 106. Quatre contrôles de droits positifs (14/12/2026 à 11 h 09 Europe/Paris)
+
+La capture DBeaver montre quatre valeurs vraies pour la session opérateur : CREATE sur public, SELECT sur photos, INSERT sur schema_migrations et droits du rôle propriétaire de public.photos via pg_has_role. Les droits du Job restent à tester séparément. Ces contrôles ne prouvent ni la stabilité de la session ni la réussite de la migration. Prochaine décision du propriétaire : autoriser 008 puis 009 sur og-mariage-db sous réserve de TLS et d’exclusion des migrations concurrentes (§105). Aucune migration, exécution du Job ou modification applicative effectuée.
