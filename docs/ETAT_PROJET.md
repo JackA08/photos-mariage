@@ -1578,3 +1578,7 @@ La capture DBeaver indique 62 lignes avec original_object_key renseigné et un v
 ## 116. Identifiant DBeaver vérifié (14/12/2026 à 12 h 08 Europe/Paris)
 
 Le propriétaire confirme que l’utilisateur de la connexion DBeaver commence par 5890ed52, préfixe de l’application og-mariage-backup. Le menu Actions propose Run job pour un essai manuel unique avec la configuration enregistrée, sans planification. L’exécution et les accès effectifs du Job à SQL et S3 restent à confirmer.
+
+## 117. Échec du premier essai manuel (14/12/2026 à 12 h 10 Europe/Paris)
+
+La capture Scaleway montre une exécution de og-mariage-backup-test (préfixe 3ac59f21), début affiché 12 h 08, fin 12 h 09, durée 7 secondes, statut Failed. Cause et éventuelles copies partielles inconnues. Avant toute relance, examiner les logs et comparer backup_runs et s3_backups aux compteurs du §114. Le message générique de archive.js peut couvrir plusieurs exceptions et ne suffit pas à conclure à une erreur SQL.
