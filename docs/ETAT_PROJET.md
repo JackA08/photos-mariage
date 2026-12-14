@@ -1791,3 +1791,7 @@ La capture de l’administration affiche 0 en attente et 0 en erreur après le p
 ## 163. Contrôle avant lancement du worker photo (14/12/2026)
 
 La capture DBeaver des cinq derniers originaux montre cinq sauvegardes vérifiées. Les quatre plus récents ont le statut `stored` et aucune référence de miniature ou de consultation. Le cinquième est `ready` avec les deux références. La requête limitée à cinq lignes ne mesure pas toute la file. Prochain contrôle proposé, lancer manuellement og-mariage-photo-worker une fois avec ses réglages habituels puis répéter la requête sans ouvrir la galerie.
+
+## 164. Contrôle après traitement des photos (14/12/2026)
+
+La nouvelle capture DBeaver montre les cinq derniers originaux au statut ready, avec références de miniature et de consultation renseignées et sauvegarde vérifiée pour chacun. Les quatre lignes récentes étaient au statut stored au §163. La requête limitée à cinq lignes ne vérifie ni l’ensemble des originaux ni l’affichage réel des fichiers. Prochaine étape proposée, contrôler les totaux sans modifier l’ouverture programmée.
