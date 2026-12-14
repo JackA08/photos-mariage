@@ -1827,3 +1827,7 @@ Le propriétaire confirme que l’image enregistrée via le partage iOS apparaî
 ## 171. Recherche par invité validée (14/12/2026)
 
 Le propriétaire confirme les cinq essais dans « Toutes les photos » avec le prénom du second testeur, ses premières lettres, le nom de famille, un prénom inexistant et le retour à la liste après effacement. Prochaine vérification proposée, comparer la présence de « Retirer de la galerie » selon le navigateur ayant envoyé la photo, sans effectuer de retrait.
+
+## 172. Retrait confirmé sur iPhone et contrôle sur la photo d’un tiers (14/12/2026)
+
+Le propriétaire indique avoir confirmé le retrait de sa photo dans la fenêtre prévue et constaté sa disparition. Il ne pouvait pas retirer la photo d’un autre invité depuis l’interface. Ces observations concernent le parcours invité. Vérifier ensuite hidden_at, la référence de l’original et la sauvegarde en lecture seule. La restauration existe dans backend/src/admin.js, sans bouton dédié identifié dans le panneau admin actuel. Aucune restauration effectuée.
