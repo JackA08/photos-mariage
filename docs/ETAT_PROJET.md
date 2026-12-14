@@ -1622,3 +1622,7 @@ La capture du diagnostic a9004569 affiche CONFIG, STORAGE, SQL puis SQL_OK à 19
 ## 127. Fenêtre de recette vérifiée (14/12/2026 à 19 h 08 Europe/Paris)
 
 Le JSON affiché indique VERSIONED, début le 13/12/2026 à 00 h et fin le 04/01/2027 à 12 h, heure de Paris. Les deux dates respectent les contrôles de archive.js et couvrent le premier essai. Aucun changement proposé au JSON. Prochaine vérification proposée depuis le Job avec SELECT et EXPLAIN sans ANALYZE sur les trois premières opérations SQL, sans copie S3 ni écriture. Cause du premier échec toujours inconnue.
+
+## 128. Aperçu du diagnostic SQL vérifié (14/12/2026 à 19 h 08 Europe/Paris)
+
+CMD présente un argument --eval avec lecture de la base, du rôle et du schéma puis trois EXPLAIN sans ANALYZE. Ces variantes simplifiées testent la planification des opérations sur backup_lease et backup_runs. Elles ne valident ni les écritures effectives ni les accès S3. Résultat en attente.
