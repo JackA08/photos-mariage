@@ -1387,3 +1387,7 @@ Le propriétaire confirme la génération après sélection proposée de Myself 
 ## 100. Reconnexion DBeaver confirmée (14/12/2026 à 11 h 02 Europe/Paris)
 
 Le propriétaire confirme être connecté après renouvellement de sa clé personnelle. La durée effective reste à vérifier dans IAM. Prochaine étape sur og-mariage-db : lire schema_migrations pour vérifier 008 et 009. La connexion du Job avec sa propre identité reste à tester. Aucune migration ni exécution du Job à cette étape.
+
+## 101. Historique SQL arrêté à 007 (14/12/2026 à 11 h 03 Europe/Paris)
+
+La capture DBeaver montre sept migrations enregistrées le 07/12, de 001 à 007. Aucune entrée pour 008_gallery_protection.sql ou 009_s3_backup.sql. État de référence attendu par docs/MISE-EN-SERVICE-23.md au commit 4d21be2. Vérifier en lecture seule la base et la présence éventuelle d’objets partiels. Garder le Job inactif. Avant migration, confirmer droits, TLS, stabilité de session pour le verrou et accord explicite. Utiliser le mécanisme de migration du dépôt, sans inscription manuelle. Aucune modification SQL, de code ou de PR.
