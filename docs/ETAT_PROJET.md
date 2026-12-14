@@ -1807,3 +1807,9 @@ La capture de « Toutes les photos » montre huit miniatures entièrement visibl
 ## 167. Essai sur iPhone du téléchargement et du partage (14/12/2026)
 
 Le propriétaire indique que « Télécharger l’original » ouvre une nouvelle page Safari. Il préfère « Partager », qui propose ensuite l’enregistrement dans iOS. Le code de gallery-ui.js demande l’original dans les deux cas et transmet le fichier au partage natif quand il est pris en charge. La présence effective dans Photos reste à confirmer. Amélioration proposée sur iPhone, mettre en avant « Enregistrer ou partager » et conserver le téléchargement en option secondaire. Aucun changement de l’interface effectué.
+
+## 168. Proposition de bouton unique « Enregistrer » (14/12/2026)
+
+Le propriétaire signale que les deux boutons s’assombrissent ensemble. Dans gallery-ui.js, la fonction original désactive les deux commandes pendant le traitement. Le propriétaire propose un bouton unique « Enregistrer » avec partage natif sur iPhone et téléchargement sur Android et les autres appareils.
+
+Recommandation à tester sur appareils réels. Vérifier que le navigateur accepte le partage du fichier original sur iOS, guider vers « Enregistrer l’image », prévoir un téléchargement de secours en cas d’indisponibilité et respecter l’annulation sans lancer de téléchargement. Afficher « Préparation… » pendant la récupération. Aucun changement de code ni déploiement.
