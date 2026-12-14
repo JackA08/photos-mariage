@@ -1554,3 +1554,7 @@ La capture DBeaver de public.schema_migrations montre maintenant neuf lignes, do
 Capture DBeaver à 11 h 21 min 58 s sur public : archive_health, archive_runs, archived_photos, visibility_audit, backup_lease, backup_runs et s3_backups sont visibles, contre zéro au §104. Avec les neuf lignes du §109, ces résultats confirment la présence des tables attendues. Ne pas rejouer le §107. La chronologie du refus P0001 reste incertaine.
 
 Contrôler les droits de l’identité du Job sur photos, gallery_settings, backup_lease, backup_runs et s3_backups selon backend/src/archive.js au commit 4d21be2. La session personnelle ne démontre pas les accès du Job. Aucun lancement, changement de droits ou test S3 confirmé.
+
+## 111. Identité IAM et contrôle PostgreSQL (14/12/2026 à 11 h 23 Europe/Paris)
+
+Capture DBeaver : aucun rôle nommé exactement comme l’UUID de og-mariage-backup dans pg_roles. Ce résultat ne démontre pas un refus IAM. La [documentation Scaleway](https://www.scaleway.com/en/docs/serverless-sql-databases/how-to/manage-permissions/) inclut SELECT, UPDATE, INSERT et DELETE dans ServerlessSQLDatabaseDataReadWrite. Ne pas élargir les droits ni créer de rôle SQL. Prochain contrôle proposé : connexion TLS distincte depuis DBeaver avec le principal du Job, sans enregistrer la clé, puis tests de lecture. La configuration réelle du Job et les accès S3 resteront à tester. Aucune exécution ou modification SQL.
