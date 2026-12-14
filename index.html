@@ -143,6 +143,19 @@
         <input id="rechercheGalerie" type="search" maxlength="200" aria-label="Rechercher les photos d’un(e) invité(e)"
           placeholder="Rechercher les photos d’un(e) invité(e)">
       </label>
+      <div class="selection-tools">
+        <span id="selectionCount" role="status"></span>
+        <button id="selectPhotos" type="button" hidden>Sélectionner</button>
+      </div>
+      <div id="selectionBar" hidden>
+        <div id="selectionHint" role="status"></div>
+        <button class="gallery-tab active" id="saveSelection" type="button"></button>
+      </div>
+      <dialog id="batchDialog" aria-labelledby="batchStatus">
+        <p id="batchStatus" role="status"></p>
+        <div id="batchActions"></div>
+        <button class="gallery-tab" id="cancelBatch" type="button">Annuler la préparation</button>
+      </dialog>
       <div id="galleryNotice" role="status"></div>
       <div id="galleryGrid" class="gallery-grid"></div>
       <div id="galleryPagination" class="gallery-pagination" hidden>

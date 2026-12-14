@@ -45,6 +45,301 @@
     }
   }
 
+  // Limites O&G, indépendantes des limites du navigateur.
+  const maxBytes = 100_000_000;
+  const maxPhotos = 20;
+  class TooLarge extends Error {}
+
+  async function readOriginal(response, remaining, type) {
+    const length = Number(response.headers.get("Content-Length"));
+    if (length > remaining) {
+      await response.body?.cancel();
+      throw new TooLarge();
+    }
+    const reader = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > remaining) {
+        await reader.cancel();
+        throw new TooLarge();
+      }
+      chunks.push(value);
+    }
+    if (!size || (length && size !== length && !response.headers.get("Content-Encoding"))) {
+      throw new Error("Fichier incomplet");
+    }
+    return new Blob(chunks, { type });
+  }
+
+  function createSelection({ get, grid, api, safeUrl, showError, status }) {
+    const toggle = get("selectPhotos");
+    const save = get("saveSelection");
+    const dialog = get("batchDialog");
+    const message = get("batchStatus");
+    const actions = get("batchActions");
+    const cancel = get("cancelBatch");
+    const choices = new Map();
+    const cards = new WeakMap();
+    let active = false;
+    let operation;
+
+    function paint(button) {
+      const photo = cards.get(button);
+      button.setAttribute("aria-label", `${active ? "Sélectionner" : "Voir"} la photo de ${photo.guestName}`);
+      if (active) button.setAttribute("aria-pressed", choices.has(photo.id));
+      else button.removeAttribute("aria-pressed");
+    }
+
+    function update() {
+      const count = choices.size;
+      toggle.textContent = active ? "Annuler" : "Sélectionner";
+      get("selectionCount").textContent = active ? `${count} / ${maxPhotos}` : "";
+      get("selectionHint").textContent = count === maxPhotos ? "Limite de 20 photos atteinte." : "";
+      get("selectionBar").hidden = !active;
+      get("galerie").classList.toggle("selecting", active);
+      save.disabled = !count;
+      save.textContent = `Enregistrer (${count})`;
+      for (const button of grid.querySelectorAll(".gallery-item")) paint(button);
+    }
+
+    function bind(button, photo, preview) {
+      cards.set(button, photo);
+      paint(button);
+      button.addEventListener("click", () => {
+        if (!active) return preview();
+        if (!choices.delete(photo.id) && choices.size < maxPhotos) choices.set(photo.id, photo.fileName);
+        update();
+      });
+    }
+
+    function stop() {
+      if (operation) {
+        operation.controller.abort();
+        clearInterval(operation.watch);
+        clearTimeout(operation.expiry);
+        operation.files.clear();
+        operation = null;
+      }
+      actions.replaceChildren();
+      if (dialog.open) dialog.close();
+    }
+
+    function reset() {
+      stop();
+      active = false;
+      choices.clear();
+      update();
+    }
+
+    function screen(text, busy = false) {
+      actions.replaceChildren();
+      message.textContent = text;
+      cancel.textContent = busy ? "Annuler la préparation" : "Retour à la sélection";
+      dialog.scrollTop = 0;
+    }
+
+    function action(label, run, primary = false) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = primary ? "gallery-tab active" : "gallery-tab";
+      button.textContent = label;
+      button.onclick = () => {
+        if (button.isConnected && !button.disabled) run(button);
+      };
+      actions.append(button);
+    }
+
+    function fail(job, error, id = job.current) {
+      if (operation !== job) return;
+      if (error.code === "GALLERY_LOCKED" || error.status === 423) {
+        showError({ code: "GALLERY_LOCKED" }, status);
+      } else if ([401, 403, 404, 410].includes(error.status) || error.code === "PHOTO_NOT_FOUND") {
+        choices.delete(id);
+        stop();
+        update();
+        get("selectionHint").textContent = "Photo inaccessible retirée de la sélection.";
+      } else if (error instanceof TooLarge) {
+        screen("Limite de 100 Mo dépassée. Réduisez la sélection ou procédez par petits lots.");
+        job.files.clear();
+        clearInterval(job.watch);
+      } else {
+        screen(`Préparation interrompue pour ${choices.get(job.current) || "cette photo"}. Vérifiez votre connexion.`);
+        action("Réessayer", () => prepare(job), true);
+      }
+    }
+
+    async function retrieve(job, id) {
+      const signal = job.controller.signal;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const access = await api.getPhotoAccess(id, "original");
+        if (signal.aborted) return;
+        const response = await fetch(safeUrl(access.url), { cache: "no-store", signal });
+        if (!response.ok) {
+          await response.body?.cancel();
+          if (!attempt && [401, 403].includes(response.status)) continue;
+          throw new Error("Original indisponible");
+        }
+        const blob = await readOriginal(response, maxBytes - job.bytes, access.contentType);
+        if (signal.aborted) return;
+        job.files.set(id, new File([blob], access.fileName, { type: blob.type }));
+        job.bytes += blob.size;
+        return;
+      }
+    }
+
+    function download(file) {
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(file);
+      link.href = url;
+      link.download = file.name;
+      document.body.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+    }
+
+    async function share(job) {
+      screen("Partage en cours…");
+      try {
+        // Aucun await avant le partage : Safari exige le geste de ce clic.
+        await navigator.share({ files: [...job.files.values()] });
+        if (operation === job) stop();
+      } catch (error) {
+        if (operation !== job) return;
+        if (error.name === "AbortError") stop();
+        else alternatives(job, "Partage impossible. Essayez un petit lot ou enregistrez séparément.");
+      }
+    }
+
+    function alternatives(job, text) {
+      screen(text);
+      let compatible = false;
+      try {
+        compatible = navigator.share && navigator.canShare?.({ files: [...job.files.values()] });
+      } catch { /* Formats non pris en charge. */ }
+      if (compatible) {
+        const n = job.files.size;
+        const label = n === 1 ? "Enregistrer la photo" : `Enregistrer les ${n} photos`;
+        action(appleMobile() ? label : "Partager le lot", () => share(job), true);
+      } else if (appleMobile()) {
+        message.textContent += " Partage indisponible. Essayez un petit lot ou téléchargez séparément.";
+      }
+      action("Télécharger une par une", () => {
+        screen("Touchez uniquement les fichiers manquants. Vérifiez vos téléchargements.");
+        let number = 0;
+        for (const file of job.files.values()) {
+          action(`${++number} · ${file.name}`, button => {
+            try {
+              download(file);
+              button.disabled = true;
+              button.textContent = "Demandé · " + button.textContent;
+            } catch {
+              message.textContent = "Téléchargement impossible. Réessayez.";
+            }
+          });
+        }
+      });
+    }
+
+    async function dispatch(job) {
+      if (appleMobile()) {
+        alternatives(job, "Dans le menu de partage, choisissez l’enregistrement des images si proposé.");
+        return;
+      }
+      let sent = 0;
+      for (const file of job.files.values()) {
+        if (operation !== job) return;
+        try {
+          download(file);
+        } catch {
+          alternatives(job, `Échec pour ${file.name}. Vérifiez les fichiers déjà reçus.`);
+          return;
+        }
+        screen(`Téléchargements demandés… ${++sent}/${job.files.size}`);
+        await new Promise(resolve => setTimeout(resolve, 400));
+      }
+      if (operation === job) alternatives(job,
+        "Vérifiez vos téléchargements. Le navigateur peut en bloquer certains. En cas de manque, partagez le lot ou reprenez les fichiers manquants.");
+    }
+
+    async function prepare(job) {
+      const progress = () => screen(`Préparation des photos… ${job.files.size}/${choices.size}`, true);
+      progress();
+      try {
+        for (const id of choices.keys()) {
+          job.current = id;
+          if (!job.files.has(id)) await retrieve(job, id);
+          if (operation !== job) return;
+          expireAfterInactivity(job);
+          progress();
+        }
+        // Une URL signée peut rester valide après un retrait. Recontrôler le lot.
+        for (const id of choices.keys()) {
+          job.current = id;
+          await api.getPhotoAccess(id, "original");
+          if (operation !== job) return;
+        }
+        expireAfterInactivity(job);
+        job.ready = [...choices.keys()];
+        await dispatch(job);
+      } catch (error) {
+        fail(job, error);
+      }
+    }
+
+    function expireAfterInactivity(job) {
+      clearTimeout(job.expiry);
+      job.expiry = setTimeout(() => {
+        if (operation !== job) return;
+        stop();
+        get("selectionHint").textContent = "Délai dépassé. Relancez la préparation.";
+      }, 180000);
+    }
+
+    function start() {
+      if (operation || !choices.size) return;
+      const job = { controller: new AbortController(), files: new Map(), bytes: 0, index: 0 };
+      operation = job;
+      dialog.showModal();
+      expireAfterInactivity(job);
+      job.watch = setInterval(async () => {
+        if (job.checking) return;
+        job.checking = true;
+        // Même contrôle de verrouillage et de visibilité pendant un transfert lent.
+        const id = job.ready ? job.ready[job.index++ % job.ready.length] : job.current;
+        try {
+          await api.getPhotoAccess(id, "original");
+        } catch (error) {
+          if ([401, 403, 404, 410, 423].includes(error.status) || error.code === "GALLERY_LOCKED") {
+            fail(job, error, id);
+          }
+        } finally {
+          job.checking = false;
+        }
+      }, 5000);
+      prepare(job);
+    }
+
+    toggle.hidden = false;
+    toggle.onclick = () => {
+      if (active) return reset();
+      active = true;
+      update();
+    };
+    save.onclick = start;
+    cancel.onclick = stop;
+    dialog.oncancel = stop;
+    window.addEventListener("pagehide", stop);
+    return { bind, reset };
+  }
+
   function create({ api, receipt, getGuest, onLock }) {
     const get = (id) => document.getElementById(id);
     const grid = get("galleryGrid");
@@ -74,6 +369,7 @@
 
     async function showError(error, element, message) {
       if (error.code === "GALLERY_LOCKED") {
+        selection.reset();
         close();
         grid.replaceChildren();
         const latest = await api.getGalleryStatus().catch(() => ({}));
@@ -90,12 +386,13 @@
       throw new Error("URL de photo invalide.");
     }
 
+    const selection = createSelection({ get, grid, api, safeUrl, showError, status });
+
     function card(photo) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "gallery-item";
-      button.setAttribute("aria-label", `Voir la photo de ${photo.guestName}`);
-      button.addEventListener("click", () => preview(photo));
+      selection.bind(button, photo, () => preview(photo));
       const thumbnail = document.createElement("img");
       thumbnail.loading = "lazy";
       thumbnail.decoding = "async";
@@ -247,6 +544,7 @@
     }
 
     function leave() {
+      selection.reset();
       clearTimeout(debounce);
       revision++;
       close();
