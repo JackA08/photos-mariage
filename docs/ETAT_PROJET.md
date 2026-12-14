@@ -1383,3 +1383,7 @@ Vérifier la base avant la seconde requête. Relever les lignes 008 et 009 ou le
 ## 99. Clé DBeaver générée (14/12/2026 à 11 h 00 Europe/Paris)
 
 Le propriétaire confirme la génération après sélection proposée de Myself (IAM user) pour un mois. Vérifier la date effective dans IAM. Cette clé hérite des droits personnels du titulaire. La conserver hors du dépôt et des services de l’application. Prochaine étape : reporter PGUSER et la Secret Key dans la connexion DBeaver existante, tester avec TLS puis contrôler les migrations en lecture seule selon la section 98. Reconnexion non confirmée. Aucune migration ni exécution du Job à cette étape.
+
+## 100. Reconnexion DBeaver confirmée (14/12/2026 à 11 h 02 Europe/Paris)
+
+Le propriétaire confirme être connecté après renouvellement de sa clé personnelle. La durée effective reste à vérifier dans IAM. Prochaine étape sur og-mariage-db : lire schema_migrations pour vérifier 008 et 009. La connexion du Job avec sa propre identité reste à tester. Aucune migration ni exécution du Job à cette étape.
