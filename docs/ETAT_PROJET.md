@@ -1658,3 +1658,7 @@ La capture DBeaver de public.s3_backups confirme 62 lignes, 62 dates de vérific
 ## 136. Passage standard sans nouvelle copie (14/12/2026 à 19 h 19 Europe/Paris)
 
 Après accord pour un lancement manuel sans options, Scaleway indique Succeeded en 1 seconde à 19 h 17 (895c9022). Le bilan applicatif f693ad6e montre audit=false, copiedBytes=0, readBytes=0, verified=0, failures=0 et pending=0. Aucun original recopié lors de ce passage. Les 62 vérifications du §135 restent celles du passage précédent. La commande standard fonctionne sur ce cas sans travail en attente. L’échec initial reste inexpliqué. Prochain contrôle proposé, récupérer une version exacte en privé et comparer taille et SHA-256 sans toucher à la source ni à la visibilité.
+
+## 137. Sélection pour le test de récupération (14/12/2026 à 19 h 19 Europe/Paris)
+
+La requête sur la plus petite sauvegarde vérifiée renvoie une ligne du bucket og-mariage-backup-2026 avec identifiant de version. La capture tronque la clé et le SHA-256. Comparer les métadonnées à celles de photos et utiliser les valeurs complètes de DBeaver pour récupérer la version exacte dans un dossier privé. Aucun téléchargement ni contrôle local confirmé.
