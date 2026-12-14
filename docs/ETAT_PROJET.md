@@ -1819,3 +1819,7 @@ Recommandation à tester sur appareils réels. Vérifier que le navigateur accep
 Le propriétaire valide le partage natif du fichier original sur iPhone et iPad et le téléchargement de l’original sur Android, ordinateur et appareils non reconnus. Prévoir le téléchargement si le partage est indisponible et respecter toute annulation.
 
 Au clic, le bouton garde son apparence et son libellé. Aucun assombrissement, aucun texte « Préparation… », aucun message sur le double clic. Ignorer silencieusement les clics répétés pendant le traitement. Cette décision remplace la proposition d’affichage du §168. Interface inchangée à ce stade.
+
+## 170. Enregistrement dans Photos sur iPhone et filtre personnel (14/12/2026)
+
+Le propriétaire confirme que l’image enregistrée via le partage iOS apparaît bien dans sa photothèque et que « Mes Photos » affiche uniquement ses propres envois lors de cet essai. Aucune comparaison binaire du fichier enregistré sur iPhone. Prochain test proposé dans « Toutes les photos », rechercher le second testeur, essayer un nom absent et effacer la recherche.
