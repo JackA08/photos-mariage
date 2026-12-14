@@ -1724,3 +1724,7 @@ La capture du formulaire og-mariage-backup-5min confirme la règle mensuelle `0 
 Contrôle GitHub du 14 décembre. La branche main pointe toujours sur `4d21be22385dd734312d3517d0be69ec01c0618d`. Parmi les trois exécutions manuelles de ce commit, seule la sauvegarde a fait l’objet d’une publication confirmée. Pour l’API, le [contrôle réussi](https://github.com/JackA08/photos-mariage/actions/runs/49172477930) avait ignoré la publication (§83).
 
 Prochaine étape proposée au propriétaire, lancer registry-manual.yml sur main avec publication cochée et confirmation PUBLISH-SCALEWAY. Vérifier la révision avant approbation, puis relever le tag et le digest. Le workflow publie et relit l’image privée sans modifier le conteneur actif ni le worker. Aucun lancement effectué à cette étape. Conserver l’image de secours du §75.
+
+## 150. Publication API nº 5 en attente d’approbation (14/12/2026)
+
+Le propriétaire a lancé le [workflow nº 5](https://github.com/JackA08/photos-mariage/actions/runs/49367914654) sur main selon sa capture. GitHub retrouve cette exécution pour le commit du §149. Les contrôles PostgreSQL 16 et 18 ont réussi. Le job publish attend l’approbation de scaleway-registry-publish. Aucune publication confirmée à ce stade. Le déploiement du conteneur reste une opération séparée.
