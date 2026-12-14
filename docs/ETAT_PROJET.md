@@ -1548,3 +1548,9 @@ Capture DBeaver : P0001, historique différent de 001 à 007, ligne 17 du bloc. 
 ## 109. Neuf migrations visibles après le refus (14/12/2026 à 11 h 17 Europe/Paris)
 
 La capture DBeaver de public.schema_migrations montre maintenant neuf lignes, dont 008 et 009 (longueurs 26 et 17). Une exécution réussie avant la tentative refusée expliquerait P0001, sans certitude sur la chronologie. Ne pas rejouer le bloc du §107. Vérifier en lecture seule les horodatages et les objets SQL avant tout essai du Job. Aucun lancement attesté.
+
+## 110. Sept tables confirmées après migration (14/12/2026 à 11 h 22 Europe/Paris)
+
+Capture DBeaver à 11 h 21 min 58 s sur public : archive_health, archive_runs, archived_photos, visibility_audit, backup_lease, backup_runs et s3_backups sont visibles, contre zéro au §104. Avec les neuf lignes du §109, ces résultats confirment la présence des tables attendues. Ne pas rejouer le §107. La chronologie du refus P0001 reste incertaine.
+
+Contrôler les droits de l’identité du Job sur photos, gallery_settings, backup_lease, backup_runs et s3_backups selon backend/src/archive.js au commit 4d21be2. La session personnelle ne démontre pas les accès du Job. Aucun lancement, changement de droits ou test S3 confirmé.
