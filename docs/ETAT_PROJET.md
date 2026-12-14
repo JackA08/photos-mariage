@@ -1767,3 +1767,7 @@ La capture Overview indique Ready pour og-mariage-backend, mis à jour le 14 dé
 ## 158. Réponse de disponibilité de l’API confirmée (14/12/2026)
 
 La capture du navigateur du propriétaire après ouverture de /readyz affiche `{"status":"ready"}`. Le corps correspond à la réponse attendue. Il ne précise ni le tag actif ni le code HTTP. Prochain contrôle public sur GET /v1/photos, attendu HTTP 423 avec GALLERY_LOCKED tant que la galerie est verrouillée.
+
+## 159. Liste publique des photos verrouillée (14/12/2026)
+
+La capture du navigateur sur GET /v1/photos montre GALLERY_LOCKED et « La galerie ouvrira bientôt. ». Aucune liste de photos renvoyée. Le code HTTP 423 attendu ne figure pas sur la capture. Ce contrôle porte sur la liste publique uniquement. Vérifier ensuite dans l’administration le mode de verrouillage et le bilan de sauvegarde sans modifier l’ouverture.
