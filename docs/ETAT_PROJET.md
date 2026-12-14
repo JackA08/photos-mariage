@@ -1586,3 +1586,7 @@ La capture Scaleway montre une exécution de og-mariage-backup-test (préfixe 3a
 ## 118. Diagnostic du premier essai (14/12/2026 à 12 h 14 Europe/Paris)
 
 À 12 h 09 min 03, le Job affiche le message générique de archive.js. À 12 h 13, DBeaver ne voit aucune ligne dans public.backup_runs. Dans le code de référence, l’insertion précède les copies S3. Si le Job cible bien cette base et ce schéma, l’échec intervient au plus tard à l’insertion. Vérifier localement le format de DATABASE_URL (config.js refuse les options TLS dans l’URL), les références et les variables du Job. Cause non établie. Aucune relance ni modification signalée.
+
+## 119. Vérification du suffixe de connexion (14/12/2026 à 12 h 16 Europe/Paris)
+
+Le suffixe transmis ne montre pas de paramètre sslmode. Des antislashs apparaissent dans le message. Vérifier localement s’ils figurent dans la version 1 du secret ou proviennent du formatage du message. Si présents, ils peuvent invalider l’hôte ou modifier le nom de base. Aucune correction ni relance confirmée.
