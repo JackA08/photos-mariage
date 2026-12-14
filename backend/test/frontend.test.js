@@ -35,7 +35,7 @@ test("PWA scripts parse and the CSP blocks inline event handlers", () => {
 test("gallery has one save action and the agreed guest message", () => {
   assert.match(indexHtml, /id="downloadPhoto"[^>]*>\s*Enregistrer\s*<\/button>/);
   assert.doesNotMatch(indexHtml, /id="sharePhoto"/);
-  assert.ok(indexHtml.includes("Rendez vous demain (01/01) pour voir toutes les photos à 9h !"));
+  assert.ok(indexHtml.includes("Rendez-vous demain (01/01) à 9h pour voir toutes les photos !"));
 });
 
 for (const [device, mode, expected] of [
