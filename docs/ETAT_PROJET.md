@@ -1379,3 +1379,7 @@ SELECT name, applied_at FROM schema_migrations ORDER BY name;
 Vérifier la base avant la seconde requête. Relever les lignes 008 et 009 ou leur absence. En cas d’erreur, relever le message expurgé et vérifier identité, droits et TLS avant toute modification. Ne lancer ni migration ni Job. Révoquer la clé temporaire à la fin du besoin. Aucun changement de code ou de PR. Coût TTC de l’usage SQL inconnu.
 
 [Expiration des clés IAM](https://www.scaleway.com/en/docs/iam/credentials/create-api-keys/) · [Connexion PostgreSQL](https://www.scaleway.com/en/docs/serverless-sql-databases/how-to/connect-to-a-database/)
+
+## 99. Clé DBeaver générée (14/12/2026 à 11 h 00 Europe/Paris)
+
+Le propriétaire confirme la génération après sélection proposée de Myself (IAM user) pour un mois. Vérifier la date effective dans IAM. Cette clé hérite des droits personnels du titulaire. La conserver hors du dépôt et des services de l’application. Prochaine étape : reporter PGUSER et la Secret Key dans la connexion DBeaver existante, tester avec TLS puis contrôler les migrations en lecture seule selon la section 98. Reconnexion non confirmée. Aucune migration ni exécution du Job à cette étape.
