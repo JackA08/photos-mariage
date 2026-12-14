@@ -1391,3 +1391,7 @@ Le propriétaire confirme être connecté après renouvellement de sa clé perso
 ## 101. Historique SQL arrêté à 007 (14/12/2026 à 11 h 03 Europe/Paris)
 
 La capture DBeaver montre sept migrations enregistrées le 07/12, de 001 à 007. Aucune entrée pour 008_gallery_protection.sql ou 009_s3_backup.sql. État de référence attendu par docs/MISE-EN-SERVICE-23.md au commit 4d21be2. Vérifier en lecture seule la base et la présence éventuelle d’objets partiels. Garder le Job inactif. Avant migration, confirmer droits, TLS, stabilité de session pour le verrou et accord explicite. Utiliser le mécanisme de migration du dépôt, sans inscription manuelle. Aucune modification SQL, de code ou de PR.
+
+## 102. Base et version confirmées avant migration (14/12/2026 à 11 h 06 Europe/Paris)
+
+La capture DBeaver confirme og-mariage-db sous PostgreSQL 18.7. Les appels à to_regclass pour backup_runs et backup_lease retournent NULL dans le chemin de recherche courant. La colonne s3_backups est hors champ. Compléter le contrôle en lecture seule des objets 008 et 009 avant toute décision de migration. Aucun lancement du Job ni changement SQL.
