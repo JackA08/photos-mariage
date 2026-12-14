@@ -1654,3 +1654,7 @@ Scaleway affiche Succeeded pour le run 24a8f171 (19 h 14 à 19 h 15, 22 secondes
 ## 135. Suivi des sauvegardes confirmé en base (14/12/2026 à 19 h 17 Europe/Paris)
 
 La capture DBeaver de public.s3_backups confirme 62 lignes, 62 dates de vérification, 62 identifiants de version renseignés, aucune erreur enregistrée et 160,16 Mo. Ces totaux concordent avec le §134. Reste à confirmer le bilan final de backup_runs. Prochaine étape proposée sous réserve d’accord, un passage manuel standard sans options pour tester la commande enregistrée. À données et configuration inchangées hors audit, attendre zéro octet copié et zéro élément en attente. Aucun nouveau lancement ni déclencheur confirmé.
+
+## 136. Passage standard sans nouvelle copie (14/12/2026 à 19 h 19 Europe/Paris)
+
+Après accord pour un lancement manuel sans options, Scaleway indique Succeeded en 1 seconde à 19 h 17 (895c9022). Le bilan applicatif f693ad6e montre audit=false, copiedBytes=0, readBytes=0, verified=0, failures=0 et pending=0. Aucun original recopié lors de ce passage. Les 62 vérifications du §135 restent celles du passage précédent. La commande standard fonctionne sur ce cas sans travail en attente. L’échec initial reste inexpliqué. Prochain contrôle proposé, récupérer une version exacte en privé et comparer taille et SHA-256 sans toucher à la source ni à la visibilité.
