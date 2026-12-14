@@ -1787,3 +1787,7 @@ Le rappel existant du 30/12/2026 à 18 h Europe/Paris reste actif. Une cinquièm
 ## 162. Retour à zéro du compteur de sauvegarde (14/12/2026)
 
 La capture de l’administration affiche 0 en attente et 0 en erreur après le passage terminé à 20 h 21 min 13 s (Paris). L’alerte a disparu. Le cycle 0 → 1 → 0 du compteur est confirmé. La galerie reste verrouillée avec ouverture automatique prévue le 01/01/2027 à 08 h (Paris). Le statut de traitement de la dernière photo et les références de ses deux dérivés restent à contrôler séparément.
+
+## 163. Contrôle avant lancement du worker photo (14/12/2026)
+
+La capture DBeaver des cinq derniers originaux montre cinq sauvegardes vérifiées. Les quatre plus récents ont le statut `stored` et aucune référence de miniature ou de consultation. Le cinquième est `ready` avec les deux références. La requête limitée à cinq lignes ne mesure pas toute la file. Prochain contrôle proposé, lancer manuellement og-mariage-photo-worker une fois avec ses réglages habituels puis répéter la requête sans ouvrir la galerie.
