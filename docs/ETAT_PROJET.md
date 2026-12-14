@@ -1883,3 +1883,7 @@ Le propriétaire demande de reporter le test de téléchargement Android à la r
 ## 182. Recette réelle de la restauration administrative PR25
 
 La capture du propriétaire confirme la présence de la section Photos retirées, de la miniature, du nom et de la date de retrait ainsi que du bouton Restaurer. Le propriétaire confirme ensuite l’affichage du message de confirmation et la réapparition de la photo dans la galerie après restauration. Parcours de restauration validé sur environnement réel ; disparition de la liste des retraits et ouverture/enregistrement de l’original restauré non explicitement confirmés. Android reporté au 19/12. Restent les ajustements graphiques et textuels du §177. Demander au propriétaire de réenregistrer le 01/01/2027 à 08 h Paris afin de rétablir l’ouverture automatique, puis vérifier le verrouillage. Aucun changement de code ni d’infrastructure effectué par l’assistant.
+
+## 183. Validation complète de la restauration administrative PR25
+
+Le propriétaire confirme sur appareil réel que la photo restaurée a disparu de la liste Photos retirées et qu’elle peut être enregistrée normalement depuis la galerie. Ces confirmations complètent le §182 : recette fonctionnelle de la restauration administrative entièrement validée. Le téléchargement Android demeure reporté au 19/12/2026. Corrections graphiques et textuelles du §177 à traiter via Codex. La remise en état du verrouillage et de l’ouverture automatique à 08 h reste à confirmer. Aucun changement de code ni d’infrastructure effectué par l’assistant.
