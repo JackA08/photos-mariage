@@ -1803,3 +1803,7 @@ La capture DBeaver indique 66 originaux, 66 au statut ready, 66 références de 
 ## 166. Galerie accessible côté invité pendant le test (14/12/2026)
 
 La capture de « Toutes les photos » montre huit miniatures entièrement visibles sur deux colonnes. La consultation en grand et le téléchargement d’un original restent à tester. Après les essais, réenregistrer le 01/01/2027 à 08 h (Paris) et contrôler le retour à la fermeture programmée.
+
+## 167. Essai sur iPhone du téléchargement et du partage (14/12/2026)
+
+Le propriétaire indique que « Télécharger l’original » ouvre une nouvelle page Safari. Il préfère « Partager », qui propose ensuite l’enregistrement dans iOS. Le code de gallery-ui.js demande l’original dans les deux cas et transmet le fichier au partage natif quand il est pris en charge. La présence effective dans Photos reste à confirmer. Amélioration proposée sur iPhone, mettre en avant « Enregistrer ou partager » et conserver le téléchargement en option secondaire. Aucun changement de l’interface effectué.
