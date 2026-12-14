@@ -1666,3 +1666,7 @@ La requête sur la plus petite sauvegarde vérifiée renvoie une ligne du bucket
 ## 138. Échantillon de récupération de plus de 1 Mo (14/12/2026 à 19 h 20 Europe/Paris)
 
 DBeaver affiche 1 005 775 octets et les deux comparaisons positives entre photos et s3_backups pour l’objet sélectionné. Les métadonnées SQL concordent. La vérification indépendante du fichier reste à faire par téléchargement privé de la version exacte puis comparaison de la taille et du SHA-256 local. Aucune modification de la source ou de la visibilité.
+
+## 139. Contrôle visuel de l’échantillon (14/12/2026 à 19 h 22 Europe/Paris)
+
+La capture Scaleway affiche un objet de 1,01 Mo et le propriétaire fournit une image lisible. La taille arrondie concorde avec le §138. La version exacte et l’intégrité du fichier téléchargé restent à confirmer par comparaison de version_id, de la taille en octets et du SHA-256 calculé localement avec les valeurs PostgreSQL.
