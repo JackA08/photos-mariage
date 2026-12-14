@@ -1642,3 +1642,7 @@ La capture de og-mariage-photos montre derivatives, health, originals et stage. 
 ## 132. Présence de photos confirmée dans originals (14/12/2026 à 19 h 14 Europe/Paris)
 
 Le propriétaire confirme après ouverture du dossier que des photos sont présentes. Le rapprochement avec les 62 références SQL et la lecture par le Job restent à vérifier pendant l’essai.
+
+## 133. Aperçu du deuxième essai manuel (14/12/2026 à 19 h 14 Europe/Paris)
+
+La capture montre un argument --eval avec contrôle du mode VERSIONED, appel à archive et traces SQL et S3. Le bord droit est partiellement coupé. Vérifier node et une seule instance dans la fenêtre ponctuelle. Lancement et bilan non confirmés.
