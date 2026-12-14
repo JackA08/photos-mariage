@@ -1626,3 +1626,7 @@ Le JSON affiché indique VERSIONED, début le 13/12/2026 à 00 h et fin le 04/01
 ## 128. Aperçu du diagnostic SQL vérifié (14/12/2026 à 19 h 08 Europe/Paris)
 
 CMD présente un argument --eval avec lecture de la base, du rôle et du schéma puis trois EXPLAIN sans ANALYZE. Ces variantes simplifiées testent la planification des opérations sur backup_lease et backup_runs. Elles ne valident ni les écritures effectives ni les accès S3. Résultat en attente.
+
+## 129. Diagnostic SQL réussi depuis le Job (14/12/2026 à 19 h 10 Europe/Paris)
+
+La capture de l’exécution 2b11f9f2 montre og-mariage-db, role_readwrite et public, puis VERROU, SUIVI, INSERTION et DIAGNOSTIC_OK à 19 h 09 min 20. Les trois EXPLAIN simplifiés passent. Les écritures et les copies S3 restent à vérifier. Cause du premier échec non établie. Proposition sous réserve d’accord du propriétaire pour un seul nouvel essai manuel VERSIONED avec journalisation des étapes et codes d’erreur sans secrets, sans déclencheur.
