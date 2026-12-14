@@ -1602,3 +1602,7 @@ Le propriétaire confirme que l’URL du secret commence par le protocole Postgr
 ## 122. Références de secrets contrôlées (14/12/2026 à 17 h 32 Europe/Paris)
 
 Le propriétaire confirme les trois associations attendues en variables d’environnement, version 1. La cause reste inconnue. Examiner les options d’exécution ponctuelle pour tester le chargement de la configuration et une lecture SQL depuis le Job, sans afficher de secrets ni appeler la copie S3. Aucun changement de configuration ni nouvel essai signalé.
+
+## 123. Diagnostic ponctuel proposé (14/12/2026 à 19 h 04 Europe/Paris)
+
+La fenêtre Scaleway permet de remplacer commande et arguments pour une seule exécution. Proposition de vérifier le chargement de la configuration, la construction du client de stockage et SELECT(1) via le pool du Job. Ne pas appeler archive.js ni afficher les valeurs des secrets. Aucun diagnostic lancé à ce stade.
