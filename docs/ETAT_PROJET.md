@@ -1395,3 +1395,7 @@ La capture DBeaver montre sept migrations enregistrées le 07/12, de 001 à 007.
 ## 102. Base et version confirmées avant migration (14/12/2026 à 11 h 06 Europe/Paris)
 
 La capture DBeaver confirme og-mariage-db sous PostgreSQL 18.7. Les appels à to_regclass pour backup_runs et backup_lease retournent NULL dans le chemin de recherche courant. La colonne s3_backups est hors champ. Compléter le contrôle en lecture seule des objets 008 et 009 avant toute décision de migration. Aucun lancement du Job ni changement SQL.
+
+## 103. Troisième résultat du contrôle SQL (14/12/2026 à 11 h 06 Europe/Paris)
+
+Le propriétaire indique NULL pour la dernière colonne de la requête de la section 102, nommée `s3_backups`. Les trois tables de 009 ne sont donc pas trouvées dans le chemin de recherche courant. Le contrôle distinct des sept tables dans public reste à confirmer. Aucune migration ni exécution du Job.
