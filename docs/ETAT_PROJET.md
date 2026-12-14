@@ -1728,3 +1728,12 @@ Prochaine étape proposée au propriétaire, lancer registry-manual.yml sur main
 ## 150. Publication API nº 5 en attente d’approbation (14/12/2026)
 
 Le propriétaire a lancé le [workflow nº 5](https://github.com/JackA08/photos-mariage/actions/runs/49367914654) sur main selon sa capture. GitHub retrouve cette exécution pour le commit du §149. Les contrôles PostgreSQL 16 et 18 ont réussi. Le job publish attend l’approbation de scaleway-registry-publish. Aucune publication confirmée à ce stade. Le déploiement du conteneur reste une opération séparée.
+
+## 151. Image API publiée et relue le 14/12/2026 à 20 h 06 Europe/Paris
+
+Approbation confirmée par le propriétaire. Le [job publish nº 5](https://github.com/JackA08/photos-mariage/actions/runs/49367914654/job/151933071231) a réussi. Le registre a fourni la même empreinte à la publication et au téléchargement de contrôle.
+
+- Image `rg.fr-par.scw.cloud/og-mariage-registry/og-mariage-api:4d21be22385dd734312d3517d0be69ec01c0618d-49367914654-1`
+- Empreinte `sha256:7c5cf6a8b067ae5c60776834504254f2a34d62bd3f29b12a9c1097a4b0c527bc`
+
+Aucun déploiement effectué par ce workflow. Contrôler l’image active de og-mariage-backend et conserver la référence de secours du §75 avant toute décision de déploiement. Laisser le worker inchangé.
