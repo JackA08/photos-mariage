@@ -1879,3 +1879,7 @@ Le propriétaire confirme le succès du test de clics répétés sur Enregistrer
 ## 181. Report de la recette Android
 
 Le propriétaire demande de reporter le test de téléchargement Android à la répétition générale du 19/12/2026, conformément à la proposition précédente. Test non réalisé, non validé. Poursuivre la recette de la section Photos retirées dans l’administration : vérifier liste, miniature et commande de restauration avant tout essai de restauration. Après recette, rétablir l’ouverture automatique du 01/01/2027 à 08 h Paris et vérifier le verrouillage. Aucun changement de code ni d’infrastructure.
+
+## 182. Recette réelle de la restauration administrative PR25
+
+La capture du propriétaire confirme la présence de la section Photos retirées, de la miniature, du nom et de la date de retrait ainsi que du bouton Restaurer. Le propriétaire confirme ensuite l’affichage du message de confirmation et la réapparition de la photo dans la galerie après restauration. Parcours de restauration validé sur environnement réel ; disparition de la liste des retraits et ouverture/enregistrement de l’original restauré non explicitement confirmés. Android reporté au 19/12. Restent les ajustements graphiques et textuels du §177. Demander au propriétaire de réenregistrer le 01/01/2027 à 08 h Paris afin de rétablir l’ouverture automatique, puis vérifier le verrouillage. Aucun changement de code ni d’infrastructure effectué par l’assistant.
