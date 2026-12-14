@@ -1706,3 +1706,9 @@ Vérifier les prochaines dates avant activation, premier passage le 31 à minuit
 ## 146. Formulaire de planification Scaleway contrôlé (14/12/2026 à 19 h 57 Europe/Paris)
 
 La capture de og-mariage-backup-test indique Triggers 0. Le formulaire accepte plusieurs déclencheurs, le type CRON et Europe/Paris. Fermer par Cancel pendant la recette manuelle. Pour le 30 décembre, après les contrôles du §145 et accord, prévoir backup-31-dec, backup-01-03-jan et backup-04-jan avec les trois expressions respectives du §145. Laisser Command et Arguments vides si l’image conserve le démarrage vérifié node src/archive.js. Le champ horaire affiché 0 * * * * ne correspond pas au calendrier prévu. Aucun déclencheur créé.
+
+## 147. Variante à un déclencheur proposée par le propriétaire (14/12/2026)
+
+La capture du worker de dérivés confirme la règle mensuelle `0 3 1 * *`. Le propriétaire propose le même principe pour le Job de sauvegarde. Création possible dès décembre avec un seul déclencheur og-mariage-backup-5min en Europe/Paris. Au 14 décembre, `0 3 1 * *` ne démarrera que le 1er janvier à 03 h si la règle reste inchangée. Aucun passage automatique pendant la recette de décembre. Création non confirmée.
+
+Si cette variante est retenue, elle remplace les trois règles des §145–146. Le 30 décembre, après purge vérifiée, protection COMPLIANCE 30 jours et retrait de BACKUP_START_AT de recette, modifier le même déclencheur en `*/5 * * * *`. Vérifier le calendrier et le premier passage utile du 31 à minuit. Les lancements du 30 avant minuit peuvent consommer des ressources même si la sauvegarde reste inactive. Le 4 janvier avant midi, contrôler les dernières sauvegardes et prolonger BACKUP_END_AT avant échéance si nécessaire. Supprimer uniquement le déclencheur de sauvegarde après validation finale, idéalement le 4. Le conserver jusqu’au 5 ne prolonge pas la fenêtre applicative. Le worker reste géré séparément.
