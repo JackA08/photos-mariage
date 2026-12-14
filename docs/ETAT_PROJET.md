@@ -1813,3 +1813,9 @@ Le propriétaire indique que « Télécharger l’original » ouvre une nouvelle
 Le propriétaire signale que les deux boutons s’assombrissent ensemble. Dans gallery-ui.js, la fonction original désactive les deux commandes pendant le traitement. Le propriétaire propose un bouton unique « Enregistrer » avec partage natif sur iPhone et téléchargement sur Android et les autres appareils.
 
 Recommandation à tester sur appareils réels. Vérifier que le navigateur accepte le partage du fichier original sur iOS, guider vers « Enregistrer l’image », prévoir un téléchargement de secours en cas d’indisponibilité et respecter l’annulation sans lancer de téléchargement. Afficher « Préparation… » pendant la récupération. Aucun changement de code ni déploiement.
+
+## 169. Bouton unique « Enregistrer » validé (14/12/2026)
+
+Le propriétaire valide le partage natif du fichier original sur iPhone et iPad et le téléchargement de l’original sur Android, ordinateur et appareils non reconnus. Prévoir le téléchargement si le partage est indisponible et respecter toute annulation.
+
+Au clic, le bouton garde son apparence et son libellé. Aucun assombrissement, aucun texte « Préparation… », aucun message sur le double clic. Ignorer silencieusement les clics répétés pendant le traitement. Cette décision remplace la proposition d’affichage du §168. Interface inchangée à ce stade.
