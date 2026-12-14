@@ -1759,3 +1759,7 @@ Préparer la sélection du nouveau tag dans les paramètres du conteneur existan
 ## 156. Nouvelle image sélectionnée dans le formulaire du backend (14/12/2026)
 
 La capture des paramètres de og-mariage-backend montre la région PAR, og-mariage-registry, l’image og-mariage-api, le tag sélectionné 4d21be22385dd734312d3517d0be69ec01c061… et le port 3000. Le champ supérieur affiche encore 04995f… . Le préfixe sélectionné concorde avec le §151. Enregistrement et déploiement non confirmés. Après enregistrement par le propriétaire, vérifier la révision active, Ready, /readyz (200) et le verrou de galerie.
+
+## 157. Conteneur Ready après la sélection de l’image (14/12/2026)
+
+La capture Overview indique Ready pour og-mariage-backend, mis à jour le 14 décembre en PAR, 500 mVCPU, 1,02 GB, 0 à 3 instances, délai 300 s. Le tag actif reste à confirmer dans Settings. Les requêtes GET /readyz et /v1/photos depuis l’environnement assistant ont été bloquées par son proxy (CONNECT 403) avant toute réponse de l’API. Vérifier depuis le poste du propriétaire le résultat ready (200) et le verrou de galerie (423).
