@@ -1963,7 +1963,7 @@ Le propriétaire valide explicitement : F03 retraitement administratif manuel, F
 | --- | --- | --- |
 | D01 | PR #24 banc de charge | Actualisée, tests locaux jusqu’à 50 invités ; 100/200 bloqués par garde disque ; revue et autorisation avant recette réelle (§193) |
 | D02 | Outil Windows d’export par invité | Livrable et tests locaux disponibles selon §191 ; validation Windows et Scaleway à faire |
-| D03 | Enregistrement multiple côté invité | Cadré ; état exact du développement à vérifier auprès de Codex/GitHub |
+| D03 | Enregistrement multiple côté invité | Branche publiée, 20 tests ciblés réussis selon §190 ; revue, identification de la PR et recette physique à faire |
 | T01 | Charge réelle Scaleway | Paliers progressifs autorisés séparément, recette du 19/12 selon §193 |
 | T02 | Traitement massif des miniatures et aperçus | À mesurer pendant la charge |
 | T03 | Sauvegarde massive des originaux | À mesurer pendant la charge |
