@@ -210,7 +210,7 @@
       try {
         // Aucun await avant le partage : Safari exige le geste de ce clic.
         await navigator.share({ files: [...job.files.values()] });
-        if (operation === job) stop();
+        if (operation === job) reset();
       } catch (error) {
         if (operation !== job) return;
         if (error.name === "AbortError") stop();

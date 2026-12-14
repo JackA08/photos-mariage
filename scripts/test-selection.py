@@ -39,6 +39,7 @@ HTMLAnchorElement.prototype.click = function(){
 navigator.canShare = () => mode !== "unsupported";
 navigator.share = async ({files}) => {
   shares.push(files.map(f=>[f.name,f.type,f.size]));
+  if(mode==="error") throw new Error("share failed");
   if(mode==="cancel") throw new DOMException("cancel","AbortError");
 };
 const nameOf = i => "Été "+i+(i%2?".jpg":".heic");
@@ -143,9 +144,28 @@ with sync_playwright() as pw:
         p.click("#batchActions button:first-child")
         assert p.evaluate("shares.at(-1).length")==min(n,20)
         assert p.evaluate("sent.length===0 && !batchDialog.open")
-        p.click("#selectPhotos")
+        if n == 1:
+            assert p.inner_text("#selectionCount") == "1 / 20"
+            assert p.locator('.gallery-item[aria-pressed=true]').count() == 1
+            p.click("#selectPhotos")
+        else:
+            assert p.inner_text("#selectPhotos") == "Sélectionner"
+            assert p.is_hidden("#selectionBar")
+            assert p.locator(".gallery-item[aria-pressed]").count() == 0
+            assert p.evaluate("saveSelection.disabled && !selectionCount.textContent")
     assert p.evaluate("shares[1][1]")==["Été 2.heic","image/heic",4]
     assert p.evaluate("shares[1][0]")==["Été 1.jpg","image/jpeg",4]
+    choose(5)
+    start("error")
+    p.click("#batchActions button:first-child")
+    p.wait_for_selector("text=Partage impossible")
+    p.click("#cancelBatch")
+    assert p.inner_text("#selectionCount") == "5 / 20"
+    assert p.locator('.gallery-item[aria-pressed=true]').count() == 5
+    assert p.evaluate("sent.length===0")
+    start()
+    p.click("#batchActions button:first-child")
+    assert p.is_hidden("#selectionBar")
     choose(2)
     p.click(".gallery-item")
     p.click("#morePhotos")
@@ -206,7 +226,9 @@ with sync_playwright() as pw:
             p.click("text=Télécharger une par une")
             p.click("#batchActions button:nth-child(2)")
             assert p.evaluate("sent")==["Été 1.jpg","Été 2.heic"]
-        back()
+        p.click("#cancelBatch")
+        assert p.inner_text("#selectionCount") == "5 / 20"
+        assert p.locator('.gallery-item[aria-pressed=true]').count() == 5
         wait("live.size===0")
         p.close()
 
