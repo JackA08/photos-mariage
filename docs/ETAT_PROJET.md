@@ -1634,3 +1634,7 @@ La capture de l’exécution 2b11f9f2 montre og-mariage-db, role_readwrite et pu
 ## 130. Deuxième essai manuel autorisé (14/12/2026 à 19 h 12 Europe/Paris)
 
 Le propriétaire donne son accord pour un essai unique VERSIONED avec traces des étapes SQL et codes d’erreur S3 sans secrets, via les options ponctuelles. Aucun nouveau résultat Scaleway à ce stade. Concernant l’hypothèse d’une galerie vide, le dernier contrôle SQL indiquait 63 lignes et 62 références, sans preuve de présence des fichiers. Simulation de la fonction archive de référence avec réponses SQL simulées et sélection vide, résultat success avec zéro copie. Le suivi précède la sélection. Une source vide ne suffit donc pas à expliquer le premier échec.
+
+## 131. Préfixes du stockage source et préparation du second essai (14/12/2026 à 19 h 13 Europe/Paris)
+
+La capture de og-mariage-photos montre derivatives, health, originals et stage. Elle ne confirme pas la présence des 62 originaux référencés. La commande ponctuelle appelle archive avec traces SQL et S3. Simulation avec la fonction de référence et des réponses fictives sur un objet, succès puis erreur S3 404 avec bilan partial. Ces simulations ne testent pas Scaleway. Le deuxième essai réel autorisé reste à lancer.
