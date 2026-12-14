@@ -1749,3 +1749,9 @@ La capture de og-mariage-registry montre og-mariage-api en privé avec le préfi
 ## 154. Identification du second tag API dans le registre (14/12/2026)
 
 Sur la capture, l’infobulle Additional montre 04995f051414aa05154d6c4601cc4a9f… en complément de 4d21be22385dd734312d3517d0be69e… sur og-mariage-api. Les préfixes correspondent aux références des §75 et 151. Les suffixes et les empreintes restent à contrôler dans le détail des tags. Aucun changement de conteneur signalé.
+
+## 155. Empreintes des deux versions API confirmées dans Scaleway (14/12/2026)
+
+La capture Versions de og-mariage-api confirme les deux empreintes SHA256 complètes. La ligne 04995f… correspond à la référence de secours du §75 et la ligne 4d21be… à la publication du §151. Les tags sont affichés en abrégé. Le registre contient les deux versions. Aucun redéploiement de secours testé à cette étape.
+
+Préparer la sélection du nouveau tag dans les paramètres du conteneur existant og-mariage-backend, port 3000 et autres réglages inchangés. Aucun déploiement effectué à cette étape.
