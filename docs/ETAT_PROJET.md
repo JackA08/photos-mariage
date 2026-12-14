@@ -1763,3 +1763,7 @@ La capture des paramètres de og-mariage-backend montre la région PAR, og-maria
 ## 157. Conteneur Ready après la sélection de l’image (14/12/2026)
 
 La capture Overview indique Ready pour og-mariage-backend, mis à jour le 14 décembre en PAR, 500 mVCPU, 1,02 GB, 0 à 3 instances, délai 300 s. Le tag actif reste à confirmer dans Settings. Les requêtes GET /readyz et /v1/photos depuis l’environnement assistant ont été bloquées par son proxy (CONNECT 403) avant toute réponse de l’API. Vérifier depuis le poste du propriétaire le résultat ready (200) et le verrou de galerie (423).
+
+## 158. Réponse de disponibilité de l’API confirmée (14/12/2026)
+
+La capture du navigateur du propriétaire après ouverture de /readyz affiche `{"status":"ready"}`. Le corps correspond à la réponse attendue. Il ne précise ni le tag actif ni le code HTTP. Prochain contrôle public sur GET /v1/photos, attendu HTTP 423 avec GALLERY_LOCKED tant que la galerie est verrouillée.
