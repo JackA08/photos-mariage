@@ -1686,3 +1686,7 @@ La capture DBeaver confirme 65 originaux référencés, 62 vérifications enregi
 ## 143. Passage incrémental réussi sur trois originaux (14/12/2026 à 19 h 53 Europe/Paris)
 
 Scaleway affiche Succeeded en 2 secondes pour le lancement standard 5f35cb6e. Le bilan applicatif bac5249c indique audit=false, copiedBytes et readBytes de 1 210 603 chacun, verified=3, failures=0 et pending=0. Ces compteurs concordent avec les trois nouveaux originaux du §142. À confirmer avec la même requête DBeaver après passage, 65 originaux, 65 vérifiés, 0 nouveau et 0 erreur. Aucun autre lancement nécessaire pour ce contrôle.
+
+## 144. Test incrémental confirmé en base (14/12/2026 à 19 h 55 Europe/Paris)
+
+La capture DBeaver après le passage standard du §143 confirme 65 originaux référencés, 65 sauvegardes vérifiées, 0 nouvelle photo sans sauvegarde et 0 erreur. Le test incrémental sur trois ajouts est validé. Ce contrôle ne nécessite aucune relance. La planification du Job de sauvegarde reste distincte de celle du worker de dérivés. Aucun déclencheur ajouté.
