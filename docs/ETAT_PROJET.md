@@ -1795,3 +1795,7 @@ La capture DBeaver des cinq derniers originaux montre cinq sauvegardes vérifié
 ## 164. Contrôle après traitement des photos (14/12/2026)
 
 La nouvelle capture DBeaver montre les cinq derniers originaux au statut ready, avec références de miniature et de consultation renseignées et sauvegarde vérifiée pour chacun. Les quatre lignes récentes étaient au statut stored au §163. La requête limitée à cinq lignes ne vérifie ni l’ensemble des originaux ni l’affichage réel des fichiers. Prochaine étape proposée, contrôler les totaux sans modifier l’ouverture programmée.
+
+## 165. Contrôle global des originaux avant le test invité (14/12/2026)
+
+La capture DBeaver indique 66 originaux, 66 au statut ready, 66 références de miniatures, 66 références de consultation, 66 sauvegardes vérifiées et aucune erreur de sauvegarde enregistrée. L’affichage côté invité reste à tester. Après une ouverture temporaire, réenregistrer le 01/01/2027 à 08 h (Paris), puis vérifier la fermeture et la programmation automatique. Aucune ouverture confirmée à cette étape.
