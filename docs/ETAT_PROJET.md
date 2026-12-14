@@ -1823,3 +1823,7 @@ Au clic, le bouton garde son apparence et son libellé. Aucun assombrissement, a
 ## 170. Enregistrement dans Photos sur iPhone et filtre personnel (14/12/2026)
 
 Le propriétaire confirme que l’image enregistrée via le partage iOS apparaît bien dans sa photothèque et que « Mes Photos » affiche uniquement ses propres envois lors de cet essai. Aucune comparaison binaire du fichier enregistré sur iPhone. Prochain test proposé dans « Toutes les photos », rechercher le second testeur, essayer un nom absent et effacer la recherche.
+
+## 171. Recherche par invité validée (14/12/2026)
+
+Le propriétaire confirme les cinq essais dans « Toutes les photos » avec le prénom du second testeur, ses premières lettres, le nom de famille, un prénom inexistant et le retour à la liste après effacement. Prochaine vérification proposée, comparer la présence de « Retirer de la galerie » selon le navigateur ayant envoyé la photo, sans effectuer de retrait.
