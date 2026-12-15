@@ -1,0 +1,98 @@
+[
+  {
+    "photos": 4000,
+    "launchEveryMinutes": 5,
+    "uploadWindowHours": 34,
+    "burstMinutes": 90,
+    "assumedWorkerPerMinute": 10,
+    "assumedBackupPerMinute": 120,
+    "worker": {
+      "capacityPerTick": 50,
+      "peakPending": 1150,
+      "peakArrivalsPerTick": 112,
+      "maxModeledWaitMinutes": 115,
+      "estimatedMinutesToClearBurstWithContinuedArrivals": 125,
+      "remainingAt34h": 0,
+      "catchupAfter34hMinutes": 0
+    },
+    "backup": {
+      "capacityPerTick": 600,
+      "peakPending": 112,
+      "peakArrivalsPerTick": 112,
+      "maxModeledWaitMinutes": 5,
+      "estimatedMinutesToClearBurstWithContinuedArrivals": 0,
+      "remainingAt34h": 0,
+      "catchupAfter34hMinutes": 0
+    },
+    "gigabytes": {
+      "originals": 16,
+      "derivatives": 2.68,
+      "secondary": 16,
+      "peakIncludingWholeStage": 50.68
+    }
+  },
+  {
+    "photos": 10000,
+    "launchEveryMinutes": 5,
+    "uploadWindowHours": 34,
+    "burstMinutes": 90,
+    "assumedWorkerPerMinute": 10,
+    "assumedBackupPerMinute": 120,
+    "worker": {
+      "capacityPerTick": 50,
+      "peakPending": 4150,
+      "peakArrivalsPerTick": 278,
+      "maxModeledWaitMinutes": 415,
+      "estimatedMinutesToClearBurstWithContinuedArrivals": 555,
+      "remainingAt34h": 0,
+      "catchupAfter34hMinutes": 0
+    },
+    "backup": {
+      "capacityPerTick": 600,
+      "peakPending": 278,
+      "peakArrivalsPerTick": 278,
+      "maxModeledWaitMinutes": 5,
+      "estimatedMinutesToClearBurstWithContinuedArrivals": 0,
+      "remainingAt34h": 0,
+      "catchupAfter34hMinutes": 0
+    },
+    "gigabytes": {
+      "originals": 40,
+      "derivatives": 6.7,
+      "secondary": 40,
+      "peakIncludingWholeStage": 126.7
+    }
+  },
+  {
+    "photos": 20000,
+    "launchEveryMinutes": 5,
+    "uploadWindowHours": 34,
+    "burstMinutes": 90,
+    "assumedWorkerPerMinute": 10,
+    "assumedBackupPerMinute": 120,
+    "worker": {
+      "capacityPerTick": 50,
+      "peakPending": 9150,
+      "peakArrivalsPerTick": 556,
+      "maxModeledWaitMinutes": 915,
+      "estimatedMinutesToClearBurstWithContinuedArrivals": 1900,
+      "remainingAt34h": 0,
+      "catchupAfter34hMinutes": 0
+    },
+    "backup": {
+      "capacityPerTick": 600,
+      "peakPending": 556,
+      "peakArrivalsPerTick": 556,
+      "maxModeledWaitMinutes": 5,
+      "estimatedMinutesToClearBurstWithContinuedArrivals": 0,
+      "remainingAt34h": 0,
+      "catchupAfter34hMinutes": 0
+    },
+    "gigabytes": {
+      "originals": 80,
+      "derivatives": 13.4,
+      "secondary": 80,
+      "peakIncludingWholeStage": 253.4
+    }
+  }
+]

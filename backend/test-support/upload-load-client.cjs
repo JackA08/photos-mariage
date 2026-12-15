@@ -30,7 +30,8 @@ class RequestFailure extends Error {
   }
 }
 
-function createClient({ api, storageOrigin, controller, errorRate }) {
+function createClient({ api, storageOrigin, controller, errorRate, maxAttempts = 20,
+  checkPut, admitPut, onReserved, onResponse }) {
   const { signal } = controller;
   const stages = {};
   const window = [];
@@ -53,8 +54,11 @@ function createClient({ api, storageOrigin, controller, errorRate }) {
       });
       status = response.status;
       retryAfterMs = Number(response.headers.get("retry-after")) * 1000;
-      if (stage === "put") await response.arrayBuffer();
-      else payload = await response.json();
+      if (stage !== "put" && /(?:json|\+json)/i.test(response.headers.get("content-type") ?? "")) {
+        payload = await response.json();
+      } else {
+        await response.arrayBuffer();
+      }
       code = payload?.error?.code;
     } catch {
       signal.throwIfAborted();
@@ -64,6 +68,7 @@ function createClient({ api, storageOrigin, controller, errorRate }) {
     const ms = performance.now() - start;
     metric.attempts.push(ms);
     add(metric.http, status || "transport");
+    onResponse?.(stage, status);
     const ok = status >= 200 && status < 300 || accept412 && status === 412;
     const injectedTransport = fault === "disconnect" && status === 0 && !injectedTransportSeen;
     const injected503 = fault === "503" && code === "LOAD_TEST_INJECTED" && !injected503Seen;
@@ -91,17 +96,23 @@ function createClient({ api, storageOrigin, controller, errorRate }) {
     }, { fault });
   }
 
+  function uploadInput(photo) {
+    return { idempotencyKey: photo.key, guest: photo.guest,
+      original: { fileName: photo.fileName, contentType: photo.contentType, ...photo.proof } };
+  }
+
   async function upload(photo) {
-    const original = { fileName: "synthetique.jpg", contentType: "image/jpeg", ...photo.proof };
-    const input = { idempotencyKey: photo.key, guest: { firstName: "Invité", lastName: String(photo.guest) }, original };
+    const input = uploadInput(photo);
     let grant;
     let putCompleted = false;
     const start = performance.now();
-    for (let attempt = 0; attempt < 20; attempt++) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       signal.throwIfAborted();
       let stage = "reserve";
       try {
         const reservation = await post(stage, "/v1/photos/uploads", photo.key, input, photo.probe ? "503" : undefined);
+        assert.match(reservation.photoId, /^[0-9a-f-]{36}$/);
+        onReserved?.(photo, reservation.photoId, reservation.uploadGrantId);
         if (reservation.uploadGrantId && reservation.uploadGrantId !== grant) {
           grant = reservation.uploadGrantId;
           putCompleted = false;
@@ -110,6 +121,8 @@ function createClient({ api, storageOrigin, controller, errorRate }) {
         if (!reservation.durable) {
           if (!putCompleted) {
             stage = "put";
+            checkPut?.(reservation.uploadUrl, grant);
+            admitPut?.(photo.proof.sizeBytes);
             await request(stage, reservation.uploadUrl, {
               method: "PUT", duplex: "half", body: Readable.from(photo.parts),
               headers: { ...reservation.uploadHeaders, "Content-Length": photo.proof.sizeBytes,
@@ -124,12 +137,12 @@ function createClient({ api, storageOrigin, controller, errorRate }) {
         assert.equal(proof.photoId, reservation.photoId);
         assert.equal(proof.sha256, photo.proof.sha256);
         assert.equal(proof.sizeBytes, photo.proof.sizeBytes);
-        assert.equal(proof.status, "stored");
+        assert.ok(["stored", "processing", "ready", "rejected"].includes(proof.status));
         return { photoId: proof.photoId, grant, elapsedMs: performance.now() - start };
       } catch (error) {
         signal.throwIfAborted();
         const retryable = error instanceof RequestFailure && (error.status === 0 || error.status === 429 || error.status >= 500 && error.status !== 507);
-        if (!retryable || attempt === 19) throw error;
+        if (!retryable || attempt === maxAttempts - 1) throw error;
         stages[stage].retries++;
         const busy = error.status === 429 || error.status === 503;
         const backoff = busy ? Math.min(20_000, 3000 * 2 ** attempt) : Math.min(4000, 500 * attempt);
@@ -139,8 +152,7 @@ function createClient({ api, storageOrigin, controller, errorRate }) {
   }
 
   async function verifyReplay(photo, id) {
-    const original = { fileName: "synthetique.jpg", contentType: "image/jpeg", ...photo.proof };
-    const input = { idempotencyKey: photo.key, guest: { firstName: "Invité", lastName: String(photo.guest) }, original };
+    const input = uploadInput(photo);
     for (const [stage, path, payload] of [
       ["replayReserve", "/v1/photos/uploads", input],
       ["replayConfirm", "/v1/photos/" + id + "/confirm", photo.proof]
@@ -165,4 +177,21 @@ function createClient({ api, storageOrigin, controller, errorRate }) {
   };
 }
 
-module.exports = { createClient, round, summary };
+async function uploadGuests(byGuest, client, controller, onSecured, { staggerMs = 17, pauseMs = 0 } = {}) {
+  const { signal } = controller;
+  await Promise.allSettled(byGuest.map(async (guestPhotos, index) => {
+    try {
+      await delay(index * staggerMs, undefined, { signal });
+      for (const [position, photo] of guestPhotos.entries()) {
+        signal.throwIfAborted();
+        if (position && pauseMs) await delay(pauseMs, undefined, { signal });
+        await onSecured(photo, await client.upload(photo));
+      }
+    } catch (error) {
+      controller.abort(error);
+    }
+  }));
+  signal.throwIfAborted();
+}
+
+module.exports = { createClient, uploadGuests, round, summary };

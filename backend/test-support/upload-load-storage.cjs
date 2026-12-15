@@ -3,13 +3,15 @@
 const { once } = require("node:events");
 const { createServer } = require("node:http");
 const { createReadStream, createWriteStream } = require("node:fs");
-const { link, readdir, rename, rm, stat, unlink } = require("node:fs/promises");
+const { cp, link, readdir, rename, rm, stat, unlink } = require("node:fs/promises");
 const { join } = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { Transform } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 
 const bucket = "og_upload_load_test";
+const backupBucket = "og-upload-backup-test";
+const originalKey = /^originals\/[\da-f-]{36}\/[\da-f]{64}$/;
 const objectKey = /^(?:stage\/[\da-f-]{36}|originals\/[\da-f-]{36}\/[\da-f]{64}|derivatives\/[\da-f-]{36}\/\d+\/(?:consultation\.jpg|thumbnail\.webp))$/;
 
 async function listen(handler) {
@@ -38,15 +40,54 @@ async function startStorage(directory, { maxObjectBytes, volumeLimit, trafficLim
   let receivedBytes = 0;
   let admittedBytes = 0;
   let droppedAcks = 0;
+  const versions = new Map();
+
+  async function secondary(request, response, url, key) {
+    if (!originalKey.test(key)) return s3Error(response, 404, "NoSuchKey");
+    const target = join(directory, "backup_" + key.replaceAll("/", "_"));
+    if (request.method === "PUT" && request.headers["x-amz-copy-source"] === bucket + "/" + key) {
+      const source = join(directory, key.replaceAll("/", "_"));
+      const { size } = await stat(source);
+      if (storedBytes + size > volumeLimit) return s3Error(response, 507, "InsufficientStorage");
+      if (versions.has(key)) return s3Error(response, 412, "PreconditionFailed");
+      storedBytes += size;
+      peakBytes = Math.max(peakBytes, storedBytes);
+      try {
+        await cp(source, target, { force: false, errorOnExist: true });
+      } catch (error) {
+        storedBytes -= size;
+        throw error;
+      }
+      const version = randomUUID();
+      versions.set(key, version);
+      response.writeHead(200, { "Content-Type": "application/xml", "x-amz-version-id": version });
+      response.end('<CopyObjectResult><ETag>"local-backup-test"</ETag></CopyObjectResult>');
+      return;
+    }
+    const version = versions.get(key);
+    const pinned = url.searchParams.get("versionId");
+    if (!version || pinned && pinned !== version) return s3Error(response, 404, "NoSuchVersion");
+    if (request.method !== "HEAD" && (request.method !== "GET" || pinned !== version)) {
+      return s3Error(response, 403, "VersionRequired");
+    }
+    const { size, mtime } = await stat(target);
+    response.writeHead(200, { "Content-Length": size, "Last-Modified": mtime.toUTCString(), "x-amz-version-id": version });
+    if (request.method === "HEAD") response.end();
+    else await pipeline(createReadStream(target), response, { signal });
+  }
+
   const server = await listen(async (request, response) => {
     const url = new URL(request.url, "http://127.0.0.1");
     const prefix = "/" + bucket + "/";
     const key = url.pathname.slice(prefix.length);
-    if (!url.pathname.startsWith(prefix) || !objectKey.test(key)) return s3Error(response, 404, "NoSuchKey");
-    const target = join(directory, key.replaceAll("/", "_"));
-
     try {
       signal.throwIfAborted();
+      const backupPrefix = "/" + backupBucket + "/";
+      if (url.pathname.startsWith(backupPrefix)) {
+        return await secondary(request, response, url, url.pathname.slice(backupPrefix.length));
+      }
+      if (!url.pathname.startsWith(prefix) || !objectKey.test(key)) return s3Error(response, 404, "NoSuchKey");
+      const target = join(directory, key.replaceAll("/", "_"));
       if (request.method === "GET") {
         const { size } = await stat(target);
         response.writeHead(200, { "Content-Length": size });
@@ -111,7 +152,7 @@ async function startStorage(directory, { maxObjectBytes, volumeLimit, trafficLim
 
   return {
     ...server,
-    bucket,
+    bucket, backupBucket,
     async inventory() {
       return (await readdir(directory)).map((file) => file.replaceAll("_", "/"));
     },

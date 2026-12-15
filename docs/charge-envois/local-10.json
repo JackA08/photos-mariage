@@ -1,0 +1,334 @@
+{
+  "version": 2,
+  "runId": "a0268a4b",
+  "startedAt": "2026-12-14T22:35:05.551Z",
+  "node": "v22.23.5",
+  "guests": 10,
+  "photosPerGuest": 10,
+  "concurrencyPerGuest": 1,
+  "finalizeConcurrency": 1,
+  "processingConcurrency": 1,
+  "workerSampleSize": 8,
+  "pgPoolMax": 3,
+  "uploadUnexpectedErrorRateLimit": 0.1,
+  "counts": {
+    "requested": 100,
+    "secured": 100,
+    "ready": 8,
+    "verifiedOriginals": 100,
+    "reserved": 100,
+    "storedBeforeWorker": 100,
+    "backedUp": 100,
+    "storedAfterWorker": 92,
+    "verifiedBackupVersions": 100,
+    "originalObjects": 100,
+    "derivativeObjects": 16
+  },
+  "securedBytes": 473564997,
+  "phases": {
+    "upload": {
+      "wallMs": 46222.19,
+      "nodeCpuMs": 15218.97,
+      "nodeCpuPercentSingleCore": 32.93,
+      "peakNodeRssMiB": 179.07,
+      "pg": {
+        "open": 3,
+        "busy": 3,
+        "waiting": 3
+      }
+    },
+    "worker": {
+      "wallMs": 15923.33,
+      "nodeCpuMs": 16874.82,
+      "nodeCpuPercentSingleCore": 105.98,
+      "peakNodeRssMiB": 504.16,
+      "pg": {
+        "open": 2,
+        "busy": 1,
+        "waiting": 0
+      }
+    },
+    "backup": {
+      "wallMs": 2795.58,
+      "nodeCpuMs": 3786.26,
+      "nodeCpuPercentSingleCore": 135.44,
+      "peakNodeRssMiB": 370.87,
+      "pg": {
+        "open": 3,
+        "busy": 2,
+        "waiting": 0
+      }
+    },
+    "gallery": {
+      "wallMs": 114.3,
+      "nodeCpuMs": 101.28,
+      "nodeCpuPercentSingleCore": 88.61,
+      "peakNodeRssMiB": 371.37,
+      "pg": {
+        "open": 3,
+        "busy": 3,
+        "waiting": 2
+      }
+    },
+    "audit": {
+      "wallMs": 3104.93,
+      "nodeCpuMs": 3541.05,
+      "nodeCpuPercentSingleCore": 114.05,
+      "peakNodeRssMiB": 372.49,
+      "pg": {
+        "open": 3,
+        "busy": 0,
+        "waiting": 0
+      }
+    }
+  },
+  "success": true,
+  "postgresql": "PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "fixtures": [
+    {
+      "width": 2000,
+      "height": 1500,
+      "bytes": 1800014,
+      "contentType": "image/jpeg"
+    },
+    {
+      "width": 3000,
+      "height": 2000,
+      "bytes": 3777468,
+      "contentType": "image/jpeg"
+    },
+    {
+      "width": 4000,
+      "height": 3000,
+      "bytes": 7719923,
+      "contentType": "image/jpeg"
+    },
+    {
+      "width": 4000,
+      "height": 3000,
+      "bytes": 5722917,
+      "contentType": "image/heic"
+    }
+  ],
+  "formats": {
+    "image/jpeg": 76,
+    "image/heic": 24
+  },
+  "expectedBytes": 473564997,
+  "storageLimitBytes": 1081347722,
+  "upload": {
+    "photosPerMinute": 129.81,
+    "MBPerSecond": 10.25,
+    "perPhoto": {
+      "count": 100,
+      "meanMs": 1861.31,
+      "p50Ms": 111.51,
+      "p95Ms": 10930.75,
+      "p99Ms": 23721.4
+    }
+  },
+  "worker": {
+    "render": {
+      "count": 8,
+      "meanMs": 1934.78,
+      "p50Ms": 1271.8,
+      "p95Ms": 3433.84,
+      "p99Ms": 3433.84
+    },
+    "perPhoto": {
+      "count": 8,
+      "meanMs": 1990.36,
+      "p50Ms": 1328.85,
+      "p95Ms": 3494.08,
+      "p99Ms": 3494.08
+    },
+    "storedToReady": {
+      "count": 8,
+      "meanMs": 40251.63,
+      "p50Ms": 37871,
+      "p95Ms": 56114,
+      "p99Ms": 56114
+    }
+  },
+  "backup": {
+    "id": "ab48d7d0-ab7e-41c9-9c22-44449b9d6916",
+    "audit": false,
+    "copiedBytes": 473564997,
+    "readBytes": 473564997,
+    "verified": 100,
+    "failures": 0,
+    "pending": 0,
+    "outstanding": 0,
+    "outcome": "success",
+    "durationMs": 2784,
+    "fullRunMs": 2784.8733859999993,
+    "idleRunMs": 6.70725800000946,
+    "copyAndVerify": {
+      "count": 100,
+      "meanMs": 156.08,
+      "p50Ms": 136.85,
+      "p95Ms": 353.57,
+      "p99Ms": 584.2
+    },
+    "storedToVerified": {
+      "count": 100,
+      "meanMs": 46522.55,
+      "p50Ms": 51811,
+      "p95Ms": 63231,
+      "p99Ms": 63457
+    }
+  },
+  "gallery": {
+    "visitors": 10,
+    "visiblePhotos": 8,
+    "list": {
+      "count": 10,
+      "meanMs": 67.93,
+      "p50Ms": 65.61,
+      "p95Ms": 110.49,
+      "p99Ms": 110.49
+    },
+    "thumbnail": {
+      "count": 10,
+      "meanMs": 25.34,
+      "p50Ms": 26.17,
+      "p95Ms": 42.51,
+      "p99Ms": 42.51
+    }
+  },
+  "duplicates": {
+    "idempotencyKeys": 0,
+    "originalKeys": 0,
+    "originalDigests": 0,
+    "extraObjects": 0
+  },
+  "requests": {
+    "injected503Seen": true,
+    "injectedTransportSeen": true,
+    "stages": {
+      "reserve": {
+        "http": {
+          "200": 26,
+          "201": 100,
+          "503": 1
+        },
+        "errors": {
+          "LOAD_TEST_INJECTED": 1
+        },
+        "retries": 1,
+        "attempts": {
+          "count": 127,
+          "meanMs": 22.22,
+          "p50Ms": 11.08,
+          "p95Ms": 104.23,
+          "p99Ms": 193.77
+        },
+        "successful": {
+          "count": 126,
+          "meanMs": 21.98,
+          "p50Ms": 11.08,
+          "p95Ms": 104.23,
+          "p99Ms": 193.77
+        }
+      },
+      "put": {
+        "http": {
+          "200": 99,
+          "412": 1,
+          "transport": 1
+        },
+        "errors": {
+          "CONNECTION_OR_RESPONSE": 1
+        },
+        "retries": 1,
+        "attempts": {
+          "count": 101,
+          "meanMs": 24.62,
+          "p50Ms": 16.61,
+          "p95Ms": 92.83,
+          "p99Ms": 153.33
+        },
+        "successful": {
+          "count": 100,
+          "meanMs": 24.62,
+          "p50Ms": 16.35,
+          "p95Ms": 92.83,
+          "p99Ms": 153.33
+        }
+      },
+      "confirm": {
+        "http": {
+          "200": 100,
+          "429": 25
+        },
+        "errors": {
+          "UPLOAD_BUSY": 25
+        },
+        "retries": 25,
+        "attempts": {
+          "count": 125,
+          "meanMs": 66.15,
+          "p50Ms": 63.83,
+          "p95Ms": 140.45,
+          "p99Ms": 220.74
+        },
+        "successful": {
+          "count": 100,
+          "meanMs": 80.72,
+          "p50Ms": 74.41,
+          "p95Ms": 140.77,
+          "p99Ms": 220.74
+        }
+      },
+      "replayReserve": {
+        "http": {
+          "200": 1
+        },
+        "errors": {},
+        "retries": 0,
+        "attempts": {
+          "count": 1,
+          "meanMs": 3.88,
+          "p50Ms": 3.88,
+          "p95Ms": 3.88,
+          "p99Ms": 3.88
+        },
+        "successful": {
+          "count": 1,
+          "meanMs": 3.88,
+          "p50Ms": 3.88,
+          "p95Ms": 3.88,
+          "p99Ms": 3.88
+        }
+      },
+      "replayConfirm": {
+        "http": {
+          "200": 1
+        },
+        "errors": {},
+        "retries": 0,
+        "attempts": {
+          "count": 1,
+          "meanMs": 2.21,
+          "p50Ms": 2.21,
+          "p95Ms": 2.21,
+          "p99Ms": 2.21
+        },
+        "successful": {
+          "count": 1,
+          "meanMs": 2.21,
+          "p50Ms": 2.21,
+          "p95Ms": 2.21,
+          "p99Ms": 2.21
+        }
+      }
+    }
+  },
+  "storage": {
+    "receivedBytes": 958094473,
+    "peakBytes": 956294436,
+    "storedBytes": 956294436,
+    "droppedAcks": 1
+  },
+  "totalMs": 69408.48
+}

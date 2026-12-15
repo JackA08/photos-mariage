@@ -1,0 +1,58 @@
+{
+  "version": 2,
+  "runId": "9860be90",
+  "startedAt": "2026-12-14T22:42:49.291Z",
+  "node": "v22.23.5",
+  "guests": 200,
+  "photosPerGuest": 10,
+  "concurrencyPerGuest": 1,
+  "finalizeConcurrency": 1,
+  "processingConcurrency": 1,
+  "workerSampleSize": 8,
+  "pgPoolMax": 3,
+  "uploadUnexpectedErrorRateLimit": 0.1,
+  "counts": {
+    "requested": 2000,
+    "secured": 0,
+    "ready": 0,
+    "verifiedOriginals": 0
+  },
+  "securedBytes": 0,
+  "phases": {},
+  "success": false,
+  "postgresql": "PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "fixtures": [
+    {
+      "width": 2000,
+      "height": 1500,
+      "bytes": 1800014,
+      "contentType": "image/jpeg"
+    },
+    {
+      "width": 3000,
+      "height": 2000,
+      "bytes": 3777468,
+      "contentType": "image/jpeg"
+    },
+    {
+      "width": 4000,
+      "height": 3000,
+      "bytes": 7719923,
+      "contentType": "image/jpeg"
+    },
+    {
+      "width": 4000,
+      "height": 3000,
+      "bytes": 5722917,
+      "contentType": "image/heic"
+    }
+  ],
+  "formats": {
+    "image/jpeg": 1500,
+    "image/heic": 500
+  },
+  "expectedBytes": 9510211900,
+  "storageLimitBytes": 19154641528,
+  "error": "Espace libre insuffisant pour le stockage jetable. Choisir LOAD_TEST_WORK_DIR sur un autre disque.",
+  "totalMs": 10386.91
+}

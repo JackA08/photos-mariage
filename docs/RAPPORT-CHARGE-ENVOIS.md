@@ -1,5 +1,7 @@
 # O&G — Charge d’envoi de 10, 25 et 50 invités
 
+> Mesures historiques conservées. Depuis la reprise du 14 décembre 2026, la proposition de préproduction séparée de ce document est remplacée par une recette soumise à accord sur l’infrastructure existante. [Mesures actualisées](RAPPORT-CHARGE-REPRISE.md) · [Protocole du 19 décembre](RECETTE-CHARGE-SCALEWAY.md)
+
 Essais isolés du 13 décembre 2026 à partir de `main` au commit `082b350`. Les paragraphes sur la préproduction proposent une recette ultérieure. Les essais locaux n’ont utilisé ni le site public ni une ressource Scaleway. Le coût Scaleway de ces essais est de **0 €**. [Issue #21](https://github.com/JackA08/photos-mariage/issues/21)
 
 ## Ce que les essais mesurent

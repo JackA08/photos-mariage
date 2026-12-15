@@ -1,13 +1,13 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { createCipheriv, createHash, randomUUID } = require("node:crypto");
+const { randomUUID } = require("node:crypto");
 const { accessSync, constants, existsSync, writeFileSync } = require("node:fs");
 const { mkdtemp, rm, statfs } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { dirname, join, resolve } = require("node:path");
 const { performance } = require("node:perf_hooks");
-const { setTimeout: delay } = require("node:timers/promises");
+const { S3Client } = require("@aws-sdk/client-s3");
 const { parseArgs } = require("node:util");
 const sharp = require("sharp");
 const { createApp } = require("../src/app");
@@ -16,25 +16,27 @@ const { runMigrations } = require("../src/db/migrate");
 const { verifyObject } = require("../src/object-transfer");
 const { makeDerivatives, processNext } = require("../src/processing");
 const { createStorage } = require("../src/storage");
-const { createClient, round, summary } = require("./upload-load-client.cjs");
+const { createClient, uploadGuests, round, summary } = require("./upload-load-client.cjs");
 const { listen, startStorage } = require("./upload-load-storage.cjs");
 
-const photoLimit = 10;
-const workerSampleSize = 30;
-const maxFileBytes = 10_000_000;
+const { guestLevels, photosPerGuest: photoLimit, maxFileBytes, makeFixtures, makePhotos } = require("./upload-load-fixtures.cjs");
+const { runBackup, auditBackups, beforeBackup, checkGallery } = require("./upload-load-jobs.cjs");
 const databaseName = "og_load_test";
 const databaseUser = "og_load";
 const defaultDatabase = "postgres://og_load:og_load@127.0.0.1:55436/og_load_test";
-const profiles = [[2000, 1500, 82], [3000, 2000, 85], [4000, 3000, 86]];
 const MiB = 2 ** 20;
 
 function settings(args, env = process.env) {
   const { values } = parseArgs({ args, options: {
     guests: { type: "string", default: "10" },
     output: { type: "string" },
-    "error-rate": { type: "string", default: "0.10" }
+    "error-rate": { type: "string", default: "0.10" },
+    "worker-sample": { type: "string", default: "12" },
+    "stop-file": { type: "string" }
   } });
-  assert.ok(["10", "25", "50"].includes(values.guests), "Choisir --guests 10, 25 ou 50.");
+  assert.ok(guestLevels.map(String).includes(values.guests), "Choisir --guests 5, 10, 25, 50, 100 ou 200.");
+  const workerSample = Number(values["worker-sample"]);
+  assert.ok(Number.isInteger(workerSample) && workerSample >= 4 && workerSample <= 30, "Échantillon worker entre 4 et 30.");
   const errorRate = Number(values["error-rate"]);
   assert.ok(errorRate >= .01 && errorRate <= .25, "Choisir un taux d’erreurs compris entre 0,01 et 0,25.");
   assert.ok(env.NODE_USE_ENV_PROXY !== "1" && !process.execArgv.includes("--use-env-proxy") &&
@@ -54,39 +56,11 @@ function settings(args, env = process.env) {
   target.hostname = "127.0.0.1";
 
   return {
-    guests: Number(values.guests), errorRate, databaseUrl: target,
+    guests: Number(values.guests), errorRate, databaseUrl: target, workerSample,
+    stopFile: values["stop-file"] && resolve(values["stop-file"]),
     output: resolve(values.output ?? "charge-" + values.guests + ".json"),
     workDir: resolve(env.LOAD_TEST_WORK_DIR || tmpdir())
   };
-}
-
-async function makeFixtures() {
-  const fixtures = [];
-  for (const [width, height, quality] of profiles) {
-    // Reproducible, high-detail pixels rather than padded tiny images.
-    const noise = createCipheriv("aes-128-ctr", Buffer.alloc(16, 42), Buffer.alloc(16, width % 251));
-    const pixels = noise.update(Buffer.alloc(width * height));
-    const jpeg = await sharp(pixels, { raw: { width, height, channels: 1 } })
-      .toColourspace("b-w").jpeg({ quality }).toBuffer();
-    assert.ok(jpeg.length > 1_000_000 && jpeg.length < maxFileBytes - 128, "Taille du JPEG de synthèse hors limites.");
-    fixtures.push({ width, height, jpeg });
-  }
-  return fixtures;
-}
-
-function makePhotos(fixtures, guests) {
-  return Array.from({ length: guests }, (_, guest) => Array.from({ length: photoLimit }, (_, index) => {
-    const { jpeg } = fixtures[(guest + index) % fixtures.length];
-    const label = Buffer.from("Synthèse O&G " + guest + "/" + index);
-    const marker = Buffer.from([0xff, 0xfe, 0, label.length + 2]);
-    const parts = [jpeg.subarray(0, 2), marker, label, jpeg.subarray(2)];
-    const hash = createHash("sha256");
-    for (const part of parts) hash.update(part);
-    return {
-      guest, key: randomUUID(), parts, probe: guest === 0 && index === 0,
-      proof: { sizeBytes: jpeg.length + marker.length + label.length, sha256: hash.digest("hex") }
-    };
-  }));
 }
 
 async function phase(pool, operation, journal, name) {
@@ -118,7 +92,7 @@ async function phase(pool, operation, journal, name) {
 async function checkStage(pool, photos, results, desiredStatus) {
   const { rows } = await pool.query(`
     SELECT id, idempotency_key, status, original_object_key, original_sha256, original_size_bytes,
-      consultation_object_key, thumbnail_object_key, processing_attempts
+      consultation_object_key, thumbnail_object_key, processing_attempts, original_stored_at, original_mime_type
     FROM photos
   `);
   assert.equal(rows.length, photos.length);
@@ -157,6 +131,8 @@ async function run(config, controller, report) {
   let gateway;
   let api;
   let client;
+  let s3;
+  const workerSampleSize = config.workerSample;
   try {
     const { rows: [identity] } = await root.query("SELECT current_database() AS database, current_user AS role, version()");
     assert.equal(identity.database, databaseName);
@@ -167,11 +143,13 @@ async function run(config, controller, report) {
     await runMigrations(pool);
 
     const fixtures = await makeFixtures();
-    const byGuest = makePhotos(fixtures, config.guests);
+    const byGuest = makePhotos(fixtures, config.guests, report.runId, { injectFault: true });
     const photos = byGuest.flat();
     const totalBytes = photos.reduce((sum, photo) => sum + photo.proof.sizeBytes, 0);
-    const volumeLimit = totalBytes + config.guests * maxFileBytes + 768 * MiB;
-    report.fixtures = fixtures.map(({ width, height, jpeg }) => ({ width, height, bytes: jpeg.length }));
+    const volumeLimit = Math.max(totalBytes + config.guests * maxFileBytes, totalBytes * 2) + 128 * MiB;
+    report.fixtures = fixtures.map(({ width, height, bytes, contentType }) => ({ width, height, bytes: bytes.length, contentType }));
+    report.formats = Object.fromEntries([...new Set(photos.map((photo) => photo.contentType))]
+      .map((type) => [type, photos.filter((photo) => photo.contentType === type).length]));
     report.expectedBytes = totalBytes;
     report.storageLimitBytes = volumeLimit;
     const free = await statfs(directory);
@@ -179,10 +157,13 @@ async function run(config, controller, report) {
       "Espace libre insuffisant pour le stockage jetable. Choisir LOAD_TEST_WORK_DIR sur un autre disque.");
     gateway = await startStorage(directory, { maxObjectBytes: maxFileBytes, volumeLimit,
       trafficLimit: totalBytes * 3 + 512 * MiB, signal });
-    const storage = createStorage({
+    const storageConfig = {
       endpoint: gateway.origin, region: "fr-par", bucket: gateway.bucket, pathStyle: true,
       accessKeyId: "local-test", secretAccessKey: "synthetic-local-password"
-    });
+    };
+    const storage = createStorage(storageConfig);
+    s3 = new S3Client({ endpoint: gateway.origin, region: "fr-par", forcePathStyle: true, maxAttempts: 1,
+      credentials: { accessKeyId: storageConfig.accessKeyId, secretAccessKey: storageConfig.secretAccessKey } });
     let injected503 = false;
     const app = createApp({ pool, storage, corsOrigins: ["http://127.0.0.1"],
       maxUploadBytes: maxFileBytes, finalizeConcurrency: 1 });
@@ -206,26 +187,14 @@ async function run(config, controller, report) {
     }, 5000);
     console.log("Envoi : %d invités, %d photos, %d Mo", config.guests, photos.length, round(totalBytes / 1e6));
     try {
-      await phase(pool, async () => {
-        await Promise.allSettled(byGuest.map(async (guestPhotos, index) => {
-          try {
-            await delay(index * 17, undefined, { signal });
-            for (const photo of guestPhotos) {
-              signal.throwIfAborted();
-              const result = await client.upload(photo);
-              results.set(photo.key, result);
-              photoTimes.push(result.elapsedMs);
-              report.counts.secured = results.size;
-              report.securedBytes += photo.proof.sizeBytes;
-              lastProgress = performance.now();
-              await storage.deleteStage(result.grant);
-            }
-          } catch (error) {
-            controller.abort(error);
-          }
-        }));
-        signal.throwIfAborted();
-      }, report.phases, "upload");
+      await phase(pool, () => uploadGuests(byGuest, client, controller, async (photo, result) => {
+        results.set(photo.key, result);
+        photoTimes.push(result.elapsedMs);
+        report.counts.secured = results.size;
+        report.securedBytes += photo.proof.sizeBytes;
+        lastProgress = performance.now();
+        await storage.deleteStage(result.grant);
+      }), report.phases, "upload");
     } finally {
       clearInterval(progress);
       const seconds = report.phases.upload.wallMs / 1000;
@@ -242,6 +211,9 @@ async function run(config, controller, report) {
 
     const renderMs = [];
     const itemMs = [];
+    const readyLag = [];
+    const readyFormats = {};
+    const photosById = new Map(stored.map((row) => [row.id, row]));
     console.log("Worker : échantillon de %d originaux sur %d", workerSampleSize, stored.length);
     try {
       await phase(pool, async () => {
@@ -259,18 +231,29 @@ async function run(config, controller, report) {
           itemMs.push(performance.now() - started);
           if (item.status !== "ready") throw new Error("Résultat worker inattendu : " + item.status);
           report.counts.ready++;
+          const row = photosById.get(item.photoId);
+          readyLag.push(Date.now() - row.original_stored_at.getTime());
+          readyFormats[row.original_mime_type] = (readyFormats[row.original_mime_type] ?? 0) + 1;
         }
       }, report.phases, "worker");
     } finally {
-      report.worker = { render: summary(renderMs), perPhoto: summary(itemMs) };
+      report.worker = { render: summary(renderMs), perPhoto: summary(itemMs), storedToReady: summary(readyLag), readyFormats };
     }
+
+    await beforeBackup(pool, api.origin, report.runId, signal);
+    report.backup = await phase(pool, () =>
+      runBackup(pool, storageConfig, gateway.backupBucket, s3, totalBytes, photos.length, signal), report.phases, "backup");
+    report.counts.backedUp = report.backup.verified;
+    report.gallery = await phase(pool, () => checkGallery(api.origin, gateway.origin, report.runId,
+      Math.min(config.guests, 20), workerSampleSize, signal), report.phases, "gallery");
 
     await phase(pool, async () => {
       const expected = await checkStage(pool, photos, results, ["stored", "ready"]);
       const ready = expected.filter((row) => row.status === "ready");
       assert.equal(ready.length, workerSampleSize);
       report.counts.storedAfterWorker = expected.length - ready.length;
-      const keys = new Set();
+      const keys = await auditBackups(pool, s3, photos.length, signal);
+      report.counts.verifiedBackupVersions = keys.size;
       for (const row of expected) {
         signal.throwIfAborted();
         assert.equal(row.processing_attempts, row.status === "ready" ? 1 : 0);
@@ -283,7 +266,7 @@ async function run(config, controller, report) {
         report.counts.verifiedOriginals++;
       }
       const objects = await gateway.inventory();
-      assert.equal(keys.size, photos.length + ready.length * 2);
+      assert.equal(keys.size, photos.length * 2 + ready.length * 2);
       assert.deepEqual(objects.sort(), [...keys].sort(), "Inventaire des objets inattendu");
       report.counts.originalObjects = photos.length;
       report.counts.derivativeObjects = ready.length * 2;
@@ -303,6 +286,7 @@ async function run(config, controller, report) {
   } finally {
     if (client) report.requests = client.metrics();
     if (gateway) report.storage = gateway.metrics();
+    s3?.destroy();
     await api?.close();
     await gateway?.close();
     await pool.end();
@@ -319,14 +303,16 @@ async function main() {
   const config = settings(process.argv.slice(2));
   accessSync(dirname(config.output), constants.W_OK);
   assert.ok(!existsSync(config.output), "Le rapport existe déjà. Choisir un autre --output.");
-  const report = { version: 1, startedAt: new Date().toISOString(), node: process.version,
+  assert.ok(!config.stopFile || !existsSync(config.stopFile), "Arrêt demandé avant le départ.");
+  const report = { version: 2, runId: randomUUID().slice(0, 8), startedAt: new Date().toISOString(), node: process.version,
     guests: config.guests, photosPerGuest: photoLimit, concurrencyPerGuest: 1, finalizeConcurrency: 1,
-    processingConcurrency: 1, workerSampleSize, pgPoolMax: 3, uploadUnexpectedErrorRateLimit: config.errorRate,
+    processingConcurrency: 1, workerSampleSize: config.workerSample, pgPoolMax: 3, uploadUnexpectedErrorRateLimit: config.errorRate,
     counts: { requested: config.guests * photoLimit, secured: 0, ready: 0, verifiedOriginals: 0 }, securedBytes: 0,
     phases: {}, success: false };
   const started = performance.now();
   const controller = new AbortController();
   const stop = () => controller.abort(new Error("Interruption demandée"));
+  const stopPoll = config.stopFile && setInterval(() => { if (existsSync(config.stopFile)) stop(); }, 100);
   const soft = setTimeout(() => controller.abort(new Error("Délai de travail maximal atteint")), 575_000);
   const save = () => {
     report.totalMs = round(performance.now() - started);
@@ -347,6 +333,7 @@ async function main() {
     report.error = controller.signal.reason?.message ?? error.message;
     process.exitCode = 1;
   } finally {
+    clearInterval(stopPoll);
     clearTimeout(soft);
     clearTimeout(hard);
     process.removeListener("SIGINT", stop);

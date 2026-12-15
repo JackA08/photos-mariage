@@ -1,8 +1,8 @@
 # Refaire le test d’envoi chez soi
 
-Le banc démarre l’API du projet et un simulateur de stockage dans le même processus Node.js. Tous les échanges utilisent `127.0.0.1`. Il fabrique ses propres JPEG et écrit ses résultats dans un fichier JSON. Il n’utilise aucun compte Scaleway. Le PostgreSQL de test utilise le compte jetable `og_load` et la base `og_load_test`.
+Le banc démarre l’API du projet et un simulateur de stockage dans le même processus Node.js. Tous les échanges utilisent `127.0.0.1`. Il fabrique ses JPEG et utilise un HEIC synthétique fourni et écrit ses résultats dans un fichier JSON. Il n’utilise aucun compte Scaleway. Le PostgreSQL de test utilise le compte jetable `og_load` et la base `og_load_test`.
 
-Compter jusqu’à dix minutes par palier et prévoir **5 Go libres dans le dossier temporaire**. Fermer les applications gourmandes pendant les mesures. Les résultats décrivent la machine qui exécute le test.
+Compter jusqu’à dix minutes par palier et prévoir **6 Go libres** dans le dossier temporaire jusqu’à 50 invités, **12 Go** pour 100 et **22 Go** pour 200. Fermer les applications gourmandes pendant les mesures. Les résultats décrivent la machine qui exécute le test.
 
 ## Windows, sans Docker
 
@@ -13,7 +13,7 @@ Compter jusqu’à dix minutes par palier et prévoir **5 Go libres dans le doss
    npm.cmd --prefix backend ci
    ```
 
-3. Copier ce bloc dans la même fenêtre. Adapter seulement le chemin `$pg` si PostgreSQL a été installé ailleurs. Le bloc lance 10 invités, puis 25, puis 50. Il s’arrête si un palier échoue. Il arrête aussi le serveur temporaire à la fin.
+3. Copier ce bloc dans la même fenêtre. Adapter seulement le chemin `$pg` si PostgreSQL a été installé ailleurs. Le bloc lance 5, 10, 25 puis 50 invités. Il s’arrête si un palier échoue. Il arrête aussi le serveur temporaire à la fin.
 
    ```powershell
    $pg = "C:\Program Files\PostgreSQL\16\bin"
@@ -43,7 +43,7 @@ Compter jusqu’à dix minutes par palier et prévoir **5 Go libres dans le doss
 
      $env:LOAD_TEST_DATABASE_URL = "postgres://og_load:og_load@127.0.0.1:55436/og_load_test"
      $env:LOAD_TEST_WORK_DIR = $run
-     foreach ($guests in 10, 25, 50) {
+     foreach ($guests in 5, 10, 25, 50) {
        $output = Join-Path $results "charge-$guests.json"
        node.exe backend/test-support/upload-load.cjs --guests $guests --output $output
        if ($LASTEXITCODE -ne 0) { throw "Palier $guests interrompu. Lire le rapport dans $results." }
@@ -61,7 +61,7 @@ Compter jusqu’à dix minutes par palier et prévoir **5 Go libres dans le doss
    }
    ```
 
-Ouvrir les rapports dans le Bloc-notes. `success: true` indique un palier validé. `counts.secured` donne les originaux confirmés, `counts.ready` les photos traitées dans l’échantillon de 30, `counts.storedAfterWorker` les originaux sécurisés restant à traiter et `counts.verifiedOriginals` les originaux relus et contrôlés. Les durées JSON sont en millisecondes. `upload.photosPerMinute` donne le débit d’envoi du palier.
+Ouvrir les rapports dans le Bloc-notes. `success: true` indique un palier validé. `counts.secured` donne les originaux confirmés, `counts.ready` les photos traitées dans l’échantillon du worker, `counts.storedAfterWorker` les originaux sécurisés restant à traiter et `counts.verifiedOriginals` les originaux relus et contrôlés. Les durées JSON sont en millisecondes. `upload.photosPerMinute` donne le débit d’envoi du palier.
 
 ## Linux ou CI, avec Docker pour PostgreSQL
 
@@ -80,17 +80,19 @@ docker run --rm -d --name og-load-postgres -p 127.0.0.1:55436:5432 \
   docker exec og-load-postgres pg_isready -U og_load -d og_load_test || exit 1
   export LOAD_TEST_DATABASE_URL=postgres://og_load:og_load@127.0.0.1:55436/og_load_test
   mkdir -p resultats-charge
-  for guests in 10 25 50; do
+  for guests in 5 10 25 50; do
     node backend/test-support/upload-load.cjs --guests "$guests" \
       --output "resultats-charge/charge-$guests.json" || exit 1
   done
 )
 ```
 
-Pour relancer un seul palier, choisir `--guests 10`, `25` ou `50`, ainsi qu’un nouveau chemin `--output`. L’exécution refuse d’écraser un rapport existant. En cas d’arrêt forcé du processus, le nettoyage du dossier `og-load-…` ou du schéma `og_load_…` peut rester à faire. La suppression du serveur et de son répertoire provisoire élimine cette base de test.
+Pour relancer un palier, choisir `--guests 5`, `10`, `25`, `50`, `100` ou `200` et un nouveau `--output`. L’option `--worker-sample` accepte 4 à 30, avec 12 par défaut. Tous les originaux et leurs versions secondaires sont audités, quelle que soit la taille de l’échantillon. L’exécution refuse d’écraser un rapport existant. En cas d’arrêt forcé du processus, le nettoyage du dossier `og-load-…` ou du schéma `og_load_…` peut rester à faire. La suppression du serveur et de son répertoire provisoire élimine cette base de test.
 
 ## Limites du banc
 
-Un invité envoie un seul JPEG à la fois, avec dix originaux par invité. Le palier maximal est de 500 JPEG et dix minutes. Le banc contrôle l’espace libre, les octets admis et les tailles de fichiers, qui restent sous 10 Mo. Après 20 tentatives, une photo en échec arrête le palier. Le banc s’interrompt aussi après 65 secondes sans nouvelle preuve ou si le taux d’erreurs inattendues dépasse `--error-rate` (0,10 par défaut) dans la fenêtre des 20 à 40 dernières requêtes. Les réponses 429 de régulation sont comptées et traitées avec un délai de reprise. Les deux incidents injectés dans chaque palier sont tracés séparément. Tout palier qui s’arrête renvoie un code d’erreur.
+Un invité envoie un seul JPEG ou HEIC à la fois, avec dix originaux par invité. Le palier maximal est de 2 000 photos et dix minutes. Le banc refuse de démarrer faute d’espace pour les deux stocks. **Ctrl+C** ou le fichier indiqué par `--stop-file` arrête le lancement et les reprises. Le banc contrôle l’espace libre, les octets admis et les tailles de fichiers, qui restent sous 10 Mo. Après 20 tentatives, une photo en échec arrête le palier. Le banc s’interrompt aussi après 65 secondes sans nouvelle preuve ou si le taux d’erreurs inattendues dépasse `--error-rate` (0,10 par défaut) dans la fenêtre des 20 à 40 dernières requêtes. Les réponses 429 de régulation sont comptées et traitées avec un délai de reprise. Les deux incidents injectés dans chaque palier sont tracés séparément. Tout palier qui s’arrête renvoie un code d’erreur.
 
 La passerelle locale vérifie le contrat d’écriture conditionnelle et stocke les octets. La validation cryptographique des signatures S3, le réseau mobile et les délais Scaleway relèvent d’essais distincts.
+
+Pour une recette ultérieure sur Scaleway avec accord explicite, suivre la procédure séparée. [Protocole](RECETTE-CHARGE-SCALEWAY.md)

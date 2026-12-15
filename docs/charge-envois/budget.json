@@ -1,0 +1,347 @@
+{
+  "prices": {
+    "sqlCpuHour": 0.13572,
+    "sqlGbHour": 0.000272,
+    "cpuSecond": 0.00001,
+    "ramGbSecond": 0.000002,
+    "assumedObjectGbMonth": 0.02,
+    "assumedEgressGb": 0.02,
+    "tax": 1.2
+  },
+  "reportedSpentTTC": 1.43,
+  "reservedRehearsalTTC": 2,
+  "event": [
+    {
+      "photos": 4000,
+      "hours": 108,
+      "averageSqlCpu": 0.25,
+      "jobStartsPerJob": 1296,
+      "peakObjectsGb": 50.68,
+      "egressGb": 24,
+      "ht": 5.43,
+      "ttc": 6.52,
+      "linesHT": {
+        "sqlCpu": 3.66444,
+        "sqlStorage": 0.02409,
+        "emptyJobs": 0.0591,
+        "derivation": 0.10336,
+        "backup": 0.01216,
+        "api": 0.0686,
+        "s3Days": 0.41823,
+        "transfer": 0.48,
+        "ancillary": 0.6
+      },
+      "includingReportedAndReservedTTC": 9.95
+    },
+    {
+      "photos": 4000,
+      "hours": 108,
+      "averageSqlCpu": 0.5,
+      "jobStartsPerJob": 1296,
+      "peakObjectsGb": 50.68,
+      "egressGb": 24,
+      "ht": 9.09,
+      "ttc": 10.91,
+      "linesHT": {
+        "sqlCpu": 7.32888,
+        "sqlStorage": 0.02409,
+        "emptyJobs": 0.0591,
+        "derivation": 0.10336,
+        "backup": 0.01216,
+        "api": 0.0686,
+        "s3Days": 0.41823,
+        "transfer": 0.48,
+        "ancillary": 0.6
+      },
+      "includingReportedAndReservedTTC": 14.34
+    },
+    {
+      "photos": 4000,
+      "hours": 108,
+      "averageSqlCpu": 1,
+      "jobStartsPerJob": 1296,
+      "peakObjectsGb": 50.68,
+      "egressGb": 24,
+      "ht": 16.42,
+      "ttc": 19.71,
+      "linesHT": {
+        "sqlCpu": 14.65776,
+        "sqlStorage": 0.02409,
+        "emptyJobs": 0.0591,
+        "derivation": 0.10336,
+        "backup": 0.01216,
+        "api": 0.0686,
+        "s3Days": 0.41823,
+        "transfer": 0.48,
+        "ancillary": 0.6
+      },
+      "includingReportedAndReservedTTC": 23.14
+    },
+    {
+      "photos": 10000,
+      "hours": 108,
+      "averageSqlCpu": 0.25,
+      "jobStartsPerJob": 1296,
+      "peakObjectsGb": 126.7,
+      "egressGb": 48,
+      "ht": 6.81,
+      "ttc": 8.17,
+      "linesHT": {
+        "sqlCpu": 3.66444,
+        "sqlStorage": 0.03819,
+        "emptyJobs": 0.0591,
+        "derivation": 0.2584,
+        "backup": 0.0304,
+        "api": 0.1526,
+        "s3Days": 1.04558,
+        "transfer": 0.96,
+        "ancillary": 0.6
+      },
+      "includingReportedAndReservedTTC": 11.6
+    },
+    {
+      "photos": 10000,
+      "hours": 108,
+      "averageSqlCpu": 0.5,
+      "jobStartsPerJob": 1296,
+      "peakObjectsGb": 126.7,
+      "egressGb": 48,
+      "ht": 10.47,
+      "ttc": 12.57,
+      "linesHT": {
+        "sqlCpu": 7.32888,
+        "sqlStorage": 0.03819,
+        "emptyJobs": 0.0591,
+        "derivation": 0.2584,
+        "backup": 0.0304,
+        "api": 0.1526,
+        "s3Days": 1.04558,
+        "transfer": 0.96,
+        "ancillary": 0.6
+      },
+      "includingReportedAndReservedTTC": 16
+    },
+    {
+      "photos": 10000,
+      "hours": 108,
+      "averageSqlCpu": 1,
+      "jobStartsPerJob": 1296,
+      "peakObjectsGb": 126.7,
+      "egressGb": 48,
+      "ht": 17.8,
+      "ttc": 21.36,
+      "linesHT": {
+        "sqlCpu": 14.65776,
+        "sqlStorage": 0.03819,
+        "emptyJobs": 0.0591,
+        "derivation": 0.2584,
+        "backup": 0.0304,
+        "api": 0.1526,
+        "s3Days": 1.04558,
+        "transfer": 0.96,
+        "ancillary": 0.6
+      },
+      "includingReportedAndReservedTTC": 24.79
+    },
+    {
+      "photos": 20000,
+      "hours": 108,
+      "averageSqlCpu": 0.25,
+      "jobStartsPerJob": 1296,
+      "peakObjectsGb": 253.4,
+      "egressGb": 88,
+      "ht": 9.11,
+      "ttc": 10.93,
+      "linesHT": {
+        "sqlCpu": 3.66444,
+        "sqlStorage": 0.06169,
+        "emptyJobs": 0.0591,
+        "derivation": 0.5168,
+        "backup": 0.0608,
+        "api": 0.2926,
+        "s3Days": 2.09116,
+        "transfer": 1.76,
+        "ancillary": 0.6
+      },
+      "includingReportedAndReservedTTC": 14.36
+    },
+    {
+      "photos": 20000,
+      "hours": 108,
+      "averageSqlCpu": 0.5,
+      "jobStartsPerJob": 1296,
+      "peakObjectsGb": 253.4,
+      "egressGb": 88,
+      "ht": 12.77,
+      "ttc": 15.33,
+      "linesHT": {
+        "sqlCpu": 7.32888,
+        "sqlStorage": 0.06169,
+        "emptyJobs": 0.0591,
+        "derivation": 0.5168,
+        "backup": 0.0608,
+        "api": 0.2926,
+        "s3Days": 2.09116,
+        "transfer": 1.76,
+        "ancillary": 0.6
+      },
+      "includingReportedAndReservedTTC": 18.76
+    },
+    {
+      "photos": 20000,
+      "hours": 108,
+      "averageSqlCpu": 1,
+      "jobStartsPerJob": 1296,
+      "peakObjectsGb": 253.4,
+      "egressGb": 88,
+      "ht": 20.1,
+      "ttc": 24.12,
+      "linesHT": {
+        "sqlCpu": 14.65776,
+        "sqlStorage": 0.06169,
+        "emptyJobs": 0.0591,
+        "derivation": 0.5168,
+        "backup": 0.0608,
+        "api": 0.2926,
+        "s3Days": 2.09116,
+        "transfer": 1.76,
+        "ancillary": 0.6
+      },
+      "includingReportedAndReservedTTC": 27.55
+    }
+  ],
+  "rehearsal": [
+    {
+      "guests": 5,
+      "photos": 50,
+      "hours": 1,
+      "averageSqlCpu": 0.5,
+      "jobStartsPerJob": 2,
+      "peakObjectsGb": 0.75,
+      "egressGb": 1,
+      "ht": 0.13,
+      "ttc": 0.16,
+      "linesHT": {
+        "sqlCpu": 0.06786,
+        "sqlStorage": 0.00014,
+        "emptyJobs": 0.00009,
+        "derivation": 0.00129,
+        "backup": 0.00015,
+        "api": 0.0133,
+        "s3Days": 0.00002,
+        "transfer": 0.02,
+        "ancillary": 0.03
+      }
+    },
+    {
+      "guests": 10,
+      "photos": 100,
+      "hours": 1,
+      "averageSqlCpu": 0.5,
+      "jobStartsPerJob": 2,
+      "peakObjectsGb": 1.49,
+      "egressGb": 1,
+      "ht": 0.14,
+      "ttc": 0.16,
+      "linesHT": {
+        "sqlCpu": 0.06786,
+        "sqlStorage": 0.00014,
+        "emptyJobs": 0.00009,
+        "derivation": 0.00258,
+        "backup": 0.0003,
+        "api": 0.014,
+        "s3Days": 0.00004,
+        "transfer": 0.02,
+        "ancillary": 0.03
+      }
+    },
+    {
+      "guests": 25,
+      "photos": 250,
+      "hours": 1,
+      "averageSqlCpu": 0.5,
+      "jobStartsPerJob": 2,
+      "peakObjectsGb": 3.73,
+      "egressGb": 1,
+      "ht": 0.14,
+      "ttc": 0.17,
+      "linesHT": {
+        "sqlCpu": 0.06786,
+        "sqlStorage": 0.00014,
+        "emptyJobs": 0.00009,
+        "derivation": 0.00646,
+        "backup": 0.00076,
+        "api": 0.0161,
+        "s3Days": 0.0001,
+        "transfer": 0.02,
+        "ancillary": 0.03
+      }
+    },
+    {
+      "guests": 50,
+      "photos": 500,
+      "hours": 2,
+      "averageSqlCpu": 0.5,
+      "jobStartsPerJob": 2,
+      "peakObjectsGb": 7.46,
+      "egressGb": 1,
+      "ht": 0.22,
+      "ttc": 0.26,
+      "linesHT": {
+        "sqlCpu": 0.13572,
+        "sqlStorage": 0.00029,
+        "emptyJobs": 0.00009,
+        "derivation": 0.01292,
+        "backup": 0.00152,
+        "api": 0.0196,
+        "s3Days": 0.00041,
+        "transfer": 0.02,
+        "ancillary": 0.03
+      }
+    },
+    {
+      "guests": 100,
+      "photos": 1000,
+      "hours": 2,
+      "averageSqlCpu": 0.5,
+      "jobStartsPerJob": 2,
+      "peakObjectsGb": 14.92,
+      "egressGb": 1,
+      "ht": 0.24,
+      "ttc": 0.29,
+      "linesHT": {
+        "sqlCpu": 0.13572,
+        "sqlStorage": 0.00032,
+        "emptyJobs": 0.00009,
+        "derivation": 0.02584,
+        "backup": 0.00304,
+        "api": 0.0266,
+        "s3Days": 0.00082,
+        "transfer": 0.02,
+        "ancillary": 0.03
+      }
+    },
+    {
+      "guests": 200,
+      "photos": 2000,
+      "hours": 3,
+      "averageSqlCpu": 0.5,
+      "jobStartsPerJob": 2,
+      "peakObjectsGb": 29.84,
+      "egressGb": 1,
+      "ht": 0.36,
+      "ttc": 0.43,
+      "linesHT": {
+        "sqlCpu": 0.20358,
+        "sqlStorage": 0.00054,
+        "emptyJobs": 0.00009,
+        "derivation": 0.05168,
+        "backup": 0.00608,
+        "api": 0.0406,
+        "s3Days": 0.00245,
+        "transfer": 0.02,
+        "ancillary": 0.03
+      }
+    }
+  ]
+}
