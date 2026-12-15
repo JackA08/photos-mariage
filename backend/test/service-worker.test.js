@@ -13,7 +13,21 @@ test("activation deletes only stale caches owned by this application", async () 
   );
   const listeners = new Map();
   const deletedCaches = [];
+  const staleCaches = [
+    "photos-mariage-v1-5",
+    "photos-mariage-v2-7-scaleway",
+    "photos-mariage-v2-23-retraits",
+    "photos-mariage-v2-galerie-verrouillee",
+    "photos-mariage-v2-selection-photos"
+  ];
+  let installedCache;
   const context = {
+    // Le navigateur résout les chemins relatifs depuis le service worker.
+    Request: class extends Request {
+      constructor(url, options) {
+        super(new URL(url, "https://gallery.test/service-worker.js"), options);
+      }
+    },
     self: {
       addEventListener(name, callback) {
         listeners.set(name, callback);
@@ -26,16 +40,17 @@ test("activation deletes only stale caches owned by this application", async () 
       skipWaiting() {}
     },
     caches: {
+      async open(name) {
+        installedCache = name;
+        return {
+          async addAll(requests) {
+            assert.ok(requests.length > 0);
+            for (const request of requests) assert.equal(request.cache, "reload");
+          }
+        };
+      },
       async keys() {
-        return [
-          "photos-mariage-v1-5",
-          "photos-mariage-v2-7-scaleway",
-          "photos-mariage-v2-23-retraits",
-          "photos-mariage-v2-galerie-verrouillee",
-          "photos-mariage-v2-selection-photos",
-          "photos-mariage-v2-fin-partage",
-          "another-app-v1"
-        ];
+        return [...staleCaches, installedCache, "another-app-v1"];
       },
       async delete(name) {
         deletedCaches.push(name);
@@ -49,15 +64,15 @@ test("activation deletes only stale caches owned by this application", async () 
 
   vm.runInNewContext(source, context);
 
-  let activation;
-  listeners.get("activate")({
-    waitUntil(promise) {
-      activation = promise;
-    }
-  });
-  await activation;
+  for (const event of ["install", "activate"]) {
+    let task;
+    listeners.get(event)({ waitUntil(promise) { task = promise; } });
+    await task;
+  }
 
-  assert.deepEqual(deletedCaches, ["photos-mariage-v1-5", "photos-mariage-v2-7-scaleway", "photos-mariage-v2-23-retraits", "photos-mariage-v2-galerie-verrouillee", "photos-mariage-v2-selection-photos"]);
+  assert.match(installedCache, /^photos-mariage-/);
+  assert.ok(!staleCaches.includes(installedCache));
+  assert.deepEqual(deletedCaches, staleCaches);
 });
 
 test("service worker leaves cross-origin and signed storage requests out of Cache Storage", () => {

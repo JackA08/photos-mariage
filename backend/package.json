@@ -9,6 +9,7 @@
     "migrate": "node src/db/migrate.js",
     "test": "node --test",
     "check": "node test-support/check-syntax.cjs",
+    "load:uploads": "node test-support/upload-load.cjs",
     "clean:uploads": "node src/clean-uploads.js",
     "process:photos": "node src/process-photos.js",
     "hash:admin": "node src/hash-password.js"
