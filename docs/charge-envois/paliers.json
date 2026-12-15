@@ -1,0 +1,50 @@
+[
+  {
+    "guests": 5,
+    "perGuest": 10,
+    "photos": 50,
+    "simultaneousPerGuest": 1,
+    "durationLimitSeconds": 600,
+    "maxOriginalBytesPerPhoto": 10000000
+  },
+  {
+    "guests": 10,
+    "perGuest": 10,
+    "photos": 100,
+    "simultaneousPerGuest": 1,
+    "durationLimitSeconds": 600,
+    "maxOriginalBytesPerPhoto": 10000000
+  },
+  {
+    "guests": 25,
+    "perGuest": 10,
+    "photos": 250,
+    "simultaneousPerGuest": 1,
+    "durationLimitSeconds": 600,
+    "maxOriginalBytesPerPhoto": 10000000
+  },
+  {
+    "guests": 50,
+    "perGuest": 10,
+    "photos": 500,
+    "simultaneousPerGuest": 1,
+    "durationLimitSeconds": 600,
+    "maxOriginalBytesPerPhoto": 10000000
+  },
+  {
+    "guests": 100,
+    "perGuest": 10,
+    "photos": 1000,
+    "simultaneousPerGuest": 1,
+    "durationLimitSeconds": 600,
+    "maxOriginalBytesPerPhoto": 10000000
+  },
+  {
+    "guests": 200,
+    "perGuest": 10,
+    "photos": 2000,
+    "simultaneousPerGuest": 1,
+    "durationLimitSeconds": 600,
+    "maxOriginalBytesPerPhoto": 10000000
+  }
+]

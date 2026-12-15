@@ -52,6 +52,8 @@ horaires avec décalages et journalisation.
 
 ## Charge locale
 
+Le banc de charge de l’issue #21 mesure en complément le parcours d’envoi complet pour 10, 25 et 50 invités. [Rapport comparatif](RAPPORT-CHARGE-ENVOIS.md)
+
 Chaque ligne simule un lot de clients adressant des requêtes à l’API sans
 temps de lecture humain. Le stockage des liens retournés est simulé en
 mémoire, le pool PostgreSQL local a 8 connexions. Les mesures dépendent de la

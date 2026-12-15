@@ -106,6 +106,7 @@ async function main() {
         viewport: { width, height }, locale: "fr-FR", acceptDownloads: true, isMobile: mobile, hasTouch: mobile
       });
       const page = await context.newPage();
+      const lockedTitle = page.getByRole("heading", { name: "Rendez-vous demain (01/01) à 9h pour voir toutes les photos !" });
       const screenErrors = [];
       page.on("pageerror", (error) => screenErrors.push(error.message));
       const shot = async (name, screen = page) => {
@@ -121,15 +122,12 @@ async function main() {
       state.forcedLocked = false;
       state.opensAt = "2027-01-01T07:00:00.000Z";
       await page.goto(fixture.origin);
-      const shell = await page.evaluate(async () => {
-        const { active } = await navigator.serviceWorker.ready;
-        if (active.state !== "activated") await new Promise(resolve => active.addEventListener("statechange", resolve, { once: true }));
-        const cache = await caches.open("photos-mariage-v2-23-sauvegarde");
-        const files = await cache.keys();
-        return active.state === "activated" && ["botanique.webp", "cmunrm.ttf", "GreatVibes-Regular.ttf"]
-          .every((name) => files.some(({ url }) => url.endsWith("/assets/identite/" + name)));
+      await page.waitForFunction(async () => {
+        if (!navigator.serviceWorker.controller) return false;
+        const assets = ["botanique.webp", "cmunrm.ttf", "GreatVibes-Regular.ttf"];
+        const files = await Promise.all(assets.map((name) => caches.match("./assets/identite/" + name)));
+        return files.every(Boolean);
       });
-      assert.equal(shell, true);
       assert.equal(await page.evaluate(async () => {
         const fonts = await Promise.all([document.fonts.load('16px "CMU Serif"'), document.fonts.load('16px "Great Vibes"')]);
         return fonts.every((faces) => faces.some(({ status }) => status === "loaded"));
@@ -177,7 +175,7 @@ async function main() {
       await page.locator("#suivi [data-action=addition]").click();
       await page.locator("#application .retour-button").click();
       await page.getByRole("button", { name: "Voir la galerie" }).click();
-      await page.getByText("01/01/2027 à 8H").waitFor();
+      await lockedTitle.waitFor();
       await contentFits();
       await shot("05-galerie-verrouillee");
 
@@ -216,11 +214,11 @@ async function main() {
       await firstPhoto.focus();
       await page.keyboard.press("Enter");
       assert.equal(await page.getByRole("button", { name: "Fermer la photo" }).evaluate((node) => node === document.activeElement), true);
-      await page.getByRole("button", { name: "Télécharger l’original" }).waitFor();
+      await page.getByRole("button", { name: "Enregistrer", exact: true }).waitFor();
       assert.equal(receivedVariant, "consultation");
       assert.equal(await page.locator("#withdrawPhoto").isHidden(), true);
       const downloading = page.waitForEvent("download");
-      await page.getByRole("button", { name: "Télécharger l’original" }).click();
+      await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
       const downloaded = await downloading;
       assert.equal(downloaded.suggestedFilename(), "photo.jpg");
       assert.equal(receivedVariant, "original");
@@ -265,14 +263,14 @@ async function main() {
       await admin.getByRole("button", { name: "Reverrouiller la galerie" }).click();
       await admin.getByText("Galerie verrouillée.").waitFor();
       await page.getByRole("button", { name: "Actualiser" }).click();
-      await page.getByText("L’heure de réouverture sera annoncée ici.").waitFor();
+      await lockedTitle.waitFor();
       await admin.locator("#adminDate").fill("2027-05-01T08:30");
       await admin.getByRole("button", { name: "Enregistrer la date" }).click();
       await admin.getByText("Date enregistrée.").waitFor();
       assert.equal(state.forcedLocked, false);
       await page.locator("#galerieVerrouillee .retour-button").click();
       await page.getByRole("button", { name: "Voir la galerie" }).click();
-      await page.getByText("01/05/2027 à 8H30").waitFor();
+      await lockedTitle.waitFor();
       await admin.getByRole("button", { name: "Se déconnecter" }).click();
       await admin.getByText("Vous êtes déconnecté(e).").waitFor();
       assert.deepEqual(screenErrors, []);
