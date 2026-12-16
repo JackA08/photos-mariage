@@ -197,3 +197,125 @@ small {
   overflow-wrap: anywhere;
   color: #716b77;
 }
+.tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.tools > * {
+  font-size: 12px;
+  padding: 7px 4px;
+  text-align: center;
+}
+#manageFonts,
+#stack button {
+  width: 100%;
+  margin: 3px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#stack button {
+  text-align: left;
+  font-size: 13px;
+}
+#fontDialog {
+  border: 0;
+  border-radius: 16px;
+  width: min(640px, 85vw);
+  padding: 26px;
+  color: inherit;
+}
+#fontDialog::backdrop {
+  background: #24182166;
+}
+#fontDialog form,
+.face button {
+  float: right;
+}
+#fontDialog h2 {
+  margin-top: 5px;
+}
+.face {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.face strong {
+  font: 600 13px system-ui;
+}
+.face div {
+  font-size: 26px;
+  margin-top: 8px;
+}
+.warning,
+.safe {
+  display: block;
+  font-size: 12px;
+}
+.warning {
+  color: #96500f;
+}
+.safe {
+  color: #276455;
+}
+#box.graphic {
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+#box.graphic[hidden] {
+  pointer-events: none;
+}
+#panel label.button {
+  color: var(--wine);
+  text-align: center;
+}
+#alpha {
+  padding: 0;
+}
+.unavailable {
+  display: block;
+  color: #a42344;
+  font-size: 12px;
+}
+#origin {
+  margin: 6px 0;
+  color: #706b71;
+}
+#stack {
+  max-height: 210px;
+  overflow: auto;
+}
+#stack button {
+  padding: 5px 8px;
+}
+header .button {
+  width: auto;
+  margin: 0;
+  font: inherit;
+}
+header {
+  white-space: nowrap;
+  gap: 7px;
+}
+header #status {
+  min-width: 100px;
+  white-space: normal;
+}
+#stack .primary {
+  background: #80213a;
+  color: white;
+}
+#panel label:has(#f-font-family) {
+  grid-column: 1/-1;
+}
+#panel small span {
+  margin-top: 3px;
+}
+#panel input[type="file"] {
+  font-size: 12px;
+}
+#fontDialog form button {
+  margin-left: 10px;
+}

@@ -42,14 +42,20 @@ const fields = {
     ),
   ),
 };
-let project = {
-  version: 1,
-  base: "4279f88",
-  rules: { all: {} },
-  assets: {},
-  references: {},
+let project = blank();
+// Décalages déjà présents sur main. Un réglage remplace la valeur, sans addition.
+const offsets = {
+  "#accueil": { x: -1.22, y: 15.8 },
+  "#accueil::before": { y: -22 },
+  "#accueil::after": { x: 10 },
+  "#accueil > div:nth-child(2) > span:nth-child(1)": { rotate: 98.79 },
+  "#accueil > div:nth-child(3)": { y: 17 },
+  "#accueil > p:nth-child(4)": { y: 6 },
+  "#accueil > #accueil-title": { y: 4 },
+  "#accueil > div:nth-child(6)": { y: 2 },
 };
 let doc,
+  fontSheet,
   style,
   db,
   selected = "",
@@ -64,6 +70,7 @@ const pseudo = (key) => (key.includes("::") ? "::" + key.split("::")[1] : null);
 const computed = (key) =>
   frame.contentWindow.getComputedStyle(target(key), pseudo(key));
 const effective = (key, s = size()) => ({
+  ...(project.legacy ? {} : offsets[key]),
   ...project.rules.all[key],
   ...project.rules[s]?.[key],
 });
@@ -85,7 +92,10 @@ function directText(el) {
   return [...el.childNodes].filter((n) => n.nodeType === 3 && n.data.trim());
 }
 function css(live = false) {
-  let out = "";
+  let out =
+    (live ? "" : fontCSS(false)) +
+    (project.legacy ? legacyCSS : "") +
+    layerCSS(live);
   for (const s of [
     "all",
     ...Object.keys(project.rules).filter((k) => k !== "all"),
@@ -94,10 +104,13 @@ function css(live = false) {
     for (const [key, rule] of Object.entries(project.rules[s])) {
       const r = effective(key, s),
         props = {};
+      block += replacementCSS(key, rule, live, s);
       for (const [p, v] of Object.entries(rule)) {
         if (p === "x" || p === "y")
           props.translate = (r.x || 0) + "px " + (r.y || 0) + "px";
         else if (p === "rotate") props.rotate = v + "deg";
+        else if (p === "hidden") props.visibility = v ? "hidden" : "visible";
+        else if (p === "opacity") props.opacity = v;
         else if (p === "image") {
           const url = 'url("' + (live ? project.assets[v] : v) + '")';
           if (
@@ -139,7 +152,20 @@ function css(live = false) {
   return out;
 }
 function apply() {
+  syncLayers();
+  const faces = fontCSS(true);
+  if (fontSheet.textContent !== faces) fontSheet.textContent = faces;
   style.textContent = "html { scrollbar-width: none }\n" + css(true);
+  // Le symbole historique reste le SVG de la PR 34. Conserver un autre
+  // libellé personnalisé V1, y compris si son auteur a vidé le champ.
+  const ornament = doc.querySelector("#accueil .ornament");
+  const heart = ornament.querySelector("svg");
+  const label = effective(selector(ornament)).text;
+  const custom =
+    label !== undefined && !/^[♥❤][\uFE0E\uFE0F]?$/u.test(label.trim());
+  heart.style.display = custom ? "none" : "";
+  if (ornament.firstChild.nodeType === 3) ornament.firstChild.remove();
+  if (custom) ornament.prepend(doc.createTextNode(label));
   for (const [node, value] of originals)
     if (node.isConnected) {
       if (node.nodeType === 3) node.data = value;
@@ -151,7 +177,7 @@ function apply() {
   ])) {
     const el = target(key),
       { text } = effective(key);
-    if (!el || text === undefined) continue;
+    if (!el || text === undefined || el.matches("#accueil .ornament")) continue;
     if (el.tagName === "INPUT") {
       originals.set(el, el.placeholder);
       el.placeholder = text;
@@ -194,16 +220,22 @@ function remember() {
   future.length = 0;
 }
 function commit() {
+  $("origin").textContent = project.legacy
+    ? "Reprise V1 · cœur SVG"
+    : "Accueil PR 34";
+  refreshFonts();
   apply();
   inspect();
   layers();
   save();
 }
 function change(values, record = true) {
+  if (graphic()?.locked) return;
   if (record) remember();
   const s = scope(),
     group = { ...project.rules[s] };
   if (values) group[selected] = { ...group[selected], ...values };
+  else if (graphic() && s === "all") group[selected] = { ...graphic().initial };
   else delete group[selected];
   project = { ...project, rules: { ...project.rules, [s]: group } };
   if (record) commit();
@@ -290,7 +322,13 @@ window.navigate = navigate;
 scene.onchange = () => navigate(scene.value);
 function outline() {
   const el = selected && target(selected);
-  box.hidden = !editing || !el || !!pseudo(selected);
+  box.classList.toggle("graphic", !!graphic());
+  box.hidden =
+    !editing ||
+    !el ||
+    !!pseudo(selected) ||
+    !!graphic()?.locked ||
+    !!effective(selected).hidden;
   if (box.hidden) return;
   const r = el.getBoundingClientRect();
   box.hidden = r.bottom < 0 || r.top > sizes()[1];
@@ -320,6 +358,7 @@ function select(key) {
   layers();
 }
 function layers() {
+  stackList();
   $("layers").replaceChildren();
   const root = $("scene").value,
     section = doc.getElementById(root);
@@ -337,11 +376,16 @@ function layers() {
       layer(k, p === "before" ? "Botanique · haut" : "Botanique · bas");
   }
   for (const el of [section, ...section.querySelectorAll("*")]) {
-    if (!el.getClientRects().length || el.tagName === "BR") continue;
+    if (
+      el.closest("[data-og-layer],svg") ||
+      !el.getClientRects().length ||
+      el.tagName === "BR"
+    )
+      continue;
     const key = selector(el);
     layer(
       key,
-      (Object.keys(effective(key)).length ? "• " : "") +
+      (project.rules.all[key] || project.rules[size()]?.[key] ? "• " : "") +
         (el.id || el.classList[0] || el.localName) +
         " " +
         directText(el)
@@ -364,7 +408,8 @@ function resize(w, h) {
     width: num(Math.max(1, w)) + "px",
     height: num(Math.max(1, h)) + "px",
   };
-  if (target(selected).tagName === "IMG") result["object-fit"] = "contain";
+  if (!graphic() && target(selected).tagName === "IMG")
+    result["object-fit"] = "contain";
   return result;
 }
 function inspect() {
@@ -385,11 +430,16 @@ function inspect() {
   const r = effective(selected),
     c = computed(selected),
     g = geometry(el);
-  make("small", panel, selected);
+  const added = graphic();
+  if (added) {
+    layerControls(added, r);
+    if (added.locked) return;
+  } else make("small", panel, selected);
+  opacityControl(r);
   if (project.rules[size()]?.[selected])
     make("small", panel, "Ajustement présent à " + size() + " · prioritaire");
   button(panel, "Réinitialiser", () => change(null));
-  if (!pseudo(selected) && !el.matches("section"))
+  if (!added && !pseudo(selected) && !el.matches("section"))
     button(panel, "Parent", () => select(selector(el.parentElement)));
   if (!pseudo(selected)) {
     for (const [axis, center, extent] of [
@@ -402,8 +452,12 @@ function inspect() {
     }
   }
   const nodes = directText(el);
+  if (el.matches("#accueil .ornament"))
+    make("small", panel, "Cœur SVG doré · couleur modifiable");
+  if (!added && !pseudo(selected)) replacementControl(el, r);
   if (
     !pseudo(selected) &&
+    !el.matches("#accueil .ornament") &&
     (nodes.length || r.text !== undefined || el.tagName === "INPUT")
   ) {
     make("h2", panel, "Texte");
@@ -432,7 +486,7 @@ function inspect() {
   upload.accept = accept;
   upload.id = "image";
   upload.onchange = () => readImage(upload, false);
-  const isImage = el.tagName === "IMG" || pseudo(selected);
+  const isImage = !added && (el.tagName === "IMG" || pseudo(selected));
   if (isImage)
     make(
       "small",
@@ -441,6 +495,7 @@ function inspect() {
     );
   let grid;
   for (const [p, label] of Object.entries(fields)) {
+    if (added && p === "font-family") break;
     const title = {
       x: "Géométrie · px",
       "font-family": "Typographie",
@@ -471,7 +526,10 @@ function inspect() {
     }
     input.value = value;
     input.title = value;
-    if (p === "font-family") input.setAttribute("list", "fonts");
+    if (p === "font-family") {
+      input.setAttribute("list", "fonts");
+      warnFonts(input.parentElement, value);
+    }
     input.onchange = () => {
       let v = input.value.trim();
       if (numeric) return change({ [p]: Number(v) });
@@ -504,8 +562,10 @@ function begin(e, kind) {
   const inside = e.view === frame.contentWindow;
   if (inside) {
     if (!e.target.closest("main > section")) return;
-    select(selector(e.target));
+    const el = e.target.closest("svg")?.parentElement || e.target;
+    select(selector(el));
   }
+  if (graphic()?.locked) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   e.target.setPointerCapture(e.pointerId);
@@ -554,7 +614,7 @@ function move(e) {
     change(
       resize(
         w,
-        target(selected).tagName === "IMG" || e.shiftKey
+        (!graphic() && target(selected).tagName === "IMG") || e.shiftKey
           ? (w * g.h) / g.w
           : g.h + dy,
       ),
@@ -569,6 +629,7 @@ function end() {
 }
 function interact(value) {
   editing = value;
+  apply();
   $("edit").classList.toggle("primary", value);
   $("play").classList.toggle("primary", !value);
   select("");
@@ -577,7 +638,13 @@ $("edit").onclick = () => interact(true);
 $("play").onclick = () => interact(false);
 function bind() {
   doc = frame.contentDocument;
+  setupFonts();
+  box.onpointerdown = (e) => {
+    if (e.target === box && graphic()) begin(e, "move");
+  };
+  fontSheet = make("style", doc.head);
   style = make("style", doc.head);
+  doc.fonts.addEventListener("loadingdone", outline);
   doc.addEventListener("pointerdown", (e) => begin(e, "move"), true);
   doc.addEventListener(
     "click",
@@ -616,8 +683,16 @@ function bind() {
   restore(project);
 }
 function restore(data) {
-  const { version, base, rules, assets, references, view } = data;
-  project = { version, base, rules, assets, references };
+  const { rules, assets, references, view } = data;
+  project = {
+    ...blank(),
+    rules,
+    assets,
+    references,
+    layers: data.layers || [],
+    fonts: data.fonts || [],
+    legacy: data.version === 1 || !!data.legacy,
+  };
   if (view) {
     dimensions(view.size);
     for (const id of ["mode", "opacity", "scope"]) $(id).value = view[id];
@@ -643,11 +718,12 @@ function readImage(input, reference) {
     }
     if (
       id !== scene.value ||
-      (!reference && (key !== selected || s !== scope()))
+      ((reference === false || reference === "replace") &&
+        (key !== selected || s !== scope() || graphic()?.locked))
     )
       return;
     remember();
-    if (reference) {
+    if (reference === true) {
       project = {
         ...project,
         references: { ...project.references, [id]: img.src },
@@ -661,17 +737,39 @@ function readImage(input, reference) {
         name = "image-" + i++ + "." + types[f.type];
       } while (project.assets[name]);
       project = { ...project, assets: { ...project.assets, [name]: img.src } };
-      change(
-        {
-          image: name,
-          ...(target(key).tagName === "IMG" ? { "object-fit": "contain" } : {}),
-        },
-        false,
-      );
+      if (reference === "layer" || reference === "background") {
+        if (!editing) interact(true);
+        createLayer(
+          name,
+          f.name,
+          reference === "background",
+          img.naturalWidth / img.naturalHeight || 1,
+        );
+      } else if (reference === "replace") change({ replacement: name }, false);
+      else
+        change(
+          {
+            image: name,
+            ...(!graphic() && target(key).tagName === "IMG"
+              ? { "object-fit": "contain" }
+              : {}),
+          },
+          false,
+        );
     }
     commit();
   };
   reader.readAsDataURL(f);
+}
+for (const id of ["branch", "gold"])
+  $(id).onclick = () =>
+    insertPreset(id === "branch").catch(() => alert("Décor indisponible"));
+for (const [id, kind] of [
+  ["addLayer", "layer"],
+  ["addBackground", "background"],
+]) {
+  $(id).accept = accept;
+  $(id).onchange = () => readImage($(id), kind);
 }
 $("ref").accept = accept;
 $("ref").onchange = () => readImage($("ref"), true);
@@ -688,14 +786,16 @@ function validate(data) {
   for (const map of [data.rules, data.rules.all, data.references, data.assets])
     check(map && typeof map === "object" && !Array.isArray(map));
   check(
-    data.version === 1 &&
+    ((data.version === 1 && data.base === "4279f88") ||
+      (data.version === 2 && data.base === "576ea99")) &&
       ["all", "size"].includes(data.view.scope) &&
       ["over", "off", "side"].includes(data.view.mode) &&
-      data.base === project.base &&
       data.rules.all &&
       validSize(data.view.size) &&
       screens.includes(data.view.scene),
   );
+  if (data.version === 2) validateV2(data, check, screens);
+  else check(!data.layers && !data.fonts);
   for (const [name, url] of Object.entries(data.assets))
     check(/^image-\d+\.(png|jpeg|webp|svg)$/.test(name) && image(url));
   for (const [id, url] of Object.entries(data.references))
@@ -711,7 +811,16 @@ function validate(data) {
           ),
       );
       for (const [p, v] of Object.entries(rule)) {
-        if (p === "image")
+        if (p === "hidden") check(typeof v === "boolean");
+        else if (p === "opacity")
+          check(
+            typeof v === "string" &&
+              Number(v) >= 0 &&
+              Number(v) <= 1 &&
+              validCss(p, v),
+          );
+        else if (p === "replacement" && v === null) continue;
+        else if (p === "image" || p === "replacement")
           check(typeof v === "string" && Object.hasOwn(data.assets, v));
         else if (p === "text") check(typeof v === "string");
         else if (p === "relative") check(v === true);
@@ -729,12 +838,23 @@ $("open").onchange = async (e) => {
   e.target.value = "";
   if (!file) return;
   try {
-    const data = JSON.parse(await file.text());
+    let data;
+    if (file.name.toLowerCase().endsWith(".zip")) {
+      const response = await fetch("/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/zip" },
+        body: file,
+      });
+      if (!response.ok) throw Error();
+      data = await response.json();
+    } else data = JSON.parse(await file.text());
     validate(data);
+    for (const font of data.fonts || [])
+      await new FontFace(font.family, 'url("' + font.data + '")').load();
     remember();
     restore(data);
   } catch {
-    alert("Projet JSON incompatible ou incomplet");
+    alert("Projet JSON ou ZIP incompatible ou incomplet");
   }
 };
 function download(blob, name) {
@@ -758,13 +878,25 @@ function exported() {
     }
   const used = new Set(
     Object.values(project.rules).flatMap((group) =>
-      Object.values(group).map((r) => r.image),
+      Object.values(group).flatMap((r) => [r.image, r.replacement]),
     ),
   );
+  for (const l of project.layers) {
+    used.add(l.asset);
+    diff.push(l.screen + " · " + l.name + " · " + l.id + " · " + l.asset);
+  }
+  for (const f of project.fonts)
+    diff.push(f.name + " → " + f.family + " · " + f.file);
   const assets = Object.fromEntries(
     Object.entries(project.assets).filter(([k]) => used.has(k)),
   );
-  return { ...snapshot(), assets, css: css(), diff: diff.join("\n") };
+  return {
+    ...snapshot(),
+    assets,
+    html: exportHTML(),
+    css: css(),
+    diff: diff.join("\n"),
+  };
 }
 $("json").onclick = () =>
   download(
@@ -824,13 +956,7 @@ $("clear").onclick = () => {
   )
     return;
   remember();
-  project = {
-    version: 1,
-    base: project.base,
-    rules: { all: {} },
-    references: {},
-    assets: {},
-  };
+  project = blank();
   $("scope").value = "all";
   $("mode").value = "off";
   navigate("accueil");

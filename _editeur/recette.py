@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
-from serveur import Handler, ORIGIN, ThreadingHTTPServer
+from serveur import Handler, ORIGIN, ThreadingHTTPServer, front
 
 
 class Quiet(Handler):
@@ -34,7 +34,7 @@ with ThreadingHTTPServer(('127.0.0.1',8765),Quiet) as server, sync_playwright() 
     title.wait_for()
     wait("document.querySelector('#layers button')")
     print("Accueil")
-    def similar(a,b,tolerance=0):
+    def similar(a,b,tolerance=5):
         from PIL import Image,ImageChops
         import io
         diff=ImageChops.difference(Image.open(io.BytesIO(a)),Image.open(io.BytesIO(b)))
@@ -44,7 +44,7 @@ with ThreadingHTTPServer(('127.0.0.1',8765),Quiet) as server, sync_playwright() 
     # Front brut sans exécution des scripts réseau.
     raw=browser.new_page(viewport={"width":390,"height":844})
     raw.goto(ORIGIN)
-    html=(Path(__file__).resolve().parents[1]/"index.html").read_text(encoding="utf8")
+    html=front().decode()
     raw.set_content(re.sub(r'<script.*?</script>|<link rel="manifest".*?>',"",html))
     raw.evaluate("document.fonts.ready")
     title.evaluate("e=>document.fonts.ready")

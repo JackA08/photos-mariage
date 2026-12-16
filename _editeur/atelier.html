@@ -3,8 +3,10 @@
   <head>
     <link rel="icon" href="data:," />
     <meta charset="utf-8" />
-    <title>O&G · Atelier graphique</title>
+    <title>O&G · Atelier V2</title>
     <link rel="stylesheet" href="/atelier.css" />
+    <script defer src="/calques.js"></script>
+    <script defer src="/polices.js"></script>
     <script defer src="/atelier.js"></script>
   </head>
   <body>
@@ -15,10 +17,10 @@
       <option>Arial</option>
     </datalist>
     <header>
-      <strong>O&G</strong> Atelier graphique <span id="status">Local</span>
+      <strong>O&G</strong> Atelier V2 <span id="status">Local</span>
       <button id="undo">↶ Annuler</button><button id="redo">↷ Rétablir</button>
       <label class="button"
-        >Importer<input hidden type="file" id="open" accept=".json"
+        >Importer<input hidden type="file" id="open" accept=".json,.zip"
       /></label>
       <button id="json">Projet JSON</button
       ><button id="zip" class="primary">Exporter le ZIP ↓</button>
@@ -31,6 +33,22 @@
           <option value="galerie">Galerie ouverte</option>
           <option value="galerieVerrouillee">Galerie verrouillée</option>
         </select>
+        <h2>Composer</h2>
+        <div class="tools">
+          <label class="button"
+            >＋ Calque<input type="file" id="addLayer" hidden
+          /></label>
+          <label class="button"
+            >＋ Fond<input type="file" id="addBackground" hidden
+          /></label>
+        </div>
+        <div class="tools">
+          <button id="gold">Filet doré</button
+          ><button id="branch">Branche</button>
+        </div>
+        <button id="manageFonts">Polices et aperçus</button>
+        <small id="origin"></small>
+        <div id="stack"></div>
         <h2>Fenêtre mobile</h2>
         <select id="preset">
           <option>360x800</option>
@@ -113,5 +131,33 @@
         <div id="panel"></div>
       </aside>
     </main>
+    <dialog id="fontDialog">
+      <form method="dialog"><button>Fermer</button></form>
+      <h2>Bibliothèque typographique</h2>
+      <label class="button"
+        >Importer une police<input
+          hidden
+          id="uploadFont"
+          type="file"
+          accept=".ttf,.otf,.woff,.woff2"
+      /></label>
+      <label
+        >Texte d’aperçu<input
+          id="sample"
+          value="O&amp;G · Partagez vos souvenirs"
+      /></label>
+      <label
+        >Vérifier une famille locale<input
+          id="localFont"
+          placeholder="Nom exact de la famille"
+      /></label>
+      <p class="warning">
+        Les polices système peuvent être remplacées sur un autre appareil.
+        Importez uniquement des polices dont vous pouvez redistribuer les
+        fichiers.
+      </p>
+      <div id="fontList"></div>
+    </dialog>
+    <style id="fontStyle"></style>
   </body>
 </html>

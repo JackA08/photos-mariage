@@ -15,8 +15,9 @@ HOST = '127.0.0.1:8765'
 ORIGIN = 'http://' + HOST
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
           "img-src 'self' data: blob:; frame-src 'self'; frame-ancestors 'self'; "
-          "font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'")
+          "font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'")
 FILES = {'/': HERE/'atelier.html', '/atelier.css': HERE/'atelier.css',
+         '/calques.js': HERE/'calques.js', '/polices.js': HERE/'polices.js',
          '/atelier.js': HERE/'atelier.js', '/demo.js': HERE/'demo.js',
          '/style.css': ROOT/'style.css', '/gallery-ui.js': ROOT/'gallery-ui.js'}
 for asset in (ROOT/'assets').rglob('*'):
@@ -24,8 +25,21 @@ for asset in (ROOT/'assets').rglob('*'):
         FILES['/' + asset.relative_to(ROOT).as_posix()] = asset
 
 
+def stylesheet():
+    """Bloc repris de main 576ea99, sans accumuler les correctifs de la PR 33."""
+    css = (ROOT/'style.css').read_text(encoding='utf8')
+    if '/* Accueil uniquement' not in css:
+        start = css.index('.screen--home {\n  padding-top:')
+        end = css.index('.screen--identity {', start)
+        css = css[:start] + (HERE/'accueil.css').read_text(encoding='utf8') + '\n' + css[end:]
+    return css.encode()
+
+
 def front():
     html = (ROOT/'index.html').read_text(encoding='utf8')
+    heart = (HERE/'coeur.html').read_text(encoding='utf8').strip()
+    html = html.replace('<div class="ornament" aria-hidden="true">♥</div>', heart, 1) if 'class="ornament" aria-hidden="true"><svg' not in html else html
+    html = html.replace("default-src 'self';", "default-src 'self'; font-src 'self' data:;")
     html = re.sub(r' *<(?:meta name="og-[^>]+|link rel="manifest"[^>]+)>', '', html)
     # Liste fermée des scripts exécutés, même si index.html évolue.
     html = re.sub(r'<script\b.*?</script>', '', html, flags=re.S | re.I)
@@ -48,6 +62,12 @@ def archive(project):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('projet.json', json.dumps(project, ensure_ascii=False, indent=2))
+        z.writestr('integration.html', project['html'])
+        for font in project['fonts']:
+            name = font['file']
+            if not re.fullmatch(r'font-[a-f0-9-]+\.(ttf|otf|woff2?)', name):
+                raise ValueError()
+            z.writestr(name, base64.b64decode(font['data'].split(',', 1)[1], validate=True))
         z.writestr('propositions.css', project['css'])
         z.writestr('differences.txt', project['diff'])
         for name, url in project['assets'].items():
@@ -71,6 +91,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get('Host') != HOST:
             return self.send_error(403)
+        if self.path == '/style.css':
+            return self.reply(stylesheet(), 'text/css; charset=utf-8')
         if self.path == '/front':
             return self.reply(front(), 'text/html; charset=utf-8')
         if re.fullmatch('/photo/[0-7]', self.path):
@@ -83,15 +105,23 @@ class Handler(BaseHTTPRequestHandler):
                                        '.webp': 'image/webp'}[file.suffix])
 
     def do_POST(self):
-        if (self.path != '/zip' or self.headers.get('Host') != HOST or
-                self.headers.get('Origin') != ORIGIN or self.headers.get('Content-Type') != 'application/json'):
+        if (self.path not in ('/zip', '/import') or self.headers.get('Host') != HOST or
+                self.headers.get('Origin') != ORIGIN or self.headers.get('Content-Type') != ('application/json' if self.path == '/zip' else 'application/zip')):
             return self.send_error(403)
         try:
             size = int(self.headers['Content-Length'])
             if not 0 < size <= 128*1024**2:
                 return self.send_error(413)
-            data = archive(json.loads(self.rfile.read(size)))
-        except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+            body = self.rfile.read(size)
+            if self.path == '/import':
+                # Ne jamais extraire les chemins d'une archive importée sur le disque.
+                with zipfile.ZipFile(io.BytesIO(body)) as z:
+                    info = z.getinfo('projet.json')
+                    if info.file_size > 128*1024**2 or z.namelist().count('projet.json') != 1:
+                        raise ValueError()
+                    return self.reply(z.read(info), 'application/json')
+            data = archive(json.loads(body))
+        except (zipfile.BadZipFile, RuntimeError, EOFError, ValueError, KeyError, TypeError, IndexError, AttributeError):
             return self.send_error(400)
         self.reply(data, 'application/zip')
 
