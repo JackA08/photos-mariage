@@ -33,6 +33,20 @@
       </div>
     </section>
 
+    <section id="recette" class="container screen--identity" aria-labelledby="recette-title" hidden>
+      <span class="paper-flourish" aria-hidden="true"></span>
+      <div class="monogram" aria-hidden="true">O<span>&amp;</span>G</div>
+      <div class="ornament" aria-hidden="true">♥</div>
+      <h1 id="recette-title" tabindex="-1">Fin des tests<br>du 19 décembre</h1>
+      <p>Sur ce navigateur, O&amp;G oubliera votre prénom et votre nom, remettra les compteurs à zéro et effacera les reçus de test. Vous perdrez la possibilité de retirer ces photos de la galerie.</p>
+      <p>Vos photos resteront sur Scaleway et dans votre photothèque.</p>
+      <div class="home-actions">
+        <button type="button" class="big-button primary" id="confirmReset">Je confirme la réinitialisation</button>
+        <button type="button" class="big-button" id="cancelReset">Annuler et revenir à l’accueil</button>
+        <p id="resetNotice" role="alert"></p>
+      </div>
+    </section>
+
     <section id="identification" class="container screen--identity" aria-labelledby="identification-title" hidden>
       <span class="paper-flourish" aria-hidden="true"></span>
       <div class="monogram" aria-hidden="true">O<span>&amp;</span>G</div>
@@ -110,9 +124,6 @@
       </div>
       <div class="notice"><img class="icon" src="./assets/icone-info.svg" alt=""><p>L’envoi se poursuit tant que l’application reste ouverte et dispose d’une connexion internet.</p></div>
       <p id="trackingNotice" role="status"></p>
-      <button type="button" class="retour-button" data-action="reset-tests" hidden style="width:auto;padding:0.65rem 1rem;margin-top:1rem">
-        Réinitialiser les photos de test sur cet appareil
-      </button>
     </section>
 
     <section id="galerieVerrouillee" class="container screen--locked" aria-labelledby="galerieVerrouillee-title" hidden>

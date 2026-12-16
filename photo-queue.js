@@ -1,6 +1,7 @@
 "use strict";
 
 (() => {
+  const uploadLock = "og-uploads";
   const limits = { bytes: 52_428_800, timeout: 120_000 };
   const supported = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
   const extensions = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png",
@@ -19,12 +20,18 @@
   const retryDelay = (attempt, status) =>
     [429, 503].includes(status) ? serverPause(attempt) : quickPause(attempt);
 
-  function openDatabase(onBlocked) {
+  function openDatabase(onBlocked, failIfBlocked = false) {
     return new Promise((resolve, reject) => {
       const open = indexedDB.open("PhotosInvitesDB", 3);
-      open.onblocked = onBlocked;
+      let blocked = false;
+      open.onblocked = () => {
+        if (!failIfBlocked) return onBlocked();
+        blocked = true;
+        reject(new Error("Ouverture bloquée"));
+      };
       open.onerror = () => reject(open.error);
       open.onupgradeneeded = (event) => {
+        if (blocked) return open.transaction.abort();
         const db = open.result;
         const tx = open.transaction;
         const photos = db.objectStoreNames.contains("photos")
@@ -69,7 +76,7 @@
           current.continue();
         };
       };
-      open.onsuccess = () => resolve(open.result);
+      open.onsuccess = () => blocked ? open.result.close() : resolve(open.result);
     });
   }
 
@@ -372,7 +379,7 @@
         if (!acquired) controller.abort();
       }, 10_000);
       try {
-        await navigator.locks.request("og-uploads", { signal: controller.signal }, async () => {
+        await navigator.locks.request(uploadLock, { signal: controller.signal }, async () => {
           acquired = true;
           clearTimeout(deadline);
           waitingForLock = null;
@@ -418,8 +425,16 @@
         const results = await Promise.allSettled(recent.flat().slice(0, 6).map(async (receipt) => {
           const state = await api.getProcessingStatus(receipt.photoId, receipt.uploadId);
           if (state.durable && state.status !== receipt.status) {
-            await write(db, ["receipts"], (tx) =>
-              tx.objectStore("receipts").put({ ...receipt, status: state.status }));
+            // Une réponse tardive ne doit pas recréer un reçu effacé.
+            await write(db, ["receipts"], (tx) => {
+              const store = tx.objectStore("receipts");
+              const current = store.get(receipt.photoId);
+              current.onsuccess = () => {
+                if (current.result && current.result.uploadId === receipt.uploadId) {
+                  store.put({ ...current.result, status: state.status });
+                }
+              };
+            });
           }
         }));
         if (results.length) schedulePoll();
@@ -467,18 +482,8 @@
     }
 
     return {
-      async start({ resetTests = false } = {}) {
+      async start() {
         db = await openDatabase(() => onError("Fermez les autres onglets de l’application, puis réessayez."));
-        if (resetTests) {
-          // Exécuté uniquement après confirmation par l'utilisateur et
-          // rechargement de la page : aucun transfert de l'ancien onglet.
-          await write(db, ["photos", "queueStates", "receipts"], (tx) => {
-            tx.objectStore("photos").clear();
-            tx.objectStore("queueStates").clear();
-            tx.objectStore("receipts").clear();
-          });
-          localWriteCooldown.clear();
-        }
         db.onversionchange = () => {
           db.close();
           db = null;
@@ -509,5 +514,50 @@
     };
   }
 
-  window.OGPhotoQueue = Object.freeze({ create });
+  // Retirer ce bloc et son export après la recette. Minuit à Paris (UTC+1).
+  const testsEnabled = () => new URLSearchParams(location.search).get("test") === "1" &&
+    Date.now() < Date.parse("2026-12-31T00:00:00+01:00");
+
+  async function resetTests() {
+    if (!testsEnabled()) return "expired";
+    if (!navigator.locks?.request) return "unsupported";
+    return navigator.locks.request(uploadLock, { ifAvailable: true }, async lock => {
+      if (!lock) return "busy";
+      const db = await openDatabase(null, true);
+      try {
+        let result = "busy";
+        await write(db, ["photos", "queueStates", "receipts"], tx => {
+          // Les ajouts sont sérialisés avec le contrôle et la suppression.
+          const photos = tx.objectStore("photos").count();
+          const states = tx.objectStore("queueStates").count();
+          states.onsuccess = () => {
+            if (photos.result || states.result) return;
+            if (!testsEnabled()) {
+              result = "expired";
+              return;
+            }
+            const cleared = tx.objectStore("receipts").clear();
+            cleared.onsuccess = () => {
+              if (!testsEnabled()) return tx.abort();
+              try {
+                sessionStorage.removeItem("og-confirmed-reset-tests");
+                sessionStorage.removeItem("og-upload-screen-wake-start");
+                sessionStorage.removeItem("og-last-guest-screen");
+                localStorage.removeItem("photosInvitesEnvoyees");
+                localStorage.removeItem("photosInvitesUtilisateur");
+                result = "done";
+              } catch {
+                tx.abort();
+              }
+            };
+          };
+        });
+        return result;
+      } finally {
+        db.close();
+      }
+    });
+  }
+
+  window.OGPhotoQueue = Object.freeze({ create, testsEnabled, resetTests });
 })();
