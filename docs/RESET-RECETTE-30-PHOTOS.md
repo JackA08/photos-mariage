@@ -34,16 +34,21 @@ Documentation officielle :
 - https://www.scaleway.com/en/docs/managed-databases-for-postgresql-and-mysql/how-to/connect-database-instance/
 - https://www.scaleway.com/en/docs/object-storage/how-to/use-bucket-versioning/
 
-## 2. Réinitialiser O&G sur l'iPhone
+## 2. Fin de recette du 19 décembre sur iPhone et Android
 
-1. Depuis Safari sur le même iPhone qui contient la file locale, ouvrir `https://jacka08.github.io/photos-mariage/?test=1`.
-2. Aller dans **Suivi des envois**.
-3. Toucher **Réinitialiser les photos de test sur cet appareil**, lire l'avertissement et confirmer.
-4. Safari recharge O&G. Vérifier les compteurs : photos envoyées = 0, en attente = 0, échecs = 0.
+Cette procédure locale est indépendante de la section 1. Les participants ne réalisent **aucune opération serveur**.
 
-Cette commande efface les données des trois tables locales `photos`, `queueStates`, `receipts` dans une seule transaction. Elle **ne supprime rien sur Scaleway** et ne vide pas tout le stockage Safari. Les informations d'identification de l'invité ne sont pas supprimées.
+1. Dans le navigateur ou l’application utilisée pendant les tests, attendre la fin des envois. Vérifier aussi les autres onglets. Fermer les anciennes versions d’O&G.
+2. Ouvrir `https://jacka08.github.io/photos-mariage/?test=1` dans ce même contexte. Hors connexion, la nouvelle version doit avoir été chargée et mise en cache auparavant.
+3. Vérifier le titre « Fin des tests du 19 décembre ». Si l’ancien écran apparaît, ne pas utiliser l’ancien bouton. Revenir en ligne et actualiser.
+4. Choisir « Je confirme la réinitialisation » uniquement si tous les reçus sont de test. Ils ne sont pas distinguables de reçus réels. Leur suppression fait perdre le droit de retrait local. Annuler conserve les données.
+5. Contrôler le retour à l’accueil sans paramètre, actualiser et vérifier que l’ajout demande à nouveau prénom et nom. Les compteurs doivent rester à zéro.
 
-Le bouton n'est pas visible sur l'URL standard du mariage, uniquement avec le paramètre explicite `?test=1`.
+En cas de blocage, revenir à l’accueil et consulter le suivi. Laisser O&G ouvert en ligne pour terminer les envois. En cas d’échec permanent, conserver les fichiers et prévenir l’organisateur. Ne jamais vider les données du domaine. Un navigateur sans Web Locks bloque la remise à zéro.
+
+### Avant mise en service
+
+La garde locale expire le 31 décembre 2026 à 00 h 00 à Paris. Elle dépend de l’horloge du téléphone. Après les dernières remises à zéro, **retirer définitivement** la section `recette`, le routage et les gestionnaires de recette dans `app-ui.js`, le bloc et les exports `testsEnabled` et `resetTests` dans `photo-queue.js`. Conserver la protection des reçus. Renouveler la version du cache, vérifier après mise à jour en ligne puis hors connexion que `?test=1` ne propose plus aucune suppression. Faire valider séparément cette livraison avant le mariage.
 
 ## 3. Correctif IndexedDB v3
 

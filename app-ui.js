@@ -38,7 +38,10 @@ let utilisateur = null;
 
 let envoiEnCours = false;
 
-let compteurEnvoyees =
+const testLink = API_ADAPTER === "scaleway" && new URLSearchParams(location.search).get("test") === "1";
+const resetPage = testLink && window.OGPhotoQueue.testsEnabled();
+
+let compteurEnvoyees = resetPage ? 0 :
   parseInt(
     localStorage.getItem(
       "photosInvitesEnvoyees"
@@ -141,7 +144,7 @@ const GUEST_SCREENS = new Set([
 ]);
 
 function showScreen(id) {
-  if (!GUEST_SCREENS.has(id) && id !== "administration") return;
+  if (!GUEST_SCREENS.has(id) && id !== "administration" && id !== "recette") return;
   const active = document.getElementById(id);
   if (!active) return;
   document.querySelectorAll("main > .container").forEach((screen) => {
@@ -462,22 +465,13 @@ const queue = directUploads && window.OGPhotoQueue.create({
   }
 });
 
-if (directUploads) {
-  let resetTests = false;
-  try { resetTests = sessionStorage.getItem("og-confirmed-reset-tests") === "1"; }
-  catch { /* SessionStorage facultatif. */ }
-  queue.start({ resetTests }).then(() => {
-    if (resetTests) {
-      try { sessionStorage.removeItem("og-confirmed-reset-tests"); } catch { /* Facultatif. */ }
-      info.textContent = "Photos de test locales réinitialisées.";
-      document.getElementById("trackingNotice").textContent = info.textContent;
-    }
-  }).catch((error) => {
+if (directUploads && !resetPage) {
+  queue.start().catch((error) => {
     const kind = typeof error?.name === "string" ? error.name : "Erreur inconnue";
     info.textContent = `Stockage local indisponible (${kind}). Les données existantes ne sont pas effacées.`;
     document.getElementById("trackingNotice").textContent = info.textContent;
   });
-} else {
+} else if (!directUploads) {
   // Opening without a version keeps GAS usable following a Scaleway rollback.
   const requestDB = indexedDB.open("PhotosInvitesDB");
   requestDB.onupgradeneeded = () => {
@@ -2028,7 +2022,7 @@ function fermerPhoto() {
 // DEMARRAGE
 // =====================================================
 
-chargerIdentite();
+if (!resetPage) chargerIdentite();
 document.getElementById("photoModal").addEventListener("cancel", (event) => {
   event.preventDefault();
   fermerPhoto();
@@ -2038,27 +2032,9 @@ statutConnexion();
 const actions = {
   start: commencerAjout, gallery: ouvrirGalerie, home: () => showScreen("accueil"),
   tracking: openTrackingWithWake, addition: afficherApplication,
-  "reset-tests": () => {
-    if (!directUploads) return;
-    if (!window.confirm("Supprimer définitivement toutes les photos en attente et les reçus de test sur cet appareil ? Vous perdrez le droit de retrait associé. Cette opération ne supprime RIEN sur Scaleway.")) return;
-    try {
-      sessionStorage.setItem("og-confirmed-reset-tests", "1");
-      // La nouvelle page efface les données avant de démarrer la file :
-      // aucun envoi actif ne peut réécrire la file après la remise à zéro.
-      location.reload();
-    } catch {
-      document.getElementById("trackingNotice").textContent =
-        "Réinitialisation indisponible : la session Safari n'autorise pas cette opération.";
-    }
-  },
   "close-gallery": fermerGalerie, all: afficherToutesPhotos, mine: afficherMesPhotos,
   "close-photo": fermerPhoto, download: enregistrerPhotoTelephone
 };
-
-const resetTestsButton = document.querySelector('[data-action="reset-tests"]');
-// Un outil de recette destructif ne doit jamais être visible aux invités.
-// Ouvrir explicitement le site avec ?test=1 pour l'afficher dans le suivi.
-if (resetTestsButton) resetTestsButton.hidden = new URLSearchParams(location.search).get("test") !== "1";
 
 document.querySelectorAll("[data-action]").forEach((button) => {
   button.addEventListener("click", actions[button.dataset.action]);
@@ -2069,9 +2045,49 @@ document.getElementById("identityForm").addEventListener("submit", (event) => {
 });
 document.getElementById("rechercheGalerie").addEventListener("input", rechercherGalerie);
 
-if (directUploads && new URLSearchParams(location.search).get("admin") === "1") {
+function returnHome() {
+  try { sessionStorage.removeItem(LAST_SCREEN_KEY); } catch { /* Stockage indisponible */ }
+  location.replace(location.pathname);
+}
+
+if (resetPage) {
+  showScreen("recette");
+  const confirm = document.getElementById("confirmReset");
+  const cancel = document.getElementById("cancelReset");
+  const notice = document.getElementById("resetNotice");
+  cancel.onclick = returnHome;
+  confirm.onclick = async () => {
+    confirm.disabled = cancel.disabled = true;
+    notice.textContent = "Vérification des envois…";
+    try {
+      const result = await window.OGPhotoQueue.resetTests();
+      if (result === "done") return returnHome();
+      notice.textContent = {
+        busy: "Une photo est en attente ou un envoi est en cours. Revenez au suivi et attendez la fin des envois avant de réessayer.",
+        expired: "La période de test est terminée.",
+        unsupported: "Ce navigateur ne permet pas de vérifier les autres onglets. Réinitialisation bloquée."
+      }[result];
+      confirm.disabled = result !== "busy";
+    } catch {
+      notice.textContent = "Stockage indisponible. Fermez les autres onglets O&G et vérifiez les autorisations du navigateur avant de réessayer.";
+      confirm.disabled = false;
+    }
+    cancel.disabled = false;
+  };
+} else if (testLink) {
+  returnHome();
+} else if (directUploads && new URLSearchParams(location.search).get("admin") === "1") {
   window.OGAdmin.create(apiClient);
   showScreen("administration");
 } else {
   restaurerEcranInvite();
 }
+
+
+// Éviter de conserver une identité supprimée dans un autre onglet.
+window.addEventListener("storage", event => {
+  if (event.key === "photosInvitesUtilisateur" && event.newValue === null && utilisateur) returnHome();
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted && utilisateur && !localStorage.getItem("photosInvitesUtilisateur")) returnHome();
+});
