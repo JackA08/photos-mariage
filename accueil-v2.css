@@ -1,0 +1,99 @@
+
+#accueil {translate:none}
+#accueil::before {translate:none;width:var(--canopy-width,min(100%,430px));height:auto}
+#accueil::after {translate:none;border-color:currentColor}
+#accueil .monogram span {rotate:none;width:auto;height:auto;font-family:inherit;font-weight:inherit;letter-spacing:inherit;margin-left:0;color:inherit}
+#accueil .ornament {height:auto;font-size:13px;font-family:inherit;font-weight:inherit;gap:8px;translate:none;color:var(--gold)}
+#accueil .event-date {letter-spacing:.19em;translate:none}
+#accueil time {font-family:inherit;letter-spacing:inherit}
+#accueil h1 {font-family:inherit;translate:none}
+#accueil .home-actions {width:auto;height:auto;translate:none}
+#accueil .primary .icon {width:22px;height:22px;object-fit:fill}
+#accueil > #og-de021f3c-47b0-4dfd-ae05-d682a8988c31 { position:absolute; inset:0 auto auto 0; pointer-events:none; user-select:none; }
+#accueil > div:nth-child(2) > span:nth-child(1) {
+  rotate: 98.79deg !important;
+  width: 156.93px !important;
+  height: 185.12px !important;
+  font-family: chillax !important;
+  font-weight: 400 !important;
+  letter-spacing: 10px !important;
+  margin-right: 0px !important;
+  margin-left: 10px !important;
+  color: #b4854d !important;
+}
+#accueil::after {
+  z-index: -1 !important;
+  border-color: #0d0c0c !important;
+  translate: 5px -4px !important;
+  height: 280px !important;
+  width: auto !important;
+  rotate: -6deg !important;
+}
+#accueil > div:nth-child(3) {
+  height: 25px !important;
+  font-size: 22px !important;
+  font-family: Beautiful, "Great Vibes", cursive !important;
+  gap: 5px !important;
+  font-weight: 100 !important;
+  translate: 0px -30px !important;
+  color: #ab7433 !important;
+  width: 300px !important;
+}
+#accueil > div:nth-child(2) { -webkit-text-fill-color:transparent !important; text-shadow:none !important; background-image:url("./assets/identite/og-monogramme-v2.svg") !important; background-repeat:no-repeat !important; background-position:center !important; background-size:contain !important; }
+#accueil > div:nth-child(2) > * { opacity:0 !important; }
+#accueil > div:nth-child(2) {
+  margin-right: 0px !important;
+  font-size: 130px !important;
+  height: 140px !important;
+  translate: 0px -28px !important;
+}
+#accueil > div:nth-child(6) {
+  width: 280px !important;
+  height: 110px !important;
+  translate: 0px -33px !important;
+}
+#accueil > #accueil-title {
+  font-family: Great Vibes !important;
+  font-weight: 400 !important;
+  translate: 37px -28px !important;
+  font-size: 35px !important;
+  width: 250px !important;
+}
+#accueil > p:nth-child(4) {
+  translate: 0px -30px !important;
+}
+#accueil > p:nth-child(4) > time:nth-child(1) {
+  font-family: Great Vibes !important;
+  letter-spacing: 5px !important;
+  font-size: 22px !important;
+  translate: 0px 12px !important;
+}
+#accueil > div:nth-child(6) > button:nth-child(1) > img:nth-child(1) {
+  width: 26px !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+#accueil > div:nth-child(6) > button:nth-child(2) {
+  font-size: 19px !important;
+  font-family: Chillax !important;
+}
+#accueil::before {
+  translate: 0px -22px !important;
+  height: 430px !important;
+  width: auto !important;
+}
+#accueil {
+  opacity: 1 !important;
+}
+#accueil > div:nth-child(6) > button:nth-child(1) {
+  font-family: Chillax !important;
+  font-size: 19px !important;
+}
+#accueil > #og-de021f3c-47b0-4dfd-ae05-d682a8988c31 {
+  translate: 0px 0px !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  z-index: -2 !important;
+  content: url("./assets/identite/og-fond-ombres-v2.svg") !important;
+}
