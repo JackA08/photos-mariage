@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <link rel="icon" href="data:," />
+    <meta charset="utf-8" />
+    <title>O&G · Atelier V2</title>
+    <link rel="stylesheet" href="/atelier.css" />
+    <script defer src="/calques.js"></script>
+    <script defer src="/polices.js"></script>
+    <script defer src="/atelier.js"></script>
+  </head>
+  <body>
+    <datalist id="fonts">
+      <option>CMU Serif</option>
+      <option>Great Vibes</option>
+      <option>Georgia</option>
+      <option>Arial</option>
+    </datalist>
+    <header>
+      <strong>O&G</strong> Atelier V2 <span id="status">Local</span>
+      <button id="undo">↶ Annuler</button><button id="redo">↷ Rétablir</button>
+      <label class="button"
+        >Importer<input hidden type="file" id="open" accept=".json,.zip"
+      /></label>
+      <button id="json">Projet JSON</button
+      ><button id="zip" class="primary">Exporter le ZIP ↓</button>
+    </header>
+    <main>
+      <aside>
+        <h2>Écran</h2>
+        <select id="scene">
+          <option value="accueil">Accueil</option>
+          <option value="galerie">Galerie ouverte</option>
+          <option value="galerieVerrouillee">Galerie verrouillée</option>
+        </select>
+        <h2>Composer</h2>
+        <div class="tools">
+          <label class="button"
+            >＋ Calque<input type="file" id="addLayer" hidden
+          /></label>
+          <label class="button"
+            >＋ Fond<input type="file" id="addBackground" hidden
+          /></label>
+        </div>
+        <div class="tools">
+          <button id="gold">Filet doré</button
+          ><button id="branch">Branche</button>
+        </div>
+        <button id="manageFonts">Polices et aperçus</button>
+        <small id="origin"></small>
+        <div id="stack"></div>
+        <h2>Fenêtre mobile</h2>
+        <select id="preset">
+          <option>360x800</option>
+          <option selected>390x844</option>
+          <option>393x852</option>
+          <option>430x932</option>
+          <option value="">Personnalisée</option>
+        </select>
+        <div class="pair">
+          <label
+            >Largeur<input
+              id="w"
+              type="number"
+              min="240"
+              max="2400"
+              value="390" /></label
+          ><label
+            >Hauteur<input
+              id="h"
+              type="number"
+              min="240"
+              max="3000"
+              value="844"
+          /></label>
+        </div>
+        <label
+          >Zoom<select id="zoom">
+            <option value="0">Adapter</option>
+            <option value=".5">50 %</option>
+            <option value=".75">75 %</option>
+            <option value="1">100 %</option>
+            <option value="1.5">150 %</option>
+          </select></label
+        >
+        <h2>Appliquer à</h2>
+        <select id="scope">
+          <option value="all">Toutes les tailles</option>
+          <option value="size">Cette taille</option>
+        </select>
+        <h2>Planche cible</h2>
+        <label class="button"
+          >＋ Charger une planche<input hidden id="ref" type="file"
+        /></label>
+        <button id="removeRef">Retirer la planche</button>
+        <select id="mode">
+          <option value="off">Front seul</option>
+          <option value="side">Côte à côte</option>
+          <option value="over">Superposition</option>
+        </select>
+        <label
+          >Opacité <output id="percent">50 %</output
+          ><input type="range" id="opacity" value="50"
+        /></label>
+        <label><input type="checkbox" id="guides" /> Axes de centrage</label>
+        <button id="clear">Nouveau projet</button>
+        <h2>Calques</h2>
+        <div id="layers"></div>
+      </aside>
+      <section>
+        <nav>
+          <button id="edit" class="primary">Modifier</button
+          ><button id="play">Interagir</button><span id="scale"></span>
+        </nav>
+        <div id="desk">
+          <div id="space">
+            <div id="canvas">
+              <iframe id="front" title="Front O&G"></iframe
+              ><img id="target" hidden alt="Planche" />
+              <div id="axes" hidden></div>
+              <div id="box" hidden>
+                <b id="resize" title="Redimensionner"></b
+                ><b id="turn" title="Pivoter"></b>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <h2>Inspecteur</h2>
+        <div id="panel"></div>
+      </aside>
+    </main>
+    <dialog id="fontDialog">
+      <form method="dialog"><button>Fermer</button></form>
+      <h2>Bibliothèque typographique</h2>
+      <label class="button"
+        >Importer une police<input
+          hidden
+          id="uploadFont"
+          type="file"
+          accept=".ttf,.otf,.woff,.woff2"
+      /></label>
+      <label
+        >Texte d’aperçu<input
+          id="sample"
+          value="O&amp;G · Partagez vos souvenirs"
+      /></label>
+      <label
+        >Vérifier une famille locale<input
+          id="localFont"
+          placeholder="Nom exact de la famille"
+      /></label>
+      <p class="warning">
+        Les polices système peuvent être remplacées sur un autre appareil.
+        Importez uniquement des polices dont vous pouvez redistribuer les
+        fichiers.
+      </p>
+      <div id="fontList"></div>
+    </dialog>
+    <style id="fontStyle"></style>
+  </body>
+</html>

@@ -1,0 +1,63 @@
+/* Accueil uniquement — projet O&G v1, règles communes aux quatre formats. */
+.screen--home {
+  padding-top: max(clamp(188px, 39.5svh, 360px), env(safe-area-inset-top));
+  translate: -1.22px 15.8px;
+}
+.screen--home::before {
+  translate: 0 -22px;
+  height: 430px;
+  width: auto;
+}
+.screen--home::after {
+  translate: 10px 0;
+  border-color: #0d0c0c;
+}
+
+/* Conserver le span en ligne comme dans l’éditeur. */
+.screen--home .monogram span {
+  rotate: 98.79deg;
+  width: 156.93px;
+  height: 185.12px;
+  font-family: Chillax;
+  font-weight: 400;
+  letter-spacing: 10px;
+  margin-left: 10px;
+  color: #b4854d;
+}
+.screen--home .ornament {
+  margin: 0 auto 9px;
+  height: 25px;
+  font-size: 22px;
+  font-family: Beautiful, "Great Vibes", cursive;
+  font-weight: 100;
+  gap: 5px;
+  translate: 0 17px;
+  color: #ab7433;
+}
+.screen--home .event-date {
+  margin: 0 0 16px;
+  font-size: 19px;
+  translate: 0 6px;
+}
+.screen--home .event-date time {
+  font-family: Chillax;
+  letter-spacing: 5px;
+}
+.screen--home h1 {
+  font-family: Chillax, light;
+  font-weight: 400;
+  font-size: clamp(26px, 7.3vw, 33px);
+  line-height: 1.03;
+  translate: 0 4px;
+}
+.home-actions { display: grid; gap: 10px; max-width: 300px; margin: 23px auto 0; }
+.screen--home .home-actions {
+  width: min(280px, 100%);
+  height: 110px;
+  translate: 0 2px;
+}
+.screen--home .primary .icon {
+  width: 26px;
+  height: auto;
+  object-fit: contain;
+}
