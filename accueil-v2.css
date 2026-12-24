@@ -111,7 +111,7 @@
 }
 #galerieVerrouillee > div:nth-child(3) > div:nth-child(3) {
   translate: 0px 6px !important;
-  font-size: 20px !important;
+  font-size: 40px !important;
 }
 #accueil > #accueil-title {
   translate: 0px -26px !important;
@@ -128,4 +128,73 @@
 }
 #galerie > div:nth-child(1) > #galerie-title {
   font-weight: 580 !important;
+}
+#identification > div:nth-child(2) { -webkit-text-fill-color:transparent !important; text-shadow:none !important; background-image:url("./assets/identite/og-monogramme-v2.svg") !important; background-repeat:no-repeat !important; background-position:center !important; background-size:contain !important; }
+#identification > div:nth-child(2) > * { opacity:0 !important; }
+#identification > div:nth-child(2) {
+  font-family: Beautiful !important;
+  font-size: 130px !important;
+  translate: 0px 38px !important;
+}
+#identification > div:nth-child(3) {
+  font-size: 30px !important;
+  translate: 0px 40px !important;
+}
+#identification {
+  translate: 4.7px 0px !important;
+}
+#application::before {
+  opacity: 0.33 !important;
+}
+#application > #application-title {
+  font-weight: 580 !important;
+  translate: 0px 30px !important;
+}
+#application > div:nth-child(4) {
+  font-size: 30px !important;
+  translate: 0px 30px !important;
+}
+#suivi::before {
+  opacity: 0.25 !important;
+}
+#identification::before {
+  translate: 0px 50px !important;
+  opacity: 0.99 !important;
+}
+#identification > #identityForm > button:nth-child(3) {
+  translate: 0px 40px !important;
+}
+#identification > #identityForm > label:nth-child(2) > #nom {
+  translate: 0px 0px !important;
+}
+#identification > #identityForm > label:nth-child(2) > img:nth-child(1) {
+  translate: 0px 0px !important;
+}
+#identification > #identityForm > label:nth-child(2) {
+  translate: 0px 40px !important;
+}
+#identification > #identityForm > label:nth-child(1) {
+  translate: 0px 40px !important;
+}
+#identification > p:nth-child(5) {
+  translate: 0px 40px !important;
+}
+#identification > #identification-title {
+  translate: 0px 40px !important;
+}
+#application > p:nth-child(5) {
+  font-size: 20px !important;
+  translate: 0px 30px !important;
+}
+#application > button:nth-child(7) {
+  translate: 0px 30px !important;
+}
+#suivi > div:nth-child(4) {
+  font-size: 30px !important;
+}
+#application > div:nth-child(6) > label:nth-child(2) {
+  translate: 0px 30px !important;
+}
+#application > div:nth-child(6) > label:nth-child(1) {
+  translate: 0px 30px !important;
 }
