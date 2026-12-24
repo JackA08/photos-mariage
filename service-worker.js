@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "photos-mariage-";
-const CACHE_NAME = `${CACHE_PREFIX}v7-front-20261224`;
+const CACHE_NAME = `${CACHE_PREFIX}v8-front-six-ecrans-20261224`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
@@ -189,5 +189,6 @@ self.addEventListener(
 
   }
 );
+
 
 
