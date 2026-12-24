@@ -1,3 +1,4 @@
+@font-face { font-family:"OG-8f21ae1369e26c877484"; src:url("./assets/identite/font-8f21ae1369e26c877484.ttf") format("truetype"); font-display:swap; }
 
 #accueil {translate:none}
 #accueil::before {translate:none;width:var(--canopy-width,min(100%,430px));height:auto}
@@ -46,18 +47,12 @@
   font-size: 130px !important;
   height: 140px !important;
   translate: 0px -28px !important;
+  font-family: "OG-8f21ae1369e26c877484" !important;
 }
 #accueil > div:nth-child(6) {
   width: 280px !important;
   height: 110px !important;
   translate: 0px -33px !important;
-}
-#accueil > #accueil-title {
-  font-family: Great Vibes !important;
-  font-weight: 400 !important;
-  translate: 37px -28px !important;
-  font-size: 35px !important;
-  width: 250px !important;
 }
 #accueil > p:nth-child(4) {
   translate: 0px -30px !important;
@@ -96,4 +91,41 @@
   object-fit: cover !important;
   z-index: -2 !important;
   content: url("./assets/identite/og-fond-ombres-v2.svg") !important;
+}
+#galerieVerrouillee::before {
+  translate: 0px -22px !important;
+}
+#galerieVerrouillee::after {
+  translate: -30px 0px !important;
+}
+#galerieVerrouillee > div:nth-child(2) > button:nth-child(1) > img:nth-child(1) {
+  width: 30px !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+#galerieVerrouillee > div:nth-child(3) > img:nth-child(1) {
+  translate: 0px -6px !important;
+}
+#galerieVerrouillee > div:nth-child(3) > #galerieVerrouillee-title {
+  translate: 0px 5px !important;
+}
+#galerieVerrouillee > div:nth-child(3) > div:nth-child(3) {
+  translate: 0px 6px !important;
+  font-size: 20px !important;
+}
+#accueil > #accueil-title {
+  translate: 0px -26px !important;
+  font-family: CMU Serif !important;
+}
+#galerie > div:nth-child(1) {
+  translate: -9.98px 1.17px !important;
+}
+#galerie::before {
+  opacity: 0.3 !important;
+  width: 150px !important;
+  height: auto !important;
+  translate: -120px 130px !important;
+}
+#galerie > div:nth-child(1) > #galerie-title {
+  font-weight: 580 !important;
 }

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "photos-mariage-";
-const CACHE_NAME = `${CACHE_PREFIX}v6-accueil-og-v2-20261216`;
+const CACHE_NAME = `${CACHE_PREFIX}v7-front-20261224`;
 
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
@@ -12,6 +12,7 @@ const FICHIERS_A_METTRE_EN_CACHE = [
   "./app-ui.js",
   "./style.css",
   "./accueil-v2.css",
+  "./assets/identite/font-8f21ae1369e26c877484.ttf",
   "./assets/identite/og-monogramme-v2.svg",
   "./assets/identite/og-fond-ombres-v2.svg",
   "./assets/identite/botanique.webp",
@@ -188,4 +189,5 @@ self.addEventListener(
 
   }
 );
+
 
