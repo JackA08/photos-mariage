@@ -115,7 +115,7 @@ if (!accesAdmin && Date.now() < ouvertureInvites) {
   const contenu = [...titreAccueil.childNodes];
   titreAccueil.replaceChildren("Rendez-vous demain", document.createElement("br"),
     document.createElement("br"), "\u200b");
-  titreAccueil.style.visibility = "visible";
+  actionsAccueil.style.visibility = "hidden";
 
   let minuterie;
   function verifierOuverture() {
@@ -129,6 +129,7 @@ if (!accesAdmin && Date.now() < ouvertureInvites) {
     window.removeEventListener("pageshow", verifierOuverture);
     window.removeEventListener("focus", verifierOuverture);
     titreAccueil.replaceChildren(...contenu);
+    actionsAccueil.style.removeProperty("visibility");
     demarrerInterface(false);
   }
   document.addEventListener("visibilitychange", verifierOuverture);
@@ -140,8 +141,6 @@ if (!accesAdmin && Date.now() < ouvertureInvites) {
 }
 
 function demarrerInterface(restaurerSession) {
-  titreAccueil.removeAttribute("style");
-  actionsAccueil.removeAttribute("style");
 
 // =====================================================
 // IDENTIFICATION
@@ -2075,7 +2074,9 @@ const actions = {
 };
 
 document.querySelectorAll("[data-action]").forEach((button) => {
-  button.addEventListener("click", actions[button.dataset.action]);
+  // Quitter ?admin=1 en réévaluant l’ouverture et le démarrage de la file.
+  const retourAdmin = button.matches('#administration [data-action="home"]');
+  button.addEventListener("click", retourAdmin ? returnHome : actions[button.dataset.action]);
 });
 document.getElementById("identityForm").addEventListener("submit", (event) => {
   event.preventDefault();
