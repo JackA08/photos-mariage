@@ -105,6 +105,43 @@ if ("serviceWorker" in navigator) {
 }
 
 
+const ouvertureInvites = Date.parse("2026-12-31T00:01:00+01:00");
+const accesAdmin = new URLSearchParams(location.search).get("admin") === "1";
+const titreAccueil = document.getElementById("accueil-title");
+const actionsAccueil = document.querySelector("#accueil .home-actions");
+
+if (!accesAdmin && Date.now() < ouvertureInvites) {
+  // Garder les trois lignes et la place des boutons pour préserver le décor.
+  const contenu = [...titreAccueil.childNodes];
+  titreAccueil.replaceChildren("Rendez-vous demain", document.createElement("br"),
+    document.createElement("br"), "\u200b");
+  actionsAccueil.style.visibility = "hidden";
+
+  let minuterie;
+  function verifierOuverture() {
+    clearTimeout(minuterie);
+    const reste = ouvertureInvites - Date.now();
+    if (reste > 0) {
+      minuterie = setTimeout(verifierOuverture, Math.min(reste, 60000));
+      return;
+    }
+    document.removeEventListener("visibilitychange", verifierOuverture);
+    window.removeEventListener("pageshow", verifierOuverture);
+    window.removeEventListener("focus", verifierOuverture);
+    titreAccueil.replaceChildren(...contenu);
+    actionsAccueil.style.removeProperty("visibility");
+    demarrerInterface(false);
+  }
+  document.addEventListener("visibilitychange", verifierOuverture);
+  window.addEventListener("pageshow", verifierOuverture);
+  window.addEventListener("focus", verifierOuverture);
+  verifierOuverture();
+} else {
+  demarrerInterface(true);
+}
+
+function demarrerInterface(restaurerSession) {
+
 // =====================================================
 // IDENTIFICATION
 // =====================================================
@@ -465,13 +502,13 @@ const queue = directUploads && window.OGPhotoQueue.create({
   }
 });
 
-if (directUploads && !resetPage) {
+if (directUploads && !resetPage && Date.now() >= ouvertureInvites) {
   queue.start().catch((error) => {
     const kind = typeof error?.name === "string" ? error.name : "Erreur inconnue";
     info.textContent = `Stockage local indisponible (${kind}). Les données existantes ne sont pas effacées.`;
     document.getElementById("trackingNotice").textContent = info.textContent;
   });
-} else if (!directUploads) {
+} else if (!directUploads && Date.now() >= ouvertureInvites) {
   // Opening without a version keeps GAS usable following a Scaleway rollback.
   const requestDB = indexedDB.open("PhotosInvitesDB");
   requestDB.onupgradeneeded = () => {
@@ -2037,7 +2074,9 @@ const actions = {
 };
 
 document.querySelectorAll("[data-action]").forEach((button) => {
-  button.addEventListener("click", actions[button.dataset.action]);
+  // Quitter ?admin=1 en réévaluant l’ouverture et le démarrage de la file.
+  const retourAdmin = button.matches('#administration [data-action="home"]');
+  button.addEventListener("click", retourAdmin ? returnHome : actions[button.dataset.action]);
 });
 document.getElementById("identityForm").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -2079,7 +2118,7 @@ if (resetPage) {
 } else if (directUploads && new URLSearchParams(location.search).get("admin") === "1") {
   window.OGAdmin.create(apiClient);
   showScreen("administration");
-} else {
+} else if (restaurerSession) {
   restaurerEcranInvite();
 }
 
@@ -2091,3 +2130,4 @@ window.addEventListener("storage", event => {
 window.addEventListener("pageshow", event => {
   if (event.persisted && utilisateur && !localStorage.getItem("photosInvitesUtilisateur")) returnHome();
 });
+}
